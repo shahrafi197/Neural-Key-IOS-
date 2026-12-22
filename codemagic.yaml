@@ -1,0 +1,31 @@
+# Compiles the app and buys weekly, monthly and yearly Premium in StoreKit's local test store
+# (NeuralKeyUITests/PremiumPurchaseTests). No signing, no publishing and no secrets.
+workflows:
+  premium-tests:
+    name: Premium Purchase Tests
+    instance_type: mac_mini_m2
+    max_build_duration: 60 # The free plan has 250 minutes a month.
+    environment:
+      xcode: 26.3
+      vars:
+        CAPTURE_TESTS: NeuralKeyUITests/PremiumPurchaseTests
+        # StoreKit's local test store is reported broken on the iOS 26.5 simulator.
+        SIM_RUNTIME: "26.2"
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+      cancel_previous_builds: true
+    scripts:
+      - name: Buy weekly, monthly and yearly on a simulator
+        script: |
+          export OUTPUT_DIR="$CM_BUILD_DIR/simulator-captures"
+          status=0
+          bash scripts/ci/run_simulator_capture.sh || status=$?
+          echo "================ RESULT ================"
+          grep -hE "error:|\*\* (BUILD|TEST)[A-Z -]* FAILED|Test Case .* (passed|failed)|Executed [0-9]+ test" \
+            "$OUTPUT_DIR"/logs/*.log | sort -u | head -40 || true
+          exit "$status"
+    artifacts:
+      - simulator-captures/logs/**
