@@ -18,22 +18,29 @@ permissions:
 jobs:
   test:
     name: Buy weekly, monthly and yearly (${{ matrix.mac }})
-    # Two kinds of Mac, because GitHub often has none free of one kind. Both have Xcode 26.3 and iOS 26.2.
+    # Several kinds of Mac, because GitHub often has none free (premium-tests-retry.yml asks again).
+    # The first four have Xcode 26.3 and iOS 26.2; xcode-27 only has newer ones.
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15-intel, macos-26]
+        mac: [macos-15-intel, macos-26-intel, macos-15, macos-26]
+        xcode: ["26.3"]
+        ios: ["26.2"]
+        include:
+          - mac: xcode-27
+            xcode: "27.0"
+            ios: "27.0"
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
       OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
       CAPTURE_TESTS: NeuralKeyUITests/PremiumPurchaseTests
       # StoreKit's local test store is reported broken on the iOS 26.5 simulator.
-      SIM_RUNTIME: "26.2"
+      SIM_RUNTIME: ${{ matrix.ios }}
     steps:
       - uses: actions/checkout@v7
-      - name: Select Xcode 26.3
-        run: sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
+      - name: Select Xcode ${{ matrix.xcode }}
+        run: sudo xcode-select --switch /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
       - name: Build and test
         run: bash scripts/ci/run_simulator_capture.sh
       - name: Report failures as annotations

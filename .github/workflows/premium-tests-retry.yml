@@ -1,0 +1,36 @@
+# GitHub cancels a job after 15 minutes without a free Mac. This asks again, up to 12 times, until a
+# Mac has run the Premium Purchase Tests for this commit.
+name: Premium Purchase Tests, ask again for a Mac
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: premium-tests-retry
+  cancel-in-progress: true
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUNS: repos/${{ github.repository }}/actions
+    steps:
+      - name: Ask again until a Mac has run the tests
+        run: |
+          while sleep 60; do
+            run=$(gh api "$RUNS/workflows/premium-tests.yml/runs?head_sha=$GITHUB_SHA&per_page=1" \
+              --jq '.workflow_runs[0] | select(. != null) | "\(.id) \(.run_attempt) \(.status)"') || continue
+            read -r id attempt status <<< "$run"
+            [[ "$status" == completed ]] || continue
+            ran=$(gh api "$RUNS/runs/$id/jobs?filter=latest" --jq '[.jobs[] | select(.steps | length > 0)] | length') || continue
+            if (( ran > 0 )); then echo "$ran job(s) ran in attempt $attempt"; exit 0; fi
+            if (( attempt >= 12 )); then echo "No Mac in $attempt attempts"; exit 1; fi
+            echo "No Mac in attempt $attempt; asking again"
+            gh api -X POST "$RUNS/runs/$id/rerun-failed-jobs" || true
+          done
