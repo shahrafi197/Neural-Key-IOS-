@@ -1,0 +1,50 @@
+# Compiles the app and buys weekly, monthly and yearly Premium in StoreKit's local test store
+# (NeuralKeyUITests/PremiumPurchaseTests). A copy of the main repository's code, for this test only:
+# GoogleService-Info.plist holds placeholders.
+name: Premium Purchase Tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: premium-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Buy weekly, monthly and yearly (${{ matrix.mac }})
+    # Two kinds of Mac, because GitHub often has none free of one kind. Both have Xcode 26.3 and iOS 26.2.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15-intel, macos-26]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 90
+    env:
+      OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
+      CAPTURE_TESTS: NeuralKeyUITests/PremiumPurchaseTests
+      # StoreKit's local test store is reported broken on the iOS 26.5 simulator.
+      SIM_RUNTIME: "26.2"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode 26.3
+        run: sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
+      - name: Build and test
+        run: bash scripts/ci/run_simulator_capture.sh
+      - name: Report failures as annotations
+        if: failure()
+        run: |
+          grep -hE "error:|\*\* (BUILD|TEST)[A-Z -]* FAILED|Test Case .* failed" "$OUTPUT_DIR"/logs/*.log 2>/dev/null \
+            | sort -u | head -10 | while IFS= read -r line; do echo "::error::${line//'%'/%25}"; done
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: premium-tests-${{ matrix.mac }}
+          path: simulator-captures/logs
+          if-no-files-found: warn

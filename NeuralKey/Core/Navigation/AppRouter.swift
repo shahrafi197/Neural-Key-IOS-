@@ -1,0 +1,266 @@
+import Observation
+
+/// A page that opens over Settings, sliding in from the right.
+enum SettingsPage: Equatable {
+    case tones
+    case language
+    case keyboards
+}
+
+enum AppRoute: Equatable {
+    case splash
+    case languageSelection
+    case onboarding(OnboardingStep)
+    case home
+}
+
+@MainActor
+@Observable
+final class AppRouter {
+    private(set) var route: AppRoute {
+        didSet {
+            AdDebugLog.note("Route", "\(oldValue) → \(route)")
+            SetupFunnel.routeChanged(route)
+        }
+    }
+    var isPremiumPresented = false
+    /// The guide video on screen, over everything (onboarding, or Home's after setup).
+    private(set) var presentedVideo: GuideVideo?
+    /// What comes after Home's video (its interstitial ad).
+    @ObservationIgnored private var afterVideo: (@MainActor () -> Void)?
+    var isSettingsPresented = false
+    /// Goes up each time something asks Home to show the rewarded ad (the keyboard's Get More).
+    private(set) var rewardRequests = 0
+    /// The page open over Settings, if any.
+    var settingsPage: SettingsPage?
+    /// A link that arrived before the home screen was ready (for example during the splash).
+    @ObservationIgnored private var pendingLink: AppDeepLink?
+    /// The splash finished and its interstitial is up: a second finish is ignored.
+    @ObservationIgnored private var isLeavingSplash = false
+
+    init(initialRoute: AppRoute = .splash) {
+        #if DEBUG
+        if LaunchOverrides.skipsKeyboardSetup || LaunchOverrides.shouldResetPreferences {
+            OnboardingProgress.resetFirstLaunch()
+            SetupFunnel.resetForTests()
+        }
+        #endif
+        #if DEBUG
+        if LaunchOverrides.shouldResetPreferences {
+            GuideVideo.resetForTests()
+        }
+        #endif
+        if initialRoute == .splash, !FullAccessTrip.didRestartFromSettings {
+            SetupFunnel.start(isSetupDone: OnboardingProgress.isSetupDone())
+            // A new user: the onboarding video starts loading while the splash is up.
+            if !OnboardingProgress.isSetupDone() {
+                GuideVideoPlayer.shared.preloadAtLaunch(language: LanguageStore().selectedLanguage)
+            }
+        }
+        if case .onboarding = initialRoute, let resumed = OnboardingProgress.resumeRoute() {
+            route = resumed
+        } else if initialRoute == .splash, FullAccessTrip.didRestartFromSettings {
+            // Back from Settings after switching Full Access (iOS restarted the app): no splash
+            // again, straight on to the next step (Home once Full Access is on).
+            let next = OnboardingProgress.routeAfterSplash()
+            route = next
+            OnboardingProgress.record(next)
+            if next == .home {
+                // As when setup reaches Home: the notifications prompt, then an ad.
+                // The app has only just started: Home shows, then the prompt right away.
+                Task { @MainActor [weak self] in self?.arrivedHome(fromSetup: true, after: .milliseconds(500)) }
+            }
+        } else {
+            route = initialRoute
+        }
+        SetupFunnel.routeChanged(route)
+    }
+
+    func completeSplash() {
+        guard route == .splash, !isLeavingSplash else { return }
+        isLeavingSplash = true
+        // Refill came from Home, so it goes back to Home (whatever the saved setup step says).
+        let next: AppRoute = pendingLink == .rewrites ? .home : OnboardingProgress.routeAfterSplash()
+        // Splash to Home (every launch, and the keyboard's Refill): an interstitial ad first,
+        // loaded during the splash; then Home, which for Refill opens the rewarded ad.
+        if next == .home {
+            InterstitialAdManager.shared.showWhenReady(at: .splash, underClosingAd: true) { [weak self] in self?.navigate(to: next) }
+        } else {
+            navigate(to: next)
+            // A new user: Home's after-setup video loads in the background during setup.
+            GuideVideoPlayer.shared.preload(.afterSetup, language: LanguageStore().selectedLanguage)
+        }
+    }
+
+    /// A `neuralkey://` link from the keyboard. Refill (`rewrites`) comes in through the splash
+    /// screen, even when the app was already open; the others open their place at once.
+    func openFromKeyboard(_ link: AppDeepLink) {
+        guard link == .rewrites, route == .home else {
+            open(link)
+            return
+        }
+        isSettingsPresented = false
+        settingsPage = nil
+        isPremiumPresented = false
+        pendingLink = link
+        isLeavingSplash = false
+        AppAnalytics.log("refill_opened")
+        route = .splash
+    }
+
+    /// Home › Keyboards: the keyboard's languages, over Settings like AI Tones.
+    func openKeyboards() {
+        isPremiumPresented = false
+        isSettingsPresented = true
+        settingsPage = .keyboards
+    }
+
+    func completeLanguageSelection() {
+        OnboardingProgress.recordLanguageChosen()
+        AppAnalytics.languageChosen(LanguageStore().selectedLanguage.localizationCode)
+        SetupFunnel.reach(.languageChosen)
+        navigate(to: .onboarding(.first))
+    }
+
+    func continueOnboarding() {
+        guard case .onboarding(let step) = route else { return }
+        // Welcome to the setup steps: the onboarding video first (once, for a new user).
+        if step == .welcome, presentedVideo == nil, GuideVideo.onboarding.isDue, !OnboardingProgress.isSetupDone() {
+            GuideVideo.onboarding.markShown()
+            presentedVideo = .onboarding
+            return
+        }
+        navigate(to: step.next.map(AppRoute.onboarding) ?? .home)
+    }
+
+    func finishOnboarding() {
+        navigate(to: .home)
+    }
+
+    private func navigate(to newRoute: AppRoute) {
+        let previous = route
+        isLeavingSplash = false
+        route = newRoute
+        OnboardingProgress.record(newRoute)
+        if newRoute == .home, previous != .home {
+            arrivedHome(fromSetup: previous != .splash)
+        }
+        if newRoute == .home, let link = pendingLink {
+            pendingLink = nil
+            open(link)
+        }
+    }
+
+    /// The first time Home opens, iOS asks about notifications; after the answer, an ad (the
+    /// splash already showed one when Home came from it).
+    ///
+    /// After setup: the notifications prompt (unless answered before), then, once it is gone and
+    /// the app is active again, the after-setup video (whatever the answer), then the ad. Never
+    /// two at once: each waits for the one before.
+    private func arrivedHome(fromSetup: Bool, after delay: Duration = .milliseconds(400)) {
+        if fromSetup {
+            AppAnalytics.onboardingComplete(KeyboardSetupStatus.current)
+            // Loads while the prompt is up.
+            GuideVideoPlayer.shared.preload(.afterSetup, language: LanguageStore().selectedLanguage)
+        }
+        Task { @MainActor [weak self] in
+            // Home first, then the prompt over it.
+            try? await Task.sleep(for: delay)
+            NotificationPermission.ask {
+                // The welcome notification comes once all of this is over (after the ad closes).
+                guard fromSetup, let self else {
+                    NotificationPermission.sendWelcomeIfDue()
+                    return
+                }
+                self.presentAfterSetupVideo {
+                    // `isAdShown` in guide_videos' after_setup can switch this first-time ad off.
+                    guard RemoteSettings.current.afterSetupAdShown else {
+                        AdDebugLog.note("Interstitial", "after setup: off (isAdShown false)")
+                        NotificationPermission.sendWelcomeIfDue()
+                        return
+                    }
+                    InterstitialAdManager.shared.showWhenReady(at: .afterSetup, timeout: 8) {
+                        NotificationPermission.sendWelcomeIfDue()
+                    }
+                }
+            }
+        }
+    }
+
+    /// Home's video after setup (once), then `next`; just `next` when it isn't due.
+    private func presentAfterSetupVideo(then next: @escaping @MainActor () -> Void) {
+        guard route == .home, presentedVideo == nil, GuideVideo.afterSetup.isDue else {
+            next()
+            return
+        }
+        GuideVideo.afterSetup.markShown()
+        afterVideo = next
+        presentedVideo = .afterSetup
+    }
+
+    /// The video finished, was skipped or could not play: on with the flow.
+    func finishVideo() {
+        guard let video = presentedVideo else { return }
+        presentedVideo = nil
+        switch video {
+        case .onboarding:
+            if case .onboarding(let step) = route {
+                navigate(to: step.next.map(AppRoute.onboarding) ?? .home)
+            }
+            // Home's video loads ahead (a new user who will see it).
+            GuideVideoPlayer.shared.preload(.afterSetup, language: LanguageStore().selectedLanguage)
+        case .afterSetup:
+            let next = afterVideo
+            afterVideo = nil
+            Task { @MainActor in
+                // The video fades out first.
+                try? await Task.sleep(for: .milliseconds(450))
+                next?()
+            }
+        }
+    }
+
+    func presentPremium(from source: AppAnalytics.PaywallSource) {
+        AppAnalytics.paywallView(from: source)
+        isPremiumPresented = true
+    }
+
+    func dismissPremium() {
+        isPremiumPresented = false
+    }
+
+    func presentSettings() {
+        AppAnalytics.log("menu_opened")
+        isSettingsPresented = true
+    }
+
+    func dismissSettings() {
+        isSettingsPresented = false
+        settingsPage = nil
+    }
+
+    /// Shows the place a `neuralkey://` link names (from the keyboard's Add Tone or Settings
+    /// buttons). Before onboarding is finished the link waits until the home screen opens.
+    func open(_ link: AppDeepLink) {
+        guard route == .home else {
+            pendingLink = link
+            return
+        }
+        isPremiumPresented = false
+        switch link {
+        case .tones:
+            isSettingsPresented = true
+            settingsPage = .tones
+        case .settings:
+            isSettingsPresented = true
+            settingsPage = nil
+        case .rewrites:
+            isSettingsPresented = false
+            settingsPage = nil
+            rewardRequests += 1
+        case .keyboards:
+            isSettingsPresented = true
+            settingsPage = .keyboards
+        }
+    }
+}

@@ -1,0 +1,919 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4E4B00000000000000180100 /* NeuralKeyKeyboardKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4E4B00000000000000180001 /* NeuralKeyKeyboardKit.framework */; };
+		4E4B00000000000000180002 /* NeuralKeyKeyboardKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 4E4B00000000000000180001 /* NeuralKeyKeyboardKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		18993BA730B0CC7100374253 /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BA630B0CC7100374253 /* FirebaseAILogic */; };
+		18993BA930B0CC7100374253 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BA830B0CC7100374253 /* FirebaseAnalytics */; };
+		18993BAB30B0CC7100374253 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BAA30B0CC7100374253 /* FirebaseCore */; };
+		18993BAD30B0CC7100374253 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BAC30B0CC7100374253 /* FirebaseRemoteConfig */; };
+		18993BAF30B0CC7100374253 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BAE30B0CC7100374253 /* FirebaseStorage */; };
+		18993BB430B0CC7100374253 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BB330B0CC7100374253 /* FirebaseMessaging */; };
+		18993BB630B0CC7100374253 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BB530B0CC7100374253 /* FirebaseCrashlytics */; };
+		18993BB230B0CC7100374253 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BB130B0CC7100374253 /* GoogleMobileAds */; };
+		4E4B00000000000000000030 /* NeuralKeyKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4E4B00000000000000000021 /* NeuralKeyKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4E4B00000000000000180200 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4E4B0000000000000000000A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4E4B00000000000000180009;
+			remoteInfo = NeuralKeyKeyboardKit;
+		};
+		4E4B00000000000000180209 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4E4B0000000000000000000A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4E4B00000000000000180009;
+			remoteInfo = NeuralKeyKeyboardKit;
+		};
+		4E4B0000000000000000001A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4E4B0000000000000000000A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4E4B00000000000000000009;
+			remoteInfo = NeuralKey;
+		};
+		4E4B0000000000000000002E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4E4B0000000000000000000A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4E4B00000000000000000029;
+			remoteInfo = NeuralKeyKeyboard;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		4E4B00000000000000180004 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				4E4B00000000000000180002 /* NeuralKeyKeyboardKit.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4B0000000000000000002F /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				4E4B00000000000000000030 /* NeuralKeyKeyboard.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		4E4B00000000000000180001 /* NeuralKeyKeyboardKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = NeuralKeyKeyboardKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		4E4B00000000000000000001 /* NeuralKey.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NeuralKey.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4E4B00000000000000000011 /* NeuralKeyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NeuralKeyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4E4B00000000000000000021 /* NeuralKeyKeyboard.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NeuralKeyKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		4E4B00000000000000000040 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		4E4B00000000000000180005 /* Exceptions for "NeuralKeyKeyboard" folder in "NeuralKeyKeyboardKit" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				NeuralKeyKeyboard.entitlements,
+			);
+			target = 4E4B00000000000000180009 /* NeuralKeyKeyboardKit */;
+		};
+		4E4B00000000000000000003 /* Exceptions for "NeuralKey" folder in "NeuralKey" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 4E4B00000000000000000009 /* NeuralKey */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		4E4B00000000000000180010 /* KeyboardExtension */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KeyboardExtension;
+			sourceTree = "<group>";
+		};
+		4E4B00000000000000000002 /* NeuralKey */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4E4B00000000000000000003 /* Exceptions for "NeuralKey" folder in "NeuralKey" target */,
+			);
+			path = NeuralKey;
+			sourceTree = "<group>";
+		};
+		4E4B00000000000000000012 /* NeuralKeyUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = NeuralKeyUITests;
+			sourceTree = "<group>";
+		};
+		4E4B00000000000000000022 /* NeuralKeyKeyboard */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4E4B00000000000000180005 /* Exceptions for "NeuralKeyKeyboard" folder in "NeuralKeyKeyboardKit" target */,
+			);
+			path = NeuralKeyKeyboard;
+			sourceTree = "<group>";
+		};
+		4E4B00000000000000000031 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4E4B00000000000000180006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4B00000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				18993BA930B0CC7100374253 /* FirebaseAnalytics in Frameworks */,
+				18993BAB30B0CC7100374253 /* FirebaseCore in Frameworks */,
+				18993BA730B0CC7100374253 /* FirebaseAILogic in Frameworks */,
+				18993BAD30B0CC7100374253 /* FirebaseRemoteConfig in Frameworks */,
+				18993BAF30B0CC7100374253 /* FirebaseStorage in Frameworks */,
+				18993BB430B0CC7100374253 /* FirebaseMessaging in Frameworks */,
+				18993BB630B0CC7100374253 /* FirebaseCrashlytics in Frameworks */,
+				18993BB230B0CC7100374253 /* GoogleMobileAds in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4B00000000000000000014 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4B00000000000000000025 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4E4B00000000000000180100 /* NeuralKeyKeyboardKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4E4B00000000000000000004 = {
+			isa = PBXGroup;
+			children = (
+				4E4B00000000000000000002 /* NeuralKey */,
+				4E4B00000000000000000031 /* Shared */,
+				4E4B00000000000000000022 /* NeuralKeyKeyboard */,
+				4E4B00000000000000180010 /* KeyboardExtension */,
+				4E4B00000000000000000012 /* NeuralKeyUITests */,
+				4E4B00000000000000000041 /* Config */,
+				4E4B00000000000000000005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4E4B00000000000000000005 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4E4B00000000000000000001 /* NeuralKey.app */,
+				4E4B00000000000000000011 /* NeuralKeyUITests.xctest */,
+				4E4B00000000000000000021 /* NeuralKeyKeyboard.appex */,
+				4E4B00000000000000180001 /* NeuralKeyKeyboardKit.framework */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4E4B00000000000000000041 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				4E4B00000000000000000040 /* Base.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4E4B00000000000000180009 /* NeuralKeyKeyboardKit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4E4B0000000000000018000C /* Build configuration list for PBXNativeTarget "NeuralKeyKeyboardKit" */;
+			buildPhases = (
+				4E4B00000000000000180007 /* Sources */,
+				4E4B00000000000000180006 /* Frameworks */,
+				4E4B00000000000000180008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4E4B00000000000000000022 /* NeuralKeyKeyboard */,
+				4E4B00000000000000000031 /* Shared */,
+			);
+			name = NeuralKeyKeyboardKit;
+			packageProductDependencies = (
+			);
+			productName = NeuralKeyKeyboardKit;
+			productReference = 4E4B00000000000000180001 /* NeuralKeyKeyboardKit.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+		4E4B00000000000000000009 /* NeuralKey */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4E4B0000000000000000000C /* Build configuration list for PBXNativeTarget "NeuralKey" */;
+			buildPhases = (
+				4E4B00000000000000000006 /* Sources */,
+				4E4B00000000000000000007 /* Frameworks */,
+				4E4B00000000000000000008 /* Resources */,
+				4E4B0000000000000000002F /* Embed Foundation Extensions */,
+				4E4B00000000000000180004 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4E4B00000000000000180309 /* PBXTargetDependency */,
+				4E4B0000000000000000002D /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4E4B00000000000000000002 /* NeuralKey */,
+				4E4B00000000000000000031 /* Shared */,
+			);
+			name = NeuralKey;
+			packageProductDependencies = (
+				18993BA630B0CC7100374253 /* FirebaseAILogic */,
+				18993BA830B0CC7100374253 /* FirebaseAnalytics */,
+				18993BAA30B0CC7100374253 /* FirebaseCore */,
+				18993BAC30B0CC7100374253 /* FirebaseRemoteConfig */,
+				18993BAE30B0CC7100374253 /* FirebaseStorage */,
+				18993BB330B0CC7100374253 /* FirebaseMessaging */,
+				18993BB530B0CC7100374253 /* FirebaseCrashlytics */,
+				18993BB130B0CC7100374253 /* GoogleMobileAds */,
+			);
+			productName = NeuralKey;
+			productReference = 4E4B00000000000000000001 /* NeuralKey.app */;
+			productType = "com.apple.product-type.application";
+		};
+		4E4B00000000000000000016 /* NeuralKeyUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4E4B00000000000000000017 /* Build configuration list for PBXNativeTarget "NeuralKeyUITests" */;
+			buildPhases = (
+				4E4B00000000000000000013 /* Sources */,
+				4E4B00000000000000000014 /* Frameworks */,
+				4E4B00000000000000000015 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4E4B0000000000000000001B /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4E4B00000000000000000012 /* NeuralKeyUITests */,
+			);
+			name = NeuralKeyUITests;
+			packageProductDependencies = (
+			);
+			productName = NeuralKeyUITests;
+			productReference = 4E4B00000000000000000011 /* NeuralKeyUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		4E4B00000000000000000029 /* NeuralKeyKeyboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4E4B00000000000000000027 /* Build configuration list for PBXNativeTarget "NeuralKeyKeyboard" */;
+			buildPhases = (
+				4E4B00000000000000000024 /* Sources */,
+				4E4B00000000000000000025 /* Frameworks */,
+				4E4B00000000000000000026 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4E4B00000000000000180300 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4E4B00000000000000180010 /* KeyboardExtension */,
+			);
+			name = NeuralKeyKeyboard;
+			packageProductDependencies = (
+			);
+			productName = NeuralKeyKeyboard;
+			productReference = 4E4B00000000000000000021 /* NeuralKeyKeyboard.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4E4B0000000000000000000A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1640;
+				LastUpgradeCheck = 1640;
+				TargetAttributes = {
+					4E4B00000000000000000009 = {
+						CreatedOnToolsVersion = 16.4;
+					};
+					4E4B00000000000000000016 = {
+						CreatedOnToolsVersion = 16.4;
+						TestTargetID = 4E4B00000000000000000009;
+					};
+					4E4B00000000000000000029 = {
+						CreatedOnToolsVersion = 16.4;
+					};
+					4E4B00000000000000180009 = {
+						CreatedOnToolsVersion = 16.4;
+					};
+				};
+			};
+			buildConfigurationList = 4E4B0000000000000000000B /* Build configuration list for PBXProject "NeuralKey" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				de,
+				fr,
+				es,
+				"pt-BR",
+				ru,
+				ar,
+				"zh-Hans",
+				hi,
+				ur,
+			);
+			mainGroup = 4E4B00000000000000000004;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				18993BA530B0CC7100374253 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				18993BB030B0CC7100374253 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4E4B00000000000000000005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4E4B00000000000000000009 /* NeuralKey */,
+				4E4B00000000000000000029 /* NeuralKeyKeyboard */,
+				4E4B00000000000000180009 /* NeuralKeyKeyboardKit */,
+				4E4B00000000000000000016 /* NeuralKeyUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4E4B00000000000000180008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4B00000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4B00000000000000000015 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4B00000000000000000026 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4E4B00000000000000180007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4B00000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4B00000000000000000013 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4B00000000000000000024 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4E4B00000000000000180300 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4E4B00000000000000180009 /* NeuralKeyKeyboardKit */;
+			targetProxy = 4E4B00000000000000180200 /* PBXContainerItemProxy */;
+		};
+		4E4B00000000000000180309 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4E4B00000000000000180009 /* NeuralKeyKeyboardKit */;
+			targetProxy = 4E4B00000000000000180209 /* PBXContainerItemProxy */;
+		};
+		4E4B0000000000000000001B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4E4B00000000000000000009 /* NeuralKey */;
+			targetProxy = 4E4B0000000000000000001A /* PBXContainerItemProxy */;
+		};
+		4E4B0000000000000000002D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4E4B00000000000000000029 /* NeuralKeyKeyboard */;
+			targetProxy = 4E4B0000000000000000002E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		4E4B0000000000000018000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				ENABLE_MODULE_VERIFIER = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.neuralkey.app.ai.keyboard.keyboardkit;
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_INSTALL_OBJC_HEADER = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VERSIONING_SYSTEM = "apple-generic";
+				VERSION_INFO_PREFIX = "";
+			};
+			name = Debug;
+		};
+		4E4B0000000000000018000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				ENABLE_MODULE_VERIFIER = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.neuralkey.app.ai.keyboard.keyboardkit;
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_INSTALL_OBJC_HEADER = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VERSIONING_SYSTEM = "apple-generic";
+				VERSION_INFO_PREFIX = "";
+			};
+			name = Release;
+		};
+		4E4B0000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4E4B00000000000000000040 /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		4E4B0000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4E4B00000000000000000040 /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		4E4B0000000000000000000F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = NeuralKey/NeuralKey.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NeuralKey/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Neural Key";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.neuralkey.app.ai.keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		4E4B00000000000000000010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = NeuralKey/NeuralKey.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NeuralKey/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Neural Key";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.neuralkey.app.ai.keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		4E4B00000000000000000018 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 2.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.neuralkey.app.ai.keyboard.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = NeuralKey;
+			};
+			name = Debug;
+		};
+		4E4B00000000000000000019 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 2.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.neuralkey.app.ai.keyboard.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = NeuralKey;
+			};
+			name = Release;
+		};
+		4E4B0000000000000000002B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = NeuralKeyKeyboard/NeuralKeyKeyboard.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NeuralKeyKeyboard/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Neural Key";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.neuralkey.app.ai.keyboard.keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		4E4B0000000000000000002C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = NeuralKeyKeyboard/NeuralKeyKeyboard.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NeuralKeyKeyboard/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Neural Key";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.neuralkey.app.ai.keyboard.keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4E4B0000000000000018000C /* Build configuration list for PBXNativeTarget "NeuralKeyKeyboardKit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E4B0000000000000018000A /* Debug */,
+				4E4B0000000000000018000B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4E4B0000000000000000000B /* Build configuration list for PBXProject "NeuralKey" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E4B0000000000000000000D /* Debug */,
+				4E4B0000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4E4B0000000000000000000C /* Build configuration list for PBXNativeTarget "NeuralKey" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E4B0000000000000000000F /* Debug */,
+				4E4B00000000000000000010 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4E4B00000000000000000017 /* Build configuration list for PBXNativeTarget "NeuralKeyUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E4B00000000000000000018 /* Debug */,
+				4E4B00000000000000000019 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4E4B00000000000000000027 /* Build configuration list for PBXNativeTarget "NeuralKeyKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E4B0000000000000000002B /* Debug */,
+				4E4B0000000000000000002C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		18993BA530B0CC7100374253 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.2.0;
+			};
+		};
+		18993BB030B0CC7100374253 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.13.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		18993BA630B0CC7100374253 /* FirebaseAILogic */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18993BA530B0CC7100374253 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAILogic;
+		};
+		18993BA830B0CC7100374253 /* FirebaseAnalytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18993BA530B0CC7100374253 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalytics;
+		};
+		18993BAA30B0CC7100374253 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18993BA530B0CC7100374253 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		18993BAC30B0CC7100374253 /* FirebaseRemoteConfig */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18993BA530B0CC7100374253 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseRemoteConfig;
+		};
+		18993BAE30B0CC7100374253 /* FirebaseStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18993BA530B0CC7100374253 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseStorage;
+		};
+		18993BB130B0CC7100374253 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18993BB030B0CC7100374253 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+		18993BB330B0CC7100374253 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18993BA530B0CC7100374253 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
+		18993BB530B0CC7100374253 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18993BA530B0CC7100374253 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4E4B0000000000000000000A /* Project object */;
+}

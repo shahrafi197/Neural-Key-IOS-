@@ -1,0 +1,12 @@
+// Build settings shared by every target.
+//
+// The Gemini API key is not in git. To build with AI features:
+//   - locally: create Config/Secrets.xcconfig (git-ignored) containing
+//         GEMINI_API_KEY = your-key
+//   - on CI: add a repository secret named GEMINI_API_KEY; the workflows pass it to xcodebuild.
+// Without one, Improve shows "The AI is not configured". Never commit the key: Google
+// disables keys that show up in public repositories.
+
+GEMINI_API_KEY =
+
+#include? "Secrets.xcconfig"

@@ -1,0 +1,16 @@
+.DS_Store
+xcuserdata/
+DerivedData/
+build/
+*.xcuserstate
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+.build/
+simulator-captures/
+__pycache__/
+
+# Local API keys (see Config/Base.xcconfig)
+Config/Secrets.xcconfig
