@@ -29,7 +29,7 @@ struct PrimaryButton: View {
             height: AppSize.offerButtonHeight,
             cornerRadius: AppRadius.offerButton,
             textStyle: .offerButton,
-            titleBaselineNudge: -0.7
+            titleBaselineNudge: -0.3
         )
     }
 

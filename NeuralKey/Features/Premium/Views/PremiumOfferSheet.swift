@@ -334,7 +334,7 @@ private struct PremiumOfferSheet: View {
     /// The design's points (440 wide), scaled to the phone's width.
     private enum Layout {
         static let horizontal: CGFloat = 20.largeScaled
-        static let top: CGFloat = 51.5.largeScaled
+        static let top: CGFloat = 52.4.largeScaled
         static let bottom: CGFloat = 5.2.largeScaled
         static let cornerRadius: CGFloat = 30.largeScaled
         static let dragToClose: CGFloat = 180
@@ -348,8 +348,8 @@ private struct PremiumOfferSheet: View {
         static let closeCornerRadius: CGFloat = 10.largeScaled
         static let closeHitSlop: CGFloat = 8.largeScaled
 
-        static let titleToSubtitle: CGFloat = 5.5.largeScaled
-        static let headerToFeatures: CGFloat = 26.2.largeScaled
+        static let titleToSubtitle: CGFloat = 5.largeScaled
+        static let headerToFeatures: CGFloat = 25.8.largeScaled
 
         static let cardCornerRadius: CGFloat = 16.largeScaled
         static let featureHeight: CGFloat = 77.largeScaled
