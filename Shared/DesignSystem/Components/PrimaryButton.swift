@@ -25,11 +25,11 @@ struct PrimaryButton: View {
         )
 
         static let offer = Style(
-            background: AnyShapeStyle(AppGradient.brand),
+            background: AnyShapeStyle(AppColor.royal),
             height: AppSize.offerButtonHeight,
-            cornerRadius: AppRadius.xl,
+            cornerRadius: AppRadius.offerButton,
             textStyle: .offerButton,
-            titleBaselineNudge: 0.3
+            titleBaselineNudge: 0
         )
     }
 

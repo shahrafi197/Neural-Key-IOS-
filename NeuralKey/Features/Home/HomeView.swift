@@ -19,7 +19,7 @@ struct HomeView: View {
     private let premiumStore = PremiumStore.shared
     /// Rewrites added by the last rewarded ad: the congratulations dialog shows while set.
     @State private var rewardAmount: Int?
-    /// Get More's Premium offer, once the App Store's price is there.
+    /// What Get More's sheet offers, once the App Store's price is there.
     @State private var offer: PremiumOffer?
     @State private var isOfferShown = false
     @State private var toast: LocalizedStringKey?
@@ -69,7 +69,7 @@ struct HomeView: View {
             .animation(.spring(response: 0.38, dampingFraction: 0.82), value: rewardAmount)
             .animation(.easeInOut(duration: 0.25), value: toast != nil)
             .inAppKeyboardHost(keyboardPresenter)
-            .premiumOffer(offer, isPresented: $isOfferShown, rewritesLeft: viewModel.rewritesLeft) {
+            .premiumOffer(offer, isPresented: $isOfferShown) {
                 watchRewardedAd(from: .getMore)
             }
             // Again after a subscription ends: its free trial is used up.
@@ -177,14 +177,9 @@ struct HomeView: View {
         let isPremium: Bool
     }
 
-    /// Get More on Home: the Premium offer, with the rewarded ad as its other choice. Without a
-    /// price from the App Store there is no offer, so the ad comes at once.
+    /// Get More on Home: the Premium offer, with the rewarded ad as its other choice.
     private func getMore() {
-        guard offer != nil else {
-            premiumStore.loadMissingProducts()
-            watchRewardedAd(from: .getMore)
-            return
-        }
+        premiumStore.loadMissingProducts()
         AppAnalytics.paywallView(from: .getMore)
         isOfferShown = true
     }

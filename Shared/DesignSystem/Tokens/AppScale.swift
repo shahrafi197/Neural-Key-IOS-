@@ -6,6 +6,7 @@ enum AppScale {
         case compact
         case narrow
         case keyboard
+        case large
 
         var width: CGFloat {
             switch self {
@@ -13,6 +14,7 @@ enum AppScale {
             case .compact: 375
             case .narrow: 360
             case .keyboard: 402
+            case .large: 440
             }
         }
     }
@@ -28,6 +30,7 @@ enum AppScale {
     static let compactFactor = scaleFactor(for: .compact)
     static let narrowFactor = scaleFactor(for: .narrow)
     static let keyboardFactor = scaleFactor(for: .keyboard)
+    static let largeFactor = scaleFactor(for: .large)
 
     static func scaleFactor(for reference: Reference) -> CGFloat {
         screenWidth / reference.width
@@ -43,6 +46,7 @@ extension BinaryInteger {
     var compactScaled: CGFloat { CGFloat(self) * AppScale.compactFactor }
     var narrowScaled: CGFloat { CGFloat(self) * AppScale.narrowFactor }
     var keyboardScaled: CGFloat { CGFloat(self) * AppScale.keyboardFactor }
+    var largeScaled: CGFloat { CGFloat(self) * AppScale.largeFactor }
 }
 
 extension BinaryFloatingPoint {
@@ -50,4 +54,5 @@ extension BinaryFloatingPoint {
     var compactScaled: CGFloat { CGFloat(self) * AppScale.compactFactor }
     var narrowScaled: CGFloat { CGFloat(self) * AppScale.narrowFactor }
     var keyboardScaled: CGFloat { CGFloat(self) * AppScale.keyboardFactor }
+    var largeScaled: CGFloat { CGFloat(self) * AppScale.largeFactor }
 }

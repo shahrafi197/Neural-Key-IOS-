@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Home's Get More: a bottom sheet with the monthly plan as a ticket, and the rewarded ad as the
-/// other way to get rewrites. Attach it with `.premiumOffer(_:isPresented:rewritesLeft:onWatchAd:)`.
+/// Home's Get More: a bottom sheet with what Premium gives, its price and free trial, and the
+/// rewarded ad as the other way to get rewrites. Attach it with `.premiumOffer(_:isPresented:onWatchAd:)`.
 private struct PremiumOfferSheet: View {
-    let offer: PremiumOffer
-    let rewritesLeft: Int
+    /// Nil until the App Store's price has loaded: the sheet says so where the price goes.
+    let offer: PremiumOffer?
     /// The home indicator's space, under the links.
     let bottomInset: CGFloat
     let onWatchAd: @MainActor () -> Void
@@ -22,22 +22,20 @@ private struct PremiumOfferSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-                .padding(.trailing, Layout.closeSize)
-            PremiumOfferTicket(offer: offer)
-                .padding(.top, Layout.headerToTicket)
             features
-                .padding(.top, Layout.ticketToFeatures)
-            continueButton
-                .padding(.top, Layout.featuresToButton)
+                .padding(.top, Layout.headerToFeatures)
+            price
+                .padding(.top, Layout.featuresToPrice)
+            subscribeButton
+                .padding(.top, Layout.priceToButton)
             watchAdButton
                 .padding(.top, Layout.buttonSpacing)
-            terms
-                .padding(.top, Layout.buttonToTerms)
             links
+                .padding(.top, Layout.buttonToLinks)
         }
         .padding(.horizontal, Layout.horizontal)
         .padding(.top, Layout.top)
-        .padding(.bottom, max(bottomInset, Layout.minimumBottom))
+        .padding(.bottom, bottomInset + Layout.bottom)
         .background { background }
         .overlay(alignment: .top) {
             Capsule()
@@ -61,111 +59,165 @@ private struct PremiumOfferSheet: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Layout.titleToSubtitle) {
-            Text("Never run out of rewrites")
+            Text(verbatim: "Neural Key Premium")
                 .textStyle(.offerTitle)
                 .foregroundStyle(AppColor.textPrimary)
-                .singleLineLabel(minimumScale: 0.7)
+                .singleLineLabel()
                 .accessibilityAddTraits(.isHeader)
-            Text("You have \(rewritesLeft) left. Premium has no limit.")
-                .textStyle(.offerSubtitle)
-                .foregroundStyle(AppColor.homeTextSecondary)
-                .singleLineLabel(minimumScale: 0.7)
+            Group {
+                if let trial = offer?.trial {
+                    Text("Start with \(trial.length) free.")
+                } else {
+                    Text("Write without limits.")
+                }
+            }
+            .textStyle(.offerSubtitle)
+            .foregroundStyle(AppColor.homeTextSecondary)
+            .singleLineLabel(minimumScale: 0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var features: some View {
-        HStack(spacing: Layout.featureSpacing) {
-            feature("Unlimited rewrites")
-            Spacer(minLength: 0)
-            feature("Translation")
-            Spacer(minLength: 0)
-            feature("No ads")
+        VStack(spacing: 0) {
+            feature(.bolt, "Unlimited AI rewrites", "Fix grammar and change your tone.")
+            feature(.translate, "Unlimited translations", "Translate without leaving your chat.")
+                .overlay(alignment: .top) { separator }
+            feature(.check, "No ads", "Write without interruptions.")
+                .overlay(alignment: .top) { separator }
         }
+        .padding(1)
+        .background(RoundedRectangle(cornerRadius: Layout.cardCornerRadius).fill(AppColor.offerCard))
+        .overlay(
+            RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
+                .strokeBorder(AppColor.offerCardBorder, lineWidth: 1)
+        )
     }
 
-    private func feature(_ title: LocalizedStringKey) -> some View {
-        HStack(spacing: Layout.bulletToText) {
-            Image(AppImage.premiumFeatureBullet)
+    private var separator: some View {
+        Rectangle()
+            .fill(AppColor.offerSeparator)
+            .frame(height: 1)
+    }
+
+    private func feature(_ icon: AppIcon, _ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
+        HStack(spacing: Layout.tileToText) {
+            Image(icon)
                 .resizable()
-                .frame(width: Layout.bulletSize, height: Layout.bulletSize)
+                .frame(width: Layout.iconSize, height: Layout.iconSize)
+                .foregroundStyle(AppColor.royal)
+                .frame(width: Layout.tileSize, height: Layout.tileSize)
+                .background(RoundedRectangle(cornerRadius: Layout.tileCornerRadius).fill(AppColor.offerTile))
                 .accessibilityHidden(true)
-            Text(title)
-                .textStyle(.offerFeature)
+            VStack(alignment: .leading, spacing: Layout.featureTitleToDetail) {
+                Text(title)
+                    .textStyle(.offerFeatureTitle)
+                    .foregroundStyle(AppColor.textPrimary)
+                    .singleLineLabel(minimumScale: 0.7)
+                Text(detail)
+                    .textStyle(.offerFeatureDetail)
+                    .foregroundStyle(AppColor.homeTextSecondary)
+                    .singleLineLabel(minimumScale: 0.7)
+            }
+            .padding(.bottom, Layout.featureTextRise)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Layout.featureHorizontal)
+        .frame(height: Layout.featureHeight)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// What is paid today and later, or why there is no price yet.
+    private var price: some View {
+        VStack(spacing: Layout.priceToTerms) {
+            if let offer {
+                Group {
+                    if let trial = offer.trial {
+                        Text("\(trial.price) today")
+                    } else {
+                        Text(verbatim: offer.price)
+                    }
+                }
+                .textStyle(.offerPrice)
                 .foregroundStyle(AppColor.textPrimary)
                 .singleLineLabel(minimumScale: 0.7)
+                .accessibilityIdentifier(AccessibilityID.offerPrice)
+                Group {
+                    if offer.trial != nil {
+                        Text("Then \(offer.price). Cancel anytime.")
+                    } else {
+                        Text("Renews automatically. Cancel anytime.")
+                    }
+                }
+                .singleLineLabel(minimumScale: 0.7)
+                .accessibilityIdentifier(AccessibilityID.offerTerms)
+            } else {
+                Group {
+                    switch store.productsProblem {
+                    case nil: Text("Loading prices from the App Store…\nPlease wait a moment.")
+                    case .noAnswer: Text("Prices couldn't be loaded from the App Store.\nTap Subscribe Now to try again.")
+                    case .notOffered: Text("The App Store isn't offering this plan right now.\nTap Subscribe Now to try again.")
+                    }
+                }
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.7)
+                .accessibilityIdentifier(AccessibilityID.offerTerms)
+            }
         }
+        .textStyle(.offerTerms)
+        .foregroundStyle(AppColor.homeTextSecondary)
+        .frame(height: Layout.priceHeight)
     }
 
-    private var continueButton: some View {
-        PrimaryButton(title: "Continue", style: .offer, action: purchase)
+    private var subscribeTitle: LocalizedStringKey {
+        guard let trial = offer?.trial else { return "Subscribe Now" }
+        guard let days = trial.days else { return "Start free trial" }
+        return "Start \(days)-day free trial"
+    }
+
+    private var subscribeButton: some View {
+        PrimaryButton(title: subscribeTitle, style: .offer, action: purchase)
             .overlay {
                 if isBusy {
                     ProgressView()
                         .tint(AppColor.textPrimary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(RoundedRectangle(cornerRadius: AppRadius.xl).fill(AppGradient.brand))
+                        .background(RoundedRectangle(cornerRadius: AppRadius.offerButton).fill(AppColor.royal))
                 }
             }
             .disabled(isBusy)
-            .accessibilityIdentifier(AccessibilityID.offerContinue)
+            .accessibilityIdentifier(AccessibilityID.offerSubscribe)
     }
 
     private var watchAdButton: some View {
         Button(action: onWatchAd) {
-            HStack(spacing: Layout.adTextToMark) {
-                Text("Watch an ad for \(RemoteSettings.current.rewardedAdWords) rewrites")
-                    .textStyle(.offerSecondaryButton)
-                    .singleLineLabel(minimumScale: 0.7)
-                Text("AD")
-                    .textStyle(.offerAdMark)
-                    .padding(.horizontal, Layout.adMarkPadding.width)
-                    .padding(.vertical, Layout.adMarkPadding.height)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Layout.adMarkCornerRadius)
-                            .strokeBorder(AppColor.textPrimary, lineWidth: 1)
-                    )
+            HStack(spacing: Layout.adIconToText) {
+                Image(.adBadge)
+                    .resizable()
+                    .frame(width: Layout.adIconSize, height: Layout.adIconSize)
                     .accessibilityHidden(true)
+                Text("Watch an ad for \(RemoteSettings.current.rewardedAdWords) rewrites")
+                    .textStyle(.offerAdButton)
+                    .singleLineLabel(minimumScale: 0.7)
             }
             .foregroundStyle(AppColor.textPrimary)
-            .padding(.horizontal, AppSpacing.s16)
+            .padding(.horizontal, Layout.featureHorizontal)
             .frame(maxWidth: .infinity)
             .frame(height: Layout.adButtonHeight)
-            .overlay(
-                RoundedRectangle(cornerRadius: AppRadius.xl)
-                    .strokeBorder(AppColor.offerOutline, lineWidth: 1)
-            )
-            .contentShape(Rectangle())
+            .background(RoundedRectangle(cornerRadius: AppRadius.offerButton).fill(AppColor.offerAdButton))
         }
         .buttonStyle(.pressable)
         .disabled(isBusy)
         .accessibilityIdentifier(AccessibilityID.offerWatchAd)
     }
 
-    private var terms: some View {
-        VStack(spacing: 0) {
-            if let trial = offer.trial {
-                Text("Free for \(trial), then \(offer.pricePerMonth) until you cancel.")
-            } else {
-                Text("\(offer.pricePerMonth) until you cancel.")
-            }
-            if offer.saving != nil {
-                Text("Crossed-out price: a month on the weekly plan.")
-            }
-        }
-        .textStyle(.offerFinePrint)
-        .foregroundStyle(AppColor.homeTextSecondary)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(AccessibilityID.offerTerms)
-    }
-
     private var links: some View {
         HStack(spacing: Layout.linkSpacing) {
             link("Restore", action: restore)
                 .disabled(isBusy)
+            linkSeparator
             link("Terms of Use") { webPage = AppLinks.termsOfUse }
+            linkSeparator
             link("Privacy Policy") { webPage = AppLinks.privacyPolicy }
         }
     }
@@ -174,13 +226,20 @@ private struct PremiumOfferSheet: View {
         Button(action: action) {
             Text(title)
                 .underline()
-                .textStyle(.offerFinePrint)
-                .singleLineLabel()
-                .foregroundStyle(AppColor.homeTextSecondary)
+                .textStyle(.offerLink)
+                .singleLineLabel(minimumScale: 0.7)
+                .foregroundStyle(AppColor.offerLink)
                 .padding(.vertical, Layout.linkVertical)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.pressable)
+    }
+
+    private var linkSeparator: some View {
+        Rectangle()
+            .fill(AppColor.offerLinkSeparator)
+            .frame(width: 1, height: Layout.linkSeparatorHeight)
+            .accessibilityHidden(true)
     }
 
     private var closeButton: some View {
@@ -189,39 +248,33 @@ private struct PremiumOfferSheet: View {
                 .resizable()
                 .frame(width: Layout.closeIconSize, height: Layout.closeIconSize)
                 .foregroundStyle(AppColor.textPrimary)
-                .frame(width: Layout.closeCircle, height: Layout.closeCircle)
-                .background(Circle().fill(AppColor.offerClose))
                 .frame(width: Layout.closeSize, height: Layout.closeSize)
+                .background(RoundedRectangle(cornerRadius: Layout.closeCornerRadius).fill(AppColor.offerClose))
+                .padding(Layout.closeHitSlop)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.pressable)
-        .padding(Layout.closeMargin)
+        .padding(.top, Layout.closeTop - Layout.closeHitSlop)
+        .padding(.trailing, Layout.horizontal - Layout.closeHitSlop)
         .accessibilityLabel(Text("Close"))
         .accessibilityIdentifier(AccessibilityID.offerClose)
     }
 
+    /// The hairline is on the top edge only, and fades out down the round corners.
     private var background: some View {
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: Layout.cornerRadius,
-            topTrailingRadius: Layout.cornerRadius,
-            style: .continuous
+            topTrailingRadius: Layout.cornerRadius
         )
         return shape
             .fill(AppColor.offerSurface)
-            .overlay {
-                RadialGradient(
-                    colors: [AppColor.royal.opacity(0.2), AppColor.royal.opacity(0)],
-                    center: .top,
-                    startRadius: 0,
-                    endRadius: Layout.glowRadius
-                )
-                .clipShape(shape)
-            }
-            .overlay {
-                shape.strokeBorder(
-                    LinearGradient(colors: [.white.opacity(0.12), .clear], startPoint: .top, endPoint: .center),
-                    lineWidth: 1
-                )
+            .overlay(alignment: .top) {
+                shape
+                    .strokeBorder(AppColor.offerEdge, lineWidth: 1)
+                    .mask(alignment: .top) {
+                        LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: Layout.cornerRadius)
+                    }
             }
     }
 
@@ -264,179 +317,55 @@ private struct PremiumOfferSheet: View {
         }
     }
 
+    /// The design's points (440 wide), scaled to the phone's width.
     private enum Layout {
-        static let horizontal: CGFloat = 20.scaled
-        static let top: CGFloat = 34.scaled
-        static let minimumBottom: CGFloat = 12.scaled
-        static let cornerRadius: CGFloat = 28.scaled
-        static let glowRadius: CGFloat = 230.scaled
+        static let horizontal: CGFloat = 20.largeScaled
+        static let top: CGFloat = 52.2.largeScaled
+        static let bottom: CGFloat = 5.2.largeScaled
+        static let cornerRadius: CGFloat = 30.largeScaled
         static let dragToClose: CGFloat = 180
 
-        static let grabberSize = CGSize(width: 36, height: 5)
-        static let grabberTop: CGFloat = 8
-        static let closeSize: CGFloat = 44
-        static let closeCircle: CGFloat = 30
-        static let closeIconSize: CGFloat = 18
-        static let closeMargin: CGFloat = 8
+        static let grabberSize = CGSize(width: 41.3.largeScaled, height: 5.largeScaled)
+        static let grabberTop: CGFloat = 10.largeScaled
+        static let closeTop: CGFloat = 21.largeScaled
+        static let closeSize: CGFloat = 33.largeScaled
+        static let closeIconSize: CGFloat = 26.3.largeScaled
+        static let closeCornerRadius: CGFloat = 10.largeScaled
+        static let closeHitSlop: CGFloat = 8.largeScaled
 
-        static let titleToSubtitle: CGFloat = 6.scaled
-        static let headerToTicket: CGFloat = 20.scaled
-        static let ticketToFeatures: CGFloat = 16.scaled
-        static let featureSpacing: CGFloat = 4.scaled
-        static let bulletSize: CGFloat = 11.scaled
-        static let bulletToText: CGFloat = 6.scaled
-        static let featuresToButton: CGFloat = 18.scaled
-        static let buttonSpacing: CGFloat = 10.scaled
-        static let adButtonHeight: CGFloat = 48.scaled
-        static let adTextToMark: CGFloat = 8.scaled
-        static let adMarkPadding = CGSize(width: 3, height: 1)
-        static let adMarkCornerRadius: CGFloat = 3
-        static let buttonToTerms: CGFloat = 12.scaled
-        static let linkSpacing: CGFloat = 24.scaled
-        static let linkVertical: CGFloat = 10.scaled
-    }
-}
+        static let titleToSubtitle: CGFloat = 5.5.largeScaled
+        static let headerToFeatures: CGFloat = 26.2.largeScaled
 
-/// The offer as a ticket: the plan and its price, and on the stub what is paid today.
-private struct PremiumOfferTicket: View {
-    let offer: PremiumOffer
+        static let cardCornerRadius: CGFloat = 16.largeScaled
+        static let featureHeight: CGFloat = 77.largeScaled
+        static let featureHorizontal: CGFloat = 14.largeScaled
+        static let tileSize: CGFloat = 35.largeScaled
+        static let tileCornerRadius: CGFloat = 10.largeScaled
+        static let iconSize: CGFloat = 21.largeScaled
+        static let tileToText: CGFloat = 12.largeScaled
+        static let featureTitleToDetail: CGFloat = 2.3.largeScaled
+        static let featureTextRise: CGFloat = 2.3.largeScaled
 
-    var body: some View {
-        VStack(spacing: 0) {
-            plan
-            stub
-        }
-        .clipShape(TicketShape(
-            cornerRadius: Layout.cornerRadius,
-            notchRadius: Layout.notchRadius,
-            stubHeight: Layout.stubHeight
-        ))
-    }
+        static let featuresToPrice: CGFloat = 27.2.largeScaled
+        static let priceToTerms: CGFloat = 2.1.largeScaled
+        static let priceHeight: CGFloat = 46.largeScaled
+        static let priceToButton: CGFloat = 16.8.largeScaled
 
-    private var plan: some View {
-        VStack(alignment: .leading, spacing: Layout.planToPrice) {
-            HStack(spacing: AppSpacing.s8) {
-                Text("Premium Monthly")
-                    .textStyle(.offerPlan)
-                    .singleLineLabel(minimumScale: 0.7)
-                Spacer(minLength: 0)
-                if let saving = offer.saving {
-                    Text("\(saving.percent)% OFF")
-                        .textStyle(.offerBadge)
-                        .singleLineLabel()
-                        .padding(.horizontal, Layout.badgePadding.width)
-                        .padding(.vertical, Layout.badgePadding.height)
-                        .background(Capsule().fill(AppColor.offerBadge))
-                }
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                if let saving = offer.saving {
-                    Text(verbatim: saving.weeklyPlanPrice)
-                        .strikethrough()
-                        .textStyle(.offerOldPrice)
-                        .foregroundStyle(AppColor.offerOldPrice)
-                        .accessibilityLabel(Text("Instead of \(saving.weeklyPlanPrice)"))
-                        .accessibilityIdentifier(AccessibilityID.offerOldPrice)
-                }
-                HStack(alignment: .firstTextBaseline, spacing: Layout.priceToUnit) {
-                    Text(verbatim: offer.price)
-                        .textStyle(.offerPrice)
-                        .accessibilityIdentifier(AccessibilityID.offerPrice)
-                    Text(verbatim: "/ \(String(localized: "month"))")
-                        .textStyle(.offerUnit)
-                }
-                .singleLineLabel(minimumScale: 0.5)
-            }
-        }
-        .foregroundStyle(AppColor.textPrimary)
-        .padding(.horizontal, Layout.horizontal)
-        .padding(.vertical, Layout.planVertical)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppGradient.offerTicket)
-    }
+        static let buttonSpacing: CGFloat = 11.largeScaled
+        static let adButtonHeight: CGFloat = 59.largeScaled
+        static let adIconSize: CGFloat = 21.4.largeScaled
+        static let adIconToText: CGFloat = 9.4.largeScaled
 
-    private var stub: some View {
-        HStack(spacing: AppSpacing.s12) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Pay today")
-                    .textStyle(.offerStubTitle)
-                    .foregroundStyle(AppColor.offerStubText)
-                Group {
-                    if let trial = offer.trial {
-                        Text("\(trial) free, then \(offer.price)")
-                    } else {
-                        Text("Then \(offer.price) every month")
-                    }
-                }
-                .textStyle(.offerStubNote)
-                .foregroundStyle(AppColor.offerStubNote)
-            }
-            .singleLineLabel(minimumScale: 0.7)
-            Spacer(minLength: 0)
-            Text(verbatim: offer.today)
-                .textStyle(.offerToday)
-                .singleLineLabel(minimumScale: 0.6)
-                .foregroundStyle(AppColor.offerStubText)
-                .accessibilityIdentifier(AccessibilityID.offerToday)
-        }
-        .padding(.horizontal, Layout.horizontal)
-        .frame(height: Layout.stubHeight)
-        .background(Color.white)
-        .overlay(alignment: .top) {
-            HorizontalLine()
-                .stroke(AppColor.offerPerforation, style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
-                .frame(height: 2)
-                .padding(.horizontal, Layout.notchRadius)
-                .accessibilityHidden(true)
-        }
-    }
-
-    private enum Layout {
-        static let cornerRadius: CGFloat = 22.scaled
-        static let notchRadius: CGFloat = 10.scaled
-        static let stubHeight: CGFloat = 70.scaled
-        static let horizontal: CGFloat = 18.scaled
-        static let planVertical: CGFloat = 16.scaled
-        static let planToPrice: CGFloat = 8.scaled
-        static let priceToUnit: CGFloat = 8.scaled
-        static let badgePadding = CGSize(width: 10.scaled, height: 4.scaled)
-    }
-}
-
-/// A rounded card with a round notch on each side, where the stub tears off.
-private struct TicketShape: Shape {
-    let cornerRadius: CGFloat
-    let notchRadius: CGFloat
-    let stubHeight: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        let card = Path(roundedRect: rect, cornerRadius: cornerRadius, style: .continuous)
-        var notches = Path()
-        for x in [rect.minX, rect.maxX] {
-            notches.addEllipse(in: CGRect(
-                x: x - notchRadius,
-                y: rect.maxY - stubHeight - notchRadius,
-                width: notchRadius * 2,
-                height: notchRadius * 2
-            ))
-        }
-        return card.subtracting(notches)
-    }
-}
-
-private struct HorizontalLine: Shape {
-    func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        }
+        static let buttonToLinks: CGFloat = 11.3.largeScaled
+        static let linkSpacing: CGFloat = 12.largeScaled
+        static let linkVertical: CGFloat = 12.largeScaled
+        static let linkSeparatorHeight: CGFloat = 9.largeScaled
     }
 }
 
 private struct PremiumOfferPresenter: ViewModifier {
     let offer: PremiumOffer?
     @Binding var isPresented: Bool
-    let rewritesLeft: Int
     let onWatchAd: @MainActor () -> Void
 
     private let store = PremiumStore.shared
@@ -446,15 +375,14 @@ private struct PremiumOfferPresenter: ViewModifier {
             .overlay {
                 GeometryReader { proxy in
                     ZStack(alignment: .bottom) {
-                        if isPresented, let offer {
-                            Color.black.opacity(0.62)
+                        if isPresented {
+                            Color.black.opacity(0.6)
                                 .contentShape(Rectangle())
                                 .onTapGesture { if !store.isPurchasing { isPresented = false } }
                                 .accessibilityHidden(true)
                                 .transition(.opacity)
                             PremiumOfferSheet(
                                 offer: offer,
-                                rewritesLeft: rewritesLeft,
                                 bottomInset: proxy.safeAreaInsets.bottom,
                                 onWatchAd: {
                                     isPresented = false
@@ -479,18 +407,16 @@ private struct PremiumOfferPresenter: ViewModifier {
 }
 
 extension View {
-    /// Slides the Premium offer up over the view while `isPresented` is true (never without an
-    /// `offer`). Watching the ad instead closes the sheet first.
+    /// Slides the Premium offer up over the view while `isPresented` is true. Watching the ad
+    /// instead closes the sheet first.
     func premiumOffer(
         _ offer: PremiumOffer?,
         isPresented: Binding<Bool>,
-        rewritesLeft: Int,
         onWatchAd: @escaping @MainActor () -> Void
     ) -> some View {
         modifier(PremiumOfferPresenter(
             offer: offer,
             isPresented: isPresented,
-            rewritesLeft: rewritesLeft,
             onWatchAd: onWatchAd
         ))
     }

@@ -110,15 +110,6 @@ final class PremiumStore {
         products[plan]
     }
 
-    /// How much less a plan costs per week than the weekly plan, in percent; nil for the weekly
-    /// plan, when it isn't less, or until both prices are loaded.
-    func savings(for plan: PremiumPlan) -> Int? {
-        guard plan != .weekly, let product = products[plan], let weekly = products[.weekly], weekly.price > 0 else { return nil }
-        let perWeek = NSDecimalNumber(decimal: product.price).doubleValue / plan.weeks
-        let percent = Int(((1 - perWeek / NSDecimalNumber(decimal: weekly.price).doubleValue) * 100).rounded(.down))
-        return percent > 0 ? percent : nil
-    }
-
     /// Asks the App Store for the plans, unless a request is already running.
     func loadProducts() {
         #if DEBUG

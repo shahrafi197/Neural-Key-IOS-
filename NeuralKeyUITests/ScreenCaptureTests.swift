@@ -3722,6 +3722,14 @@ final class ScreenCaptureTests: XCTestCase {
         capture("191-returning-splash")
     }
 
+    /// Get More's sheet: its second button is the rewarded ad.
+    @MainActor
+    private func watchAdFromOffer(in app: XCUIApplication) {
+        let watchAd = app.buttons["offer.watchAd"]
+        XCTAssertTrue(watchAd.waitForExistence(timeout: Timing.transitionTimeout), "Get More's sheet did not open")
+        watchAd.tap()
+    }
+
     /// Get More with an ad that never loads: the box covers Home (nothing under it can be
     /// tapped) and its text moves on; after 35 seconds it goes, and Home says no ad is available.
     @MainActor
@@ -3739,6 +3747,7 @@ final class ScreenCaptureTests: XCTestCase {
         // Where the menu button is, tapped as a place on the screen: the box is over it.
         let menu = element(Identifier.menuButton, in: app).frame
         getMore.tap()
+        watchAdFromOffer(in: app)
         let start = Date()
         let loading = app.descendants(matching: .any)["ad.loading"]
         XCTAssertTrue(loading.waitForExistence(timeout: 3), "Loading Ad.. did not show")
@@ -3764,6 +3773,7 @@ final class ScreenCaptureTests: XCTestCase {
         // Home works again, and Get More can be tried again.
         XCTAssertTrue(toast.waitForNonExistence(timeout: 8), "The message should go away")
         getMore.tap()
+        watchAdFromOffer(in: app)
         XCTAssertTrue(loading.waitForExistence(timeout: 3), "Get More did not work a second time")
     }
 
@@ -4106,6 +4116,7 @@ final class ScreenCaptureTests: XCTestCase {
         let getMore = app.buttons["home.getMore"]
         XCTAssertTrue(getMore.waitForExistence(timeout: Timing.transitionTimeout), "Get More is missing")
         getMore.tap()
+        watchAdFromOffer(in: app)
         let loading = app.descendants(matching: .any)["ad.loading"]
         if loading.waitForExistence(timeout: 3) {
             capture("90-ad-loading")
@@ -4131,6 +4142,7 @@ final class ScreenCaptureTests: XCTestCase {
         let getMore = app.buttons["home.getMore"]
         XCTAssertTrue(getMore.waitForExistence(timeout: Timing.transitionTimeout), "Get More is missing")
         getMore.tap()
+        watchAdFromOffer(in: app)
         Thread.sleep(forTimeInterval: 6)
         capture("91-rewarded-ad")
         // Google's test rewarded unit sometimes has no ad to give (AdMob waits about a minute,

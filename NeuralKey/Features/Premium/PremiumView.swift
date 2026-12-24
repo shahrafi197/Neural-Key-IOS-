@@ -159,11 +159,16 @@ struct PremiumView: View {
 
     /// The plans with the App Store's prices, once loaded, and the savings worked out from them.
     private var planOptions: [PremiumPlanOption] {
-        content.plans.map { option in
+        let weekly = store.product(for: .weekly).map { NSDecimalNumber(decimal: $0.price).doubleValue }
+        return content.plans.map { option in
             var option = option
             if let product = store.product(for: option.plan) {
                 option.price = product.displayPrice
-                option.savings = store.savings(for: option.plan)
+                if option.plan != .weekly, let weekly, weekly > 0 {
+                    let perWeek = NSDecimalNumber(decimal: product.price).doubleValue / option.plan.weeks
+                    let percent = Int(((1 - perWeek / weekly) * 100).rounded(.down))
+                    option.savings = percent > 0 ? percent : nil
+                }
             }
             return option
         }

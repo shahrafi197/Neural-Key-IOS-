@@ -77,15 +77,17 @@ enum AppColor {
 
     // MARK: Premium offer (Home's Get More sheet)
 
-    static let offerSurface = Color(hex: 0x0E1118)
-    static let offerGrabber = Color(hex: 0x4A505C)
-    static let offerClose = Color(hex: 0x262A33)
-    static let offerOutline = Color(hex: 0x333947)
-    static let offerBadge = Color(hex: 0x06101F)
-    static let offerOldPrice = Color(hex: 0xE3EDFF)
-    static let offerStubText = Color(hex: 0x0B0E14)
-    static let offerStubNote = Color(hex: 0x4A5160)
-    static let offerPerforation = Color(hex: 0x9DB6E6)
+    static let offerSurface = Color(hex: 0x0B0D11)
+    static let offerEdge = Color(hex: 0x202125)
+    static let offerGrabber = Color(hex: 0x555A64)
+    static let offerClose = Color(hex: 0x1E1E24)
+    static let offerCard = Color(hex: 0x15181E)
+    static let offerCardBorder = Color(hex: 0x212124)
+    static let offerSeparator = Color(hex: 0x24272D)
+    static let offerTile = Color(hex: 0x1C2331)
+    static let offerAdButton = Color(hex: 0x1B2029)
+    static let offerLink = Color(hex: 0xB7BECA)
+    static let offerLinkSeparator = Color(hex: 0x6C6D70)
 
     // MARK: Language Selection
 
@@ -221,13 +223,6 @@ enum AppGradient {
         colors: [AppColor.royal, AppColor.cyan],
         startPoint: .leading,
         endPoint: .trailing
-    )
-
-    /// The brand gradient, blue for longer so the price on it stays readable.
-    static let offerTicket = LinearGradient(
-        colors: [AppColor.royal, AppColor.cyan],
-        startPoint: UnitPoint(x: 0.2, y: 0.5),
-        endPoint: UnitPoint(x: 1.15, y: 0.5)
     )
 
     static let toneSelected = LinearGradient(

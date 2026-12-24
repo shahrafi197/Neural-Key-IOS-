@@ -146,21 +146,15 @@ extension AppTextStyle {
 
     // MARK: Premium offer (Home's Get More sheet)
 
-    static let offerTitle = AppTextStyle(weight: .bold, size: 26, lineHeight: 32, tracking: -0.3)
-    static let offerSubtitle = AppTextStyle(weight: .regular, size: 15, lineHeight: 21)
-    static let offerPlan = AppTextStyle(weight: .semibold, size: 16)
-    static let offerBadge = AppTextStyle(weight: .bold, size: 13)
-    static let offerOldPrice = AppTextStyle(weight: .medium, size: 19, lineHeight: 22)
-    static let offerPrice = AppTextStyle(weight: .bold, size: 54, lineHeight: 56, tracking: -1.8)
-    static let offerUnit = AppTextStyle(weight: .medium, size: 17)
-    static let offerStubTitle = AppTextStyle(weight: .bold, size: 16)
-    static let offerStubNote = AppTextStyle(weight: .regular, size: 13)
-    static let offerToday = AppTextStyle(weight: .bold, size: 30, tracking: -0.8)
-    static let offerFeature = AppTextStyle(weight: .medium, size: 13)
-    static let offerButton = AppTextStyle(weight: .bold, size: 19, tracking: -0.3)
-    static let offerSecondaryButton = AppTextStyle(weight: .medium, size: 15)
-    static let offerAdMark = AppTextStyle(weight: .bold, size: 9)
-    static let offerFinePrint = AppTextStyle(weight: .regular, size: 12, lineHeight: 17)
+    static let offerTitle = AppTextStyle(weight: .bold, size: 28.25, tracking: -0.5, reference: .large)
+    static let offerSubtitle = AppTextStyle(weight: .regular, size: 16.5, tracking: -0.2, reference: .large)
+    static let offerFeatureTitle = AppTextStyle(weight: .semibold, size: 18.5, tracking: -0.1, reference: .large)
+    static let offerFeatureDetail = AppTextStyle(weight: .regular, size: 13.5, reference: .large)
+    static let offerPrice = AppTextStyle(weight: .semibold, size: 20, reference: .large)
+    static let offerTerms = AppTextStyle(weight: .regular, size: 14.25, tracking: -0.15, reference: .large)
+    static let offerButton = AppTextStyle(weight: .semibold, size: 18.9, tracking: -0.6, reference: .large)
+    static let offerAdButton = AppTextStyle(weight: .medium, size: 17, tracking: -0.2, reference: .large)
+    static let offerLink = AppTextStyle(family: .system, weight: .regular, size: 13, reference: .large)
 
     // MARK: Language Selection
 

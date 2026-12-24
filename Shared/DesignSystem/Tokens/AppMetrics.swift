@@ -28,6 +28,7 @@ enum AppRadius {
     static let lg: CGFloat = 14.scaled
     static let xl: CGFloat = 16.scaled
     static let splashLogo: CGFloat = 15.scaled
+    static let offerButton: CGFloat = 18.largeScaled
     static let settingTile: CGFloat = 8.narrowScaled
 }
 
@@ -52,7 +53,7 @@ enum AppSize {
     static let pageIndicatorActiveWidth: CGFloat = 32.scaled
     static let pageIndicatorInactiveWidth: CGFloat = 8.scaled
     static let premiumButtonHeight: CGFloat = 50.compactScaled
-    static let offerButtonHeight: CGFloat = 54.scaled
+    static let offerButtonHeight: CGFloat = 58.largeScaled
 
     enum Icon {
         static let small: CGFloat = 16.scaled

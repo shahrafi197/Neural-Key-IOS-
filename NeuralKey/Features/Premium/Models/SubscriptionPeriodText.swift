@@ -12,12 +12,18 @@ extension Product.SubscriptionPeriod {
         }
     }
 
+    /// The period in days; nil when it is counted in months or years.
+    var days: Int? {
+        switch unit {
+        case .day: value
+        case .week: value * 7
+        default: nil
+        }
+    }
+
     /// How long the period lasts, weeks counted in days: "7 days", "1 month".
     var lengthText: String {
-        switch unit {
-        case .day: String(localized: "\(value) days")
-        case .week: String(localized: "\(value * 7) days")
-        default: "\(value) \(unitName)\(value == 1 ? "" : "s")"
-        }
+        if let days { return String(localized: "\(days) days") }
+        return "\(value) \(unitName)\(value == 1 ? "" : "s")"
     }
 }
