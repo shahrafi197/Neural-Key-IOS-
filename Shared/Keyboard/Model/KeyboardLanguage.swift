@@ -138,6 +138,74 @@ enum KeyboardLanguage: String, CaseIterable, Identifiable {
         return Dictionary(zip(base, shifted), uniquingKeysWith: { first, _ in first })
     }()
 
+    /// What holding the key that shows `shown` offers, the likeliest first: the finger is on that
+    /// one, so letting go types it. The other keyboards' lists are in `KeyboardLayout.alternates`.
+    func heldCharacters(for shown: String) -> [String]? {
+        self == .urdu ? Self.urduHeld[shown] : nil
+    }
+
+    /// The iPhone's Urdu lists in their order (iOS 26.2, `Keyboard-ur.plist`), so ت gives ٹ and
+    /// د gives ڈ without shift. Ours, at the end of a list or on keys the iPhone has none for:
+    /// اً یٰ ئے ئی غ لا ﷲ ﷺ and the Latin punctuation. ₨ comes before ₹. Left out: U+08FF, which
+    /// iOS 17 may have no glyph for.
+    private static let urduHeld: [String: [String]] = [
+        "و": ["ؤ", "و", "ۄ"],
+        "ع": ["غ", "ع"],
+        "ر": ["ڑ", "ر", "ړ", "ڙ"],
+        "ت": ["ٹ", "ت", "ط", "ټ", "ٺ", "ٽ", "ٿ"],
+        "ے": ["ۓ", "ے", "ئے"],
+        "ی": ["ی", "ي", "ى", "ې", "ۍ", "یٰ"],
+        "ئ": ["ئ", "ٸ", "ئی"],
+        "ہ": ["ۂ", "ہ", "ۃ", "ه", "ة"],
+        "پ": ["پ", "ڦ"],
+        "ا": ["آ", "أ", "إ", "ا", "اً"],
+        "س": ["ص", "س", "ث", "ښ"],
+        "د": ["ڈ", "د", "ډ", "ڌ", "ڏ", "ڊ", "ڍ"],
+        "ف": ["ف", "ڤ", "ڦ"],
+        "گ": ["غ", "گ", "ڰ", "ڳ", "ڱ"],
+        "ھ": ["ح", "ھ"],
+        "ج": ["ض", "ج", "ڄ"],
+        "ک": ["خ", "ک", "ڪ", "ك", "ګ"],
+        "ل": ["ل", "لا", "ﷲ"],
+        "ز": ["ذ", "ز", "ض", "ظ", "ژ", "ږ"],
+        "ش": ["ژ", "ش"],
+        "چ": ["ث", "چ", "څ", "ڇ"],
+        "ط": ["ظ", "ط"],
+        "ب": ["ب", "ٻ", "ڀ"],
+        "ن": ["ں", "ن", "ڻ", "ڼ"],
+        "م": ["م", "۾", "ﷺ"],
+        // The shift layer's letters.
+        "ڑ": ["ڑ", "ڙ"],
+        "ٹ": ["ٹ", "ٿ"],
+        "ء": ["ء", "\u{0654}", "\u{0655}", "۽"],
+        "ڈ": ["ڈ", "ڐ", "ڋ"],
+        "غ": ["غ", "ۼ"],
+        "ح": ["ح", "ځ", "ڃ", "ڄ"],
+        // 123 and #+=.
+        "۱": ["1", "۱"], "۲": ["2", "۲"], "۳": ["3", "۳"], "۴": ["4", "۴"], "۵": ["5", "۵"],
+        "۶": ["6", "۶"], "۷": ["7", "۷"], "۸": ["8", "۸"], "۹": ["9", "۹"], "۰": ["0", "۰"],
+        "\"": ["”", "“", "„", "«", "»", "\""],
+        "(": ["﴿", "("],
+        ")": ["﴾", ")"],
+        "۔": ["۔", ".", "…"],
+        "،": ["،", "٫", "٬", "؍", ","],
+        "؟": ["؟", "?"],
+        "؛": ["؛", ";"],
+        "٪": ["%", "٪"],
+        "٭": ["٭", "※", "؞"],
+        "$": ["₨", "₹", "$", "€", "£"],
+        "€": ["₨", "₹", "€", "£", "$"],
+        "£": ["₨", "₹", "£", "€", "$"],
+        "₹": ["₹", "₨", "$", "€", "£"],
+        "\u{0600}": ["\u{0600}", "\u{0601}", "\u{0604}", "\u{0603}", "؎", "؏", "\u{0602}"],
+        "\u{0614}": ["\u{0614}", "\u{0610}", "\u{0611}", "\u{0612}", "\u{0613}", "ﷺ", "ﷲ"],
+        // The vowel-mark key next to space.
+        "\u{064F}": [
+            "\u{064F}", "\u{064E}", "\u{0657}", "\u{0650}", "\u{0658}", "\u{0651}", "\u{0656}", "\u{064C}",
+            "\u{0652}", "\u{064B}", "\u{064D}", "\u{0670}", "\u{0614}", "\u{0653}", "\u{0654}", "\u{0640}"
+        ]
+    ]
+
     /// The label of the key that opens the numbers, in the keyboard's own digits (as the iPhone).
     /// The letters key on 123 and #+= ("ABC" on the iPhone's Latin keyboards).
     var lettersLabel: String {

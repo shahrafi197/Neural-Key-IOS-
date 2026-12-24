@@ -6,6 +6,9 @@ struct KeyboardKeyView: View {
     let size: CGSize
     let edge: KeyEdge
     let expandsAlternatesLeading: Bool
+    /// From the key to the keyboard's left and right edges: a held key's bubble stays inside them.
+    var leadingRoom: CGFloat = 0
+    var trailingRoom: CGFloat = 0
     let hitInsets: EdgeInsets
     /// How far the bubble may rise above the key (less on the top row, so it stays inside the
     /// keyboard: iOS cuts off whatever a keyboard extension draws above itself).
@@ -15,12 +18,14 @@ struct KeyboardKeyView: View {
     @State private var isPressed = false
     @State private var alternates: [String] = []
     @State private var selectedAlternate = 0
+    /// The one the bubble starts on: it stays picked until the finger really moves.
+    @State private var firstAlternate = 0
     @State private var longPressTask: Task<Void, Never>?
     /// Keeps the key bubble up briefly after release so even the quickest tap shows it, as on iOS.
     @State private var isLingering = false
     @State private var lingerTask: Task<Void, Never>?
-    /// Where the finger went down (for sliding on the space bar).
-    @State private var touchStartX: CGFloat = 0
+    /// Where the finger went down (for sliding on the space bar and over a held key's bubble).
+    @State private var touchStart: CGPoint = .zero
 
     private var isPhonePad: Bool {
         controller.layer == .phoneDigits || controller.layer == .phoneSymbols
@@ -103,8 +108,7 @@ struct KeyboardKeyView: View {
                         alternates: alternates,
                         selectedIndex: selectedAlternate,
                         keySize: size,
-                        expandsLeading: expandsAlternatesLeading,
-                        rise: popupRise
+                        layout: alternatesLayout
                     )
                 }
             }
@@ -302,7 +306,7 @@ struct KeyboardKeyView: View {
     }
 
     private func pressBegan(_ location: CGPoint) {
-        touchStartX = location.x
+        touchStart = location
         lingerTask?.cancel()
         isLingering = false
         isPressed = true
@@ -312,16 +316,14 @@ struct KeyboardKeyView: View {
 
     private func pressMoved(_ location: CGPoint) {
         if key.action == .space {
-            controller.spaceMoved(dx: location.x - touchStartX)
+            controller.spaceMoved(dx: location.x - touchStart.x)
             return
         }
         guard !alternates.isEmpty else { return }
-        selectedAlternate = KeyAlternatesPopup.index(
-            forOffset: location.x - hitInsets.leading,
-            count: alternates.count,
-            expandsLeading: expandsAlternatesLeading,
-            keyWidth: size.width
-        )
+        let moved = hypot(location.x - touchStart.x, location.y - touchStart.y) >= Self.alternateSlideStart
+        selectedAlternate = moved
+            ? alternatesLayout.index(at: CGPoint(x: location.x - hitInsets.leading, y: location.y - hitInsets.top))
+            : firstAlternate
     }
 
     private func pressEnded() {
@@ -362,15 +364,45 @@ struct KeyboardKeyView: View {
     /// tap still shows it for a frame or two.
     static let bubbleLinger: TimeInterval = 0.03
 
+    /// A resting finger wanders this far without changing the character picked.
+    private static let alternateSlideStart: CGFloat = 6
+
+    private var alternatesLayout: KeyAlternatesLayout {
+        KeyAlternatesLayout(
+            count: alternates.count,
+            keyWidth: size.width,
+            expandsLeading: expandsAlternatesLeading,
+            leadingRoom: leadingRoom,
+            trailingRoom: trailingRoom,
+            rowRise: popupRise
+        )
+    }
+
+    /// What holding this key offers, in the order the bubble shows it, and the one it starts on.
+    private var heldOptions: (characters: [String], selected: Int)? {
+        guard !isPad, let value = characterValue else { return nil }
+        let language = controller.configuration.language
+        let isShifted = controller.layer == .letters && controller.isUppercase
+        if let held = language.heldCharacters(for: isShifted ? language.shifted(value) : value) {
+            guard expandsAlternatesLeading else { return (held, 0) }
+            // The list runs left from the key: each row turns around, so its first character is
+            // still the one at the finger.
+            let columns = held.count > KeyAlternatesLayout.maxPerRow ? (held.count + 1) / 2 : held.count
+            let rows = stride(from: 0, to: held.count, by: columns).map { held[$0..<min($0 + columns, held.count)] }
+            return (rows.flatMap { $0.reversed() }, columns - 1)
+        }
+        guard let options = KeyboardLayout.alternates[value], !options.isEmpty else { return nil }
+        return (isShifted ? options.map { $0.uppercased() } : options, expandsAlternatesLeading ? options.count - 1 : 0)
+    }
+
     private func scheduleAlternates() {
-        guard !isPad, let value = characterValue,
-              let options = KeyboardLayout.alternates[value], !options.isEmpty else { return }
-        let uppercase = controller.layer == .letters && controller.isUppercase
+        guard let held = heldOptions else { return }
         longPressTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.45))
             guard !Task.isCancelled, isPressed else { return }
-            alternates = uppercase ? options.map { $0.uppercased() } : options
-            selectedAlternate = expandsAlternatesLeading ? alternates.count - 1 : 0
+            alternates = held.characters
+            firstAlternate = held.selected
+            selectedAlternate = held.selected
         }
     }
 }

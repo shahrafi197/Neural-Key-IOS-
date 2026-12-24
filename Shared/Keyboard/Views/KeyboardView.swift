@@ -299,6 +299,9 @@ private struct KeyboardRowView: View {
     let width: CGFloat
     let controller: KeyboardController
 
+    /// Between a held key's bubble and the keyboard's edge.
+    private static let bubbleMargin: CGFloat = 3
+
     var body: some View {
         let layout = RowGeometry(row: row, width: width)
         HStack(spacing: 0) {
@@ -312,6 +315,8 @@ private struct KeyboardRowView: View {
                     size: CGSize(width: layout.widths[index], height: rowHeight),
                     edge: isFirst ? .leading : (isLast ? .trailing : .none),
                     expandsAlternatesLeading: layout.center(at: index) > width / 2,
+                    leadingRoom: layout.center(at: index) - layout.widths[index] / 2 - Self.bubbleMargin,
+                    trailingRoom: width - layout.center(at: index) - layout.widths[index] / 2 - Self.bubbleMargin,
                     hitInsets: EdgeInsets(
                         top: topHitInset,
                         leading: previousGap,

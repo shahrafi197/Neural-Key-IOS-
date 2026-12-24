@@ -80,6 +80,8 @@ enum KeyboardLayout {
         }
     }
 
+    /// What holding a key offers, on every keyboard; a language's own lists come first
+    /// (`KeyboardLanguage.heldCharacters`: Urdu's).
     static let alternates: [String: [String]] = [
         "a": ["à", "á", "â", "ä", "æ", "ã", "å", "ā"],
         "c": ["ç", "ć", "č"],
@@ -102,9 +104,8 @@ enum KeyboardLayout {
         "!": ["¡"],
         "'": ["‘", "’", "`"],
         "\"": ["„", "“", "”", "«", "»"],
-        // Arabic and Urdu vowel marks (the key next to space).
-        "\u{064B}": ["\u{064B}", "\u{064C}", "\u{064D}", "\u{064E}", "\u{064F}", "\u{0650}", "\u{0651}", "\u{0652}"],
-        "\u{064F}": ["\u{064F}", "\u{064E}", "\u{0650}", "\u{0651}", "\u{0657}", "\u{0670}", "\u{0652}", "\u{064B}"]
+        // Arabic vowel marks (the key next to space).
+        "\u{064B}": ["\u{064B}", "\u{064C}", "\u{064D}", "\u{064E}", "\u{064F}", "\u{0650}", "\u{0651}", "\u{0652}"]
     ]
 
     private static func characterRow(_ id: Int, _ characters: [String], inset: CGFloat, width: CGFloat, gap: CGFloat) -> KeyboardRow {

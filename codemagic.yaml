@@ -30,27 +30,27 @@ workflows:
     artifacts:
       - simulator-captures/logs/**
 
-  # What Apple's Urdu keyboard shows when a key is held, read from the simulator runtime.
-  urdu-variants:
-    name: Urdu Held Keys (Apple's lists)
+  # Holding keys on the Urdu keyboard, Apple's and ours (ScreenCaptureTests/test83UrduHeldKeys).
+  urdu-held-keys:
+    name: Urdu Held Keys
     instance_type: mac_mini_m2
-    max_build_duration: 10
+    max_build_duration: 30
     environment:
       xcode: 26.3
+      vars:
+        CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test83UrduHeldKeys
+        SIM_RUNTIME: "26.2"
+        SIM_KEYBOARDS: en_US@sw=QWERTY;hw=Automatic,ur@sw=Urdu;hw=Automatic,com.neuralkey.app.ai.keyboard.keyboard
     scripts:
-      - name: Print the lists
+      - name: Hold the keys on a simulator
         script: |
-          mkdir -p urdu-variants
-          python3 scripts/ci/dump_urdu_variants.py > urdu-variants/variants.txt 2>&1
-          wc urdu-variants/variants.txt
-          set +e
-          xcrun -sdk iphonesimulator clang -target arm64-apple-ios26.0-simulator -fobjc-arc -framework Foundation \
-            scripts/ci/urdu_variants_probe.m -o urdu-variants/probe
-          UDID=$(xcrun simctl create probe "iPhone 17 Pro Max")
-          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
-          xcrun simctl spawn "$UDID" "$PWD/urdu-variants/probe" > urdu-variants/probe.txt 2>&1
-          xcrun simctl shutdown "$UDID"
-          wc urdu-variants/probe.txt
-          exit 0
+          export OUTPUT_DIR="$CM_BUILD_DIR/simulator-captures"
+          status=0
+          bash scripts/ci/run_simulator_capture.sh || status=$?
+          echo "================ RESULT ================"
+          grep -hE "error:|HELD|\*\* (BUILD|TEST)[A-Z -]* FAILED|Test Case .* (passed|failed)|Executed [0-9]+ test" \
+            "$OUTPUT_DIR"/logs/*.log | sort -u | head -80 | tee "$OUTPUT_DIR/logs/result.txt" || true
+          exit "$status"
     artifacts:
-      - urdu-variants/**
+      - simulator-captures/logs/**
+      - simulator-captures/screenshots/**

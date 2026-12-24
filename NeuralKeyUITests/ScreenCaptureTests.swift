@@ -3782,6 +3782,126 @@ final class ScreenCaptureTests: XCTestCase {
         }
     }
 
+    /// Holding a key on the Urdu keyboard: the iPhone's own keyboard first, then Neural Key's.
+    /// Letting go without sliding types the same on both, and every key types what its bubble
+    /// starts on. Screenshots while held: 230-native-…, 231-neuralkey-….
+    @MainActor
+    func test83UrduHeldKeys() {
+        continueAfterFailure = true
+        let app = makeApp()
+        app.launchArguments += [
+            "-NKInitialRoute", "home", "-NKUseSystemKeyboard", "YES", "-NKPremium", "NO",
+            "-NKSelectedLanguage", Self.defaultLanguage
+        ] + Self.allKeyboardLanguages
+        app.launch()
+        let field = app.textFields[Identifier.testField]
+        XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+        field.tap()
+        Thread.sleep(forTimeInterval: 2)
+        func typed() -> String {
+            let value = field.value as? String ?? ""
+            return value == field.placeholderValue ? "" : value
+        }
+        /// Holds a key with a screenshot while it is down; returns what letting go typed.
+        func hold(_ key: XCUIElement, shot: String?) -> String {
+            let before = typed()
+            let asked = shot.map { hostCapture($0, command: "screenshot", waitsForHost: false) } ?? false
+            key.press(forDuration: asked ? 2.6 : 0.9)
+            if asked, let shot { _ = waitForHost(shot) }
+            return String(typed().unicodeScalars.dropFirst(before.unicodeScalars.count))
+        }
+
+        // The iPhone's Urdu keyboard.
+        let shots = ["ت": "te", "د": "dal", "ا": "alif", "ک": "kaf", "ہ": "he", "ی": "ye", "ن": "nun", "ز": "ze"]
+        var native: [String: String] = [:]
+        if pickFromGlobeMenu(["اردو", "Urdu"], in: app) {
+            dismissKeyboardIntro(in: app)
+            dismissSwitchKeyboardsTip(in: app)
+            settle()
+            for (letter, name) in shots.sorted(by: { $0.key < $1.key }) {
+                let key = app.keys[letter]
+                guard key.exists else {
+                    print("No native key \(letter)")
+                    continue
+                }
+                native[letter] = hold(key, shot: "230-native-\(name)")
+                print("HELD native \(letter): '\(native[letter] ?? "")'")
+            }
+            clearNative(field, in: app)
+        }
+        XCTAssertEqual(native.count, shots.count, "The iPhone's Urdu keyboard was not compared")
+
+        XCTAssertTrue(showNeuralKeyLanguage("ur", in: app), "Neural Key in Urdu did not show")
+        settle()
+        let first: [String: String] = [
+            "و": "ؤ", "ع": "غ", "ر": "ڑ", "ت": "ٹ", "ے": "ۓ", "ی": "ی", "ئ": "ئ", "ہ": "ۂ", "پ": "پ",
+            "ا": "آ", "س": "ص", "د": "ڈ", "ف": "ف", "گ": "غ", "ھ": "ح", "ج": "ض", "ک": "خ", "ل": "ل",
+            "ز": "ذ", "ش": "ژ", "چ": "ث", "ط": "ظ", "ب": "ب", "ن": "ں", "م": "م"
+        ]
+        let extraShots = ["ل": "lam", "م": "mim", "ے": "bari-ye", "ع": "ain"]
+        for (letter, expected) in first.sorted(by: { $0.key < $1.key }) {
+            let name = shots[letter] ?? extraShots[letter]
+            let result = hold(key(letter, in: app), shot: name.map { "231-neuralkey-\($0)" })
+            print("HELD neuralkey \(letter): '\(result)'")
+            XCTAssertEqual(result, expected, "Holding \(letter)")
+            if let native = native[letter] {
+                XCTAssertEqual(result, native, "Holding \(letter): not what the iPhone types")
+            }
+        }
+
+        // Sliding to another one: the next cell right of ت's key is the letter itself, and ن's
+        // list runs left.
+        func slide(_ letter: String, cells: CGFloat, up: CGFloat = 0) -> String {
+            let before = typed()
+            let start = key(letter, in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(
+                forDuration: 0.9,
+                thenDragTo: start.withOffset(CGVector(dx: cells * 37, dy: -up)),
+                withVelocity: .slow, thenHoldForDuration: 0.2
+            )
+            return String(typed().unicodeScalars.dropFirst(before.unicodeScalars.count))
+        }
+        XCTAssertEqual(slide("ت", cells: 1), "ت", "Sliding on ت")
+        XCTAssertEqual(slide("ن", cells: -1), "ن", "Sliding on ن")
+        XCTAssertEqual(slide("ا", cells: 4), "اً", "Sliding to اً")
+        XCTAssertEqual(slide("ی", cells: -5), "یٰ", "Sliding to یٰ")
+
+        // With shift on: the shown letter's own list, typed as shown.
+        keyElement("key.shift", in: app).tap()
+        settle()
+        XCTAssertEqual(hold(key("د", in: app), shot: "231-neuralkey-shift-ddal"), "ڈ", "Holding ڈ")
+
+        // The vowel marks next to space, in two rows.
+        XCTAssertEqual(hold(key("\u{064F}", in: app), shot: "231-neuralkey-marks"), "\u{064F}", "Holding the vowel marks")
+        XCTAssertEqual(slide("\u{064F}", cells: 0, up: 100), "\u{0652}", "Sliding to the second row of vowel marks")
+
+        // 123: a Latin digit.
+        keyElement("key.layer.123", in: app).tap()
+        settle()
+        XCTAssertEqual(hold(key("۵", in: app), shot: "231-neuralkey-digit"), "5", "Holding ۵")
+
+        // The other keyboards' accents are as they were.
+        keyElement("key.layer.ABC", in: app).tap()
+        clearNeuralKey(in: app)
+        XCTAssertTrue(showNeuralKeyLanguage("fr", in: app), "Neural Key in French did not show")
+        settle()
+        if keyElement("key.shift", in: app).exists, key("e", in: app).label == "E" { keyElement("key.shift", in: app).tap() }
+        XCTAssertEqual(hold(key("e", in: app), shot: "231-neuralkey-french-e"), "è", "Holding e")
+        XCTAssertEqual(slide("e", cells: 1), "é", "Sliding on e")
+        XCTAssertEqual(slide("u", cells: -1), "ú", "Sliding on u")
+    }
+
+    /// Empties the field with Neural Key's delete key.
+    @MainActor
+    private func clearNeuralKey(in app: XCUIApplication) {
+        let field = app.textFields[Identifier.testField]
+        for _ in 0..<4 {
+            let value = field.value as? String ?? ""
+            if value.isEmpty || value == field.placeholderValue { return }
+            keyElement("key.delete", in: app).press(forDuration: 4)
+        }
+    }
+
     /// Crashlytics: a real crash, then the next launch knows of it and sends the report (the
     /// app log has Crashlytics' own lines about the upload).
     @MainActor
