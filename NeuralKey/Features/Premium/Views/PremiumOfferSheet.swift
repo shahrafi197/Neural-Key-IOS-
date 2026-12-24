@@ -11,6 +11,7 @@ private struct PremiumOfferSheet: View {
     let onPurchased: @MainActor () -> Void
     let onClose: @MainActor () -> Void
 
+    @Environment(\.locale) private var locale
     @State private var alert: PremiumAlert?
     @State private var webPage: WebPage?
     @State private var dragOffset: CGFloat = 0
@@ -62,11 +63,11 @@ private struct PremiumOfferSheet: View {
             Text(verbatim: "Neural Key Premium")
                 .textStyle(.offerTitle)
                 .foregroundStyle(AppColor.textPrimary)
-                .singleLineLabel()
+                .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
             Group {
                 if let trial = offer?.trial {
-                    Text("Start with \(trial.length) free.")
+                    Text("Start with \(trial.period.lengthText(locale: locale)) free.")
                 } else {
                     Text("Write without limits.")
                 }
@@ -135,7 +136,7 @@ private struct PremiumOfferSheet: View {
                     if let trial = offer.trial {
                         Text("\(trial.price) today")
                     } else {
-                        Text(verbatim: offer.price)
+                        Text(verbatim: offer.priceText(locale: locale))
                     }
                 }
                 .textStyle(.offerPrice)
@@ -144,7 +145,7 @@ private struct PremiumOfferSheet: View {
                 .accessibilityIdentifier(AccessibilityID.offerPrice)
                 Group {
                     if offer.trial != nil {
-                        Text("Then \(offer.price). Cancel anytime.")
+                        Text("Then \(offer.priceText(locale: locale)). Cancel anytime.")
                     } else {
                         Text("Renews automatically. Cancel anytime.")
                     }
@@ -171,7 +172,7 @@ private struct PremiumOfferSheet: View {
 
     private var subscribeTitle: LocalizedStringKey {
         guard let trial = offer?.trial else { return "Subscribe Now" }
-        guard let days = trial.days else { return "Start free trial" }
+        guard let days = trial.period.days else { return "Start free trial" }
         return "Start \(days)-day free trial"
     }
 
@@ -211,23 +212,35 @@ private struct PremiumOfferSheet: View {
         .accessibilityIdentifier(AccessibilityID.offerWatchAd)
     }
 
+    /// Smaller in the languages where the three don't fit on one line.
     private var links: some View {
-        HStack(spacing: Layout.linkSpacing) {
-            link("Restore", action: restore)
-                .disabled(isBusy)
-            linkSeparator
-            link("Terms of Use") { webPage = AppLinks.termsOfUse }
-            linkSeparator
-            link("Privacy Policy") { webPage = AppLinks.privacyPolicy }
+        ViewThatFits(in: .horizontal) {
+            links(style: .offerLink)
+            links(style: .offerLinkSmall)
         }
     }
 
-    private func link(_ title: LocalizedStringKey, action: @escaping @MainActor () -> Void) -> some View {
+    private func links(style: AppTextStyle) -> some View {
+        HStack(spacing: Layout.linkSpacing) {
+            link("Restore", style: style, action: restore)
+                .disabled(isBusy)
+            linkSeparator
+            link("Terms of Use", style: style) { webPage = AppLinks.termsOfUse }
+            linkSeparator
+            link("Privacy Policy", style: style) { webPage = AppLinks.privacyPolicy }
+        }
+    }
+
+    private func link(
+        _ title: LocalizedStringKey,
+        style: AppTextStyle,
+        action: @escaping @MainActor () -> Void
+    ) -> some View {
         Button(action: action) {
             Text(title)
                 .underline()
-                .textStyle(.offerLink)
-                .singleLineLabel(minimumScale: 0.7)
+                .textStyle(style)
+                .singleLineLabel()
                 .foregroundStyle(AppColor.offerLink)
                 .padding(.vertical, Layout.linkVertical)
                 .contentShape(Rectangle())
@@ -247,6 +260,7 @@ private struct PremiumOfferSheet: View {
             Image(.close)
                 .resizable()
                 .frame(width: Layout.closeIconSize, height: Layout.closeIconSize)
+                .offset(x: Layout.closeIconNudge, y: Layout.closeIconNudge)
                 .foregroundStyle(AppColor.textPrimary)
                 .frame(width: Layout.closeSize, height: Layout.closeSize)
                 .background(RoundedRectangle(cornerRadius: Layout.closeCornerRadius).fill(AppColor.offerClose))
@@ -320,16 +334,17 @@ private struct PremiumOfferSheet: View {
     /// The design's points (440 wide), scaled to the phone's width.
     private enum Layout {
         static let horizontal: CGFloat = 20.largeScaled
-        static let top: CGFloat = 52.2.largeScaled
+        static let top: CGFloat = 51.5.largeScaled
         static let bottom: CGFloat = 5.2.largeScaled
         static let cornerRadius: CGFloat = 30.largeScaled
         static let dragToClose: CGFloat = 180
 
         static let grabberSize = CGSize(width: 41.3.largeScaled, height: 5.largeScaled)
         static let grabberTop: CGFloat = 10.largeScaled
-        static let closeTop: CGFloat = 21.largeScaled
+        static let closeTop: CGFloat = 21.3.largeScaled
         static let closeSize: CGFloat = 33.largeScaled
         static let closeIconSize: CGFloat = 26.3.largeScaled
+        static let closeIconNudge: CGFloat = 0.6.largeScaled
         static let closeCornerRadius: CGFloat = 10.largeScaled
         static let closeHitSlop: CGFloat = 8.largeScaled
 
@@ -356,7 +371,7 @@ private struct PremiumOfferSheet: View {
         static let adIconSize: CGFloat = 21.4.largeScaled
         static let adIconToText: CGFloat = 9.4.largeScaled
 
-        static let buttonToLinks: CGFloat = 11.3.largeScaled
+        static let buttonToLinks: CGFloat = 12.4.largeScaled
         static let linkSpacing: CGFloat = 12.largeScaled
         static let linkVertical: CGFloat = 12.largeScaled
         static let linkSeparatorHeight: CGFloat = 9.largeScaled

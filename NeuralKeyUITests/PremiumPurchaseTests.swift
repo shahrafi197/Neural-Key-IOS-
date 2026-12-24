@@ -184,6 +184,7 @@ final class PremiumPurchaseTests: XCTestCase {
             let app = launchHome(language: language)
             openOffer(in: app)
             XCTAssertTrue(app.staticTexts["offer.price"].waitForExistence(timeout: Self.timeout), "\(language): the price is missing")
+            XCTAssertFalse(app.staticTexts["offer.terms"].label.contains("month"), "\(language): \(app.staticTexts["offer.terms"].label)")
             capture("204-get-more-offer-\(language)")
             app.terminate()
         }

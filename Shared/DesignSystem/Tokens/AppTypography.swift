@@ -154,7 +154,8 @@ extension AppTextStyle {
     static let offerTerms = AppTextStyle(weight: .regular, size: 14.25, tracking: -0.15, reference: .large)
     static let offerButton = AppTextStyle(weight: .semibold, size: 18.9, tracking: -0.6, reference: .large)
     static let offerAdButton = AppTextStyle(weight: .medium, size: 17, tracking: -0.2, reference: .large)
-    static let offerLink = AppTextStyle(family: .system, weight: .regular, size: 13, reference: .large)
+    static let offerLink = AppTextStyle(family: .system, weight: .regular, size: 12.1, reference: .large)
+    static let offerLinkSmall = AppTextStyle(family: .system, weight: .regular, size: 9.8, reference: .large)
 
     // MARK: Language Selection
 

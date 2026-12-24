@@ -2,14 +2,15 @@ import StoreKit
 
 extension Product.SubscriptionPeriod {
     /// One of the period's units: "month" in "$5.99/month".
-    var unitName: String {
-        switch unit {
-        case .day: String(localized: "day")
-        case .week: String(localized: "week")
-        case .month: String(localized: "month")
-        case .year: String(localized: "year")
-        @unknown default: String(localized: "period")
+    func unitName(locale: Locale) -> String {
+        let name = switch unit {
+        case .day: "day"
+        case .week: "week"
+        case .month: "month"
+        case .year: "year"
+        @unknown default: "period"
         }
+        return AppLocalization.string(name, locale: locale)
     }
 
     /// The period in days; nil when it is counted in months or years.
@@ -22,8 +23,8 @@ extension Product.SubscriptionPeriod {
     }
 
     /// How long the period lasts, weeks counted in days: "7 days", "1 month".
-    var lengthText: String {
-        if let days { return String(localized: "\(days) days") }
-        return "\(value) \(unitName)\(value == 1 ? "" : "s")"
+    func lengthText(locale: Locale) -> String {
+        if let days { return String(format: AppLocalization.string("%lld days", locale: locale), days) }
+        return "\(value) \(unitName(locale: locale))\(value == 1 ? "" : "s")"
     }
 }

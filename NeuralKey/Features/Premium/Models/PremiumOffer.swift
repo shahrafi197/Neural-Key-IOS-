@@ -4,18 +4,17 @@ import StoreKit
 /// currency.
 struct PremiumOffer: Equatable {
     struct Trial: Equatable {
-        /// "7 days"
-        let length: String
-        /// Nil for a trial counted in months or years.
-        let days: Int?
+        let period: Product.SubscriptionPeriod
         /// What is paid today: "$0".
         let price: String
     }
 
     static let plan = PremiumPlan.monthly
 
-    /// "$5.99/month"
+    /// "$5.99"
     let price: String
+    /// How often the price is paid.
+    let period: Product.SubscriptionPeriod
     /// The free trial, while this Apple Account can still use it.
     let trial: Trial?
 
@@ -28,14 +27,15 @@ struct PremiumOffer: Equatable {
            introductoryOffer.paymentMode == .freeTrial,
            await subscription.isEligibleForIntroOffer {
             trial = Trial(
-                length: introductoryOffer.period.lengthText,
-                days: introductoryOffer.period.days,
+                period: introductoryOffer.period,
                 price: Decimal.zero.formatted(product.priceFormatStyle.precision(.fractionLength(0)))
             )
         }
-        return PremiumOffer(
-            price: "\(product.displayPrice)/\(subscription.subscriptionPeriod.unitName)",
-            trial: trial
-        )
+        return PremiumOffer(price: product.displayPrice, period: subscription.subscriptionPeriod, trial: trial)
+    }
+
+    /// "$5.99/month"
+    func priceText(locale: Locale) -> String {
+        "\(price)/\(period.unitName(locale: locale))"
     }
 }

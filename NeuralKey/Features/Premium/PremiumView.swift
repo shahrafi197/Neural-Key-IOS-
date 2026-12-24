@@ -4,6 +4,7 @@ import SwiftUI
 struct PremiumView: View {
     let onClose: @MainActor () -> Void
 
+    @Environment(\.locale) private var locale
     @State private var viewModel = PremiumViewModel()
     @State private var alert: PremiumAlert?
     /// The selected plan's free trial applies to this user (not used before).
@@ -188,11 +189,11 @@ struct PremiumView: View {
             case .notOffered: Text("The App Store isn't offering this plan right now.\nTap Subscribe Now to try again.")
             }
         }
-        let price = "\(product.displayPrice)/\(subscription.subscriptionPeriod.unitName)"
+        let price = "\(product.displayPrice)/\(subscription.subscriptionPeriod.unitName(locale: locale))"
         if isEligibleForTrial,
            let offer = subscription.introductoryOffer,
            offer.paymentMode == .freeTrial {
-            let trial = offer.period.lengthText
+            let trial = offer.period.lengthText(locale: locale)
             return Text("Free premium for \(trial)! After that, \(price).\nCancel anytime before the trial ends to avoid charges.")
         }
         return Text("\(price), renews automatically.\nCancel anytime in Settings.")
