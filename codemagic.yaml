@@ -29,3 +29,19 @@ workflows:
           exit "$status"
     artifacts:
       - simulator-captures/logs/**
+
+  # What Apple's Urdu keyboard shows when a key is held, read from the simulator runtime.
+  urdu-variants:
+    name: Urdu Held Keys (Apple's lists)
+    instance_type: mac_mini_m2
+    max_build_duration: 10
+    environment:
+      xcode: 26.3
+    scripts:
+      - name: Print the lists
+        script: |
+          mkdir -p urdu-variants
+          python3 scripts/ci/dump_urdu_variants.py > urdu-variants/variants.txt 2>&1
+          wc urdu-variants/variants.txt; head -300 urdu-variants/variants.txt
+    artifacts:
+      - urdu-variants/**
