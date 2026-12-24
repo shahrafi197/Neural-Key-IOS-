@@ -75,7 +75,7 @@ struct OnboardingFootnoteView: View {
             Text("By enabling, you agree to our ")
                 + Text(link("Terms", to: RemoteSettings.current.termsURL))
                 + Text(" & ").foregroundStyle(AppColor.pale)
-                + Text(link("Privacy Policy", to: RemoteSettings.current.privacyPolicyURL))
+                + Text(link("legal.consent.privacyPolicy", to: RemoteSettings.current.privacyPolicyURL))
         }
     }
 

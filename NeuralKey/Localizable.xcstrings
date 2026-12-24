@@ -4682,7 +4682,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Datenschutzerklärung zu"
+            "value": "Datenschutzerklärung"
           }
         },
         "fr": {
@@ -4694,7 +4694,7 @@
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "پرائیویسی پالیسی سے اتفاق کرتے ہیں"
+            "value": "پرائیویسی پالیسی"
           }
         }
       }
@@ -11597,6 +11597,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "مفت ٹرائل شروع کریں"
+          }
+        }
+      }
+    },
+    "legal.consent.privacyPolicy": {
+      "comment": "The end of \"By enabling, you agree to our Terms & Privacy Policy\".",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy Policy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Política de privacidad"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Política de Privacidade"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Политика конфиденциальности"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سياسة الخصوصية"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私政策"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गोपनीयता नीति"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutzerklärung zu"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Politique de confidentialité"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پرائیویسی پالیسی سے اتفاق کرتے ہیں"
           }
         }
       }

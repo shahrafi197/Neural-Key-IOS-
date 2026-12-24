@@ -34,6 +34,8 @@ private struct PremiumOfferSheet: View {
             links
                 .padding(.top, Layout.buttonToLinks)
         }
+        // Urdu's tall letters need taller lines, or their tops are cut off.
+        .typesettingLanguage(locale.language, isEnabled: locale.language.languageCode == .urdu)
         .padding(.horizontal, Layout.horizontal)
         .padding(.top, Layout.top)
         .padding(.bottom, bottomInset + Layout.bottom)
@@ -124,7 +126,7 @@ private struct PremiumOfferSheet: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, Layout.featureHorizontal)
-        .frame(height: Layout.featureHeight)
+        .frame(minHeight: Layout.featureHeight)
         .accessibilityElement(children: .combine)
     }
 
@@ -167,7 +169,7 @@ private struct PremiumOfferSheet: View {
         }
         .textStyle(.offerTerms)
         .foregroundStyle(AppColor.homeTextSecondary)
-        .frame(height: Layout.priceHeight)
+        .frame(minHeight: Layout.priceHeight)
     }
 
     private var subscribeTitle: LocalizedStringKey {
