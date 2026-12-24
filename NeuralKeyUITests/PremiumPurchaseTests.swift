@@ -85,6 +85,71 @@ final class PremiumPurchaseTests: XCTestCase {
         XCTAssertTrue(app.alerts["Plan not available"].waitForExistence(timeout: Self.timeout), "No message about the missing plan")
     }
 
+    /// Home's Get More: the monthly offer with its free trial, bought from the sheet. Once that has
+    /// ended, the offer comes back without the trial, which can be used only once.
+    @MainActor
+    func testGetMoreOffer() throws {
+        let app = launchHome(extraArguments: ["-NKStartRewrites", "12"])
+        openOffer(in: app)
+        XCTAssertEqual(app.staticTexts["offer.price"].label, Plan.monthly.price)
+        XCTAssertEqual(app.staticTexts["offer.oldPrice"].label, "Instead of $12.96")
+        XCTAssertEqual(app.staticTexts["offer.today"].label, "$0")
+        XCTAssertTrue(app.staticTexts["7 days free, then $5.99"].exists, "The ticket doesn't say what follows the trial")
+        XCTAssertTrue(app.staticTexts["You have 12 left. Premium has no limit."].exists, "The rewrites left are missing")
+        capture("200-get-more-offer")
+
+        app.buttons["offer.continue"].tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["home.rewrites.unlimited"].waitForExistence(timeout: Self.timeout),
+            "Premium is not on after Continue: \(app.alerts.firstMatch.debugDescription)"
+        )
+        XCTAssertTrue(app.buttons["offer.continue"].waitForNonExistence(timeout: Self.timeout), "The sheet stays open after the purchase")
+        XCTAssertEqual(session.allTransactions().map(\.productIdentifier), [Plan.monthly.productID])
+        capture("201-get-more-after-purchase")
+        app.terminate()
+
+        try session.expireSubscription(productIdentifier: Plan.monthly.productID)
+        let relaunched = launchHome()
+        openOffer(in: relaunched)
+        XCTAssertEqual(relaunched.staticTexts["offer.today"].label, Plan.monthly.price, "The used-up trial is offered again")
+        capture("202-get-more-offer-without-trial")
+    }
+
+    /// The offer closes with its button, and its second button asks for the rewarded ad (ads are
+    /// off here, so Home says none is available).
+    @MainActor
+    func testGetMoreOfferCloseAndAd() {
+        let app = launchHome()
+        openOffer(in: app)
+        app.buttons["offer.close"].tap()
+        XCTAssertTrue(app.buttons["offer.continue"].waitForNonExistence(timeout: Self.timeout), "Close leaves the sheet open")
+        openOffer(in: app)
+        app.buttons["offer.watchAd"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["home.toast"].waitForExistence(timeout: Self.timeout), "The ad wasn't asked for")
+        XCTAssertFalse(app.buttons["offer.continue"].exists, "The sheet stays open over the ad")
+    }
+
+    /// Without prices from the App Store there is no offer: Get More goes to the ad at once.
+    @MainActor
+    func testGetMoreWithoutPlansAsksForTheAd() throws {
+        session = try SKTestSession(configurationFileNamed: "PremiumEmpty")
+        let app = launchHome()
+        app.buttons["home.getMore"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["home.toast"].waitForExistence(timeout: Self.timeout), "The ad wasn't asked for")
+        XCTAssertFalse(app.buttons["offer.continue"].exists, "An offer without the App Store's price")
+    }
+
+    /// Screenshots of the offer in languages with long words, or written from right to left.
+    @MainActor
+    func testGetMoreOfferLanguages() {
+        for language in ["german", "russian", "arabic", "hindi"] {
+            let app = launchHome(language: language)
+            openOffer(in: app)
+            capture("203-get-more-offer-\(language)")
+            app.terminate()
+        }
+    }
+
     /// Buys the plan, checks Premium is on and names a renewal date, then ends the subscription and
     /// checks the plans are for sale again.
     @MainActor
@@ -120,12 +185,12 @@ final class PremiumPurchaseTests: XCTestCase {
     }
 
     @MainActor
-    private func launchHome() -> XCUIApplication {
+    private func launchHome(language: String = "english", extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
-            "-NKInitialRoute", "home", "-NKSelectedLanguage", "english",
+            "-NKInitialRoute", "home", "-NKSelectedLanguage", language,
             "-NKDisableAds", "YES", "-NKNoUpdatePrompt", "YES", "-NKFreezeHomeHeadline", "YES",
-        ]
+        ] + extraArguments
         app.launch()
         return app
     }
@@ -139,6 +204,32 @@ final class PremiumPurchaseTests: XCTestCase {
             app.descendants(matching: .any)["premium.title"].waitForExistence(timeout: Self.timeout),
             "Premium did not open"
         )
+    }
+
+    /// Get More, once the App Store's prices are in (before that it goes to the ad instead).
+    @MainActor
+    private func openOffer(in app: XCUIApplication) {
+        let getMore = app.buttons["home.getMore"]
+        XCTAssertTrue(getMore.waitForExistence(timeout: Self.timeout), "Get More is missing")
+        Thread.sleep(forTimeInterval: 3)
+        getMore.tap()
+        XCTAssertTrue(app.buttons["offer.continue"].waitForExistence(timeout: Self.timeout), "The offer did not open")
+        // The sheet finishes sliding up.
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// Keeps a screenshot in the test results and, on CI, in NK_CAPTURE_DIR.
+    @MainActor
+    private func capture(_ name: String) {
+        let screenshot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        guard let directory = ProcessInfo.processInfo.environment["NK_CAPTURE_DIR"], !directory.isEmpty else { return }
+        let url = URL(fileURLWithPath: directory, isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try? screenshot.pngRepresentation.write(to: url.appendingPathComponent("\(name).png"))
     }
 
     @MainActor

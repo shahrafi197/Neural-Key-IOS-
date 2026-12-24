@@ -16,8 +16,12 @@ struct HomeView: View {
     @Environment(\.openURL) private var openURL
     private let nativeAd = NativeAdManager.shared
     private let rewardedAd = RewardedAdManager.shared
+    private let premiumStore = PremiumStore.shared
     /// Rewrites added by the last rewarded ad: the congratulations dialog shows while set.
     @State private var rewardAmount: Int?
+    /// Get More's Premium offer, once the App Store's price is there.
+    @State private var offer: PremiumOffer?
+    @State private var isOfferShown = false
     @State private var toast: LocalizedStringKey?
     @State private var handledRewardRequests = 0
     @State private var isUpdateShown = false
@@ -65,6 +69,13 @@ struct HomeView: View {
             .animation(.spring(response: 0.38, dampingFraction: 0.82), value: rewardAmount)
             .animation(.easeInOut(duration: 0.25), value: toast != nil)
             .inAppKeyboardHost(keyboardPresenter)
+            .premiumOffer(offer, isPresented: $isOfferShown, rewritesLeft: viewModel.rewritesLeft) {
+                watchRewardedAd(from: .getMore)
+            }
+            // Again after a subscription ends: its free trial is used up.
+            .task(id: OfferSource(plansLoaded: premiumStore.products.count, isPremium: premiumStore.isPremium)) {
+                offer = await PremiumOffer.load(from: premiumStore)
+            }
             // Over everything, the keyboard too: nothing can be tapped while the ad loads.
             .adLoadingDialog(isPresented: rewardedAd.isWaiting)
             .onChange(of: scenePhase) { _, phase in
@@ -122,7 +133,7 @@ struct HomeView: View {
                     viewModel: viewModel,
                     isLoadingReward: rewardedAd.isWaiting && rewardAmount == nil,
                     onKeyboards: onKeyboards,
-                    onGetMore: { watchRewardedAd(from: .getMore) }
+                    onGetMore: getMore
                 )
                     .padding(.horizontal, Layout.cardHorizontal)
                     .padding(.top, Layout.setupLabelToCard)
@@ -160,7 +171,24 @@ struct HomeView: View {
         static let adVertical: CGFloat = 8.narrowScaled
     }
 
-    /// Get More (on Home or in the dialog): the rewarded ad, then the congratulations dialog.
+    /// What the offer is made from: it is worked out again when either changes.
+    private struct OfferSource: Equatable {
+        let plansLoaded: Int
+        let isPremium: Bool
+    }
+
+    /// Get More on Home: the Premium offer, with the rewarded ad as its other choice. Without a
+    /// price from the App Store there is no offer, so the ad comes at once.
+    private func getMore() {
+        guard offer != nil else {
+            premiumStore.loadMissingProducts()
+            watchRewardedAd(from: .getMore)
+            return
+        }
+        AppAnalytics.paywallView(from: .getMore)
+        isOfferShown = true
+    }
+
     /// Remote Config's `latest_version_code` is above this build: "New update available".
     private func checkForUpdate() {
         #if DEBUG
@@ -193,9 +221,11 @@ struct HomeView: View {
     private func handleRewardRequest() {
         guard rewardRequests != handledRewardRequests else { return }
         handledRewardRequests = rewardRequests
+        isOfferShown = false
         watchRewardedAd(from: .keyboard)
     }
 
+    /// The rewarded ad, then the congratulations dialog.
     private func watchRewardedAd(from placement: AppAnalytics.AdPlacement) {
         rewardedAd.show(at: placement) { outcome in
             viewModel.refreshRewrites()

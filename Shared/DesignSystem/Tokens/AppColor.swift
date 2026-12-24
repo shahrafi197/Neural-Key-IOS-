@@ -75,6 +75,18 @@ enum AppColor {
     static let premiumPillSelected = Color.white
     static let premiumPriceSelected = Color.black
 
+    // MARK: Premium offer (Home's Get More sheet)
+
+    static let offerSurface = Color(hex: 0x0E1118)
+    static let offerGrabber = Color(hex: 0x4A505C)
+    static let offerClose = Color(hex: 0x262A33)
+    static let offerOutline = Color(hex: 0x333947)
+    static let offerBadge = Color(hex: 0x06101F)
+    static let offerOldPrice = Color(hex: 0xE3EDFF)
+    static let offerStubText = Color(hex: 0x0B0E14)
+    static let offerStubNote = Color(hex: 0x4A5160)
+    static let offerPerforation = Color(hex: 0x9DB6E6)
+
     // MARK: Language Selection
 
     static let optionSurface = Color(hex: 0x111113)
@@ -209,6 +221,13 @@ enum AppGradient {
         colors: [AppColor.royal, AppColor.cyan],
         startPoint: .leading,
         endPoint: .trailing
+    )
+
+    /// The brand gradient, blue for longer so the price on it stays readable.
+    static let offerTicket = LinearGradient(
+        colors: [AppColor.royal, AppColor.cyan],
+        startPoint: UnitPoint(x: 0.2, y: 0.5),
+        endPoint: UnitPoint(x: 1.15, y: 0.5)
     )
 
     static let toneSelected = LinearGradient(

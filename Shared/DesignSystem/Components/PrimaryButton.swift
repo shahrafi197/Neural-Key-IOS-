@@ -23,6 +23,14 @@ struct PrimaryButton: View {
             textStyle: .premiumButton,
             titleBaselineNudge: 0.3
         )
+
+        static let offer = Style(
+            background: AnyShapeStyle(AppGradient.brand),
+            height: AppSize.offerButtonHeight,
+            cornerRadius: AppRadius.xl,
+            textStyle: .offerButton,
+            titleBaselineNudge: 0.3
+        )
     }
 
     let title: LocalizedStringKey

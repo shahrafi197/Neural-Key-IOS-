@@ -52,6 +52,7 @@ enum AppSize {
     static let pageIndicatorActiveWidth: CGFloat = 32.scaled
     static let pageIndicatorInactiveWidth: CGFloat = 8.scaled
     static let premiumButtonHeight: CGFloat = 50.compactScaled
+    static let offerButtonHeight: CGFloat = 54.scaled
 
     enum Icon {
         static let small: CGFloat = 16.scaled
