@@ -3,9 +3,14 @@
 the simulator runtime's TextInput bundles. Only reads and prints."""
 import glob
 import os
+import json
 import plistlib
+import subprocess
 
-ROOTS = glob.glob("/Library/Developer/CoreSimulator/Volumes/*/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS*.simruntime/Contents/Resources/RuntimeRoot") \
+# Asking simctl first also mounts the runtimes' disk images.
+LISTED = json.loads(subprocess.run(
+    ["xcrun", "simctl", "list", "runtimes", "--json"], capture_output=True, text=True, check=True).stdout)["runtimes"]
+ROOTS = [r["runtimeRoot"] for r in LISTED if r.get("runtimeRoot") and "iOS" in r.get("name", "")] or glob.glob("/Library/Developer/CoreSimulator/Volumes/*/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS*.simruntime/Contents/Resources/RuntimeRoot") \
     + glob.glob("/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS*.simruntime/Contents/Resources/RuntimeRoot")
 
 
@@ -25,7 +30,7 @@ def show(value, depth=0):
         print("  " * depth + repr(value))
 
 
-print("Runtimes:", ROOTS)
+print("Runtimes:", ROOTS, [(r.get("name"), r.get("bundlePath"), r.get("runtimeRoot")) for r in LISTED])
 for root in ROOTS:
     seen = set()
     for folder, _, files in os.walk(root):
@@ -33,6 +38,13 @@ for root in ROOTS:
             path = os.path.join(folder, name)
             urdu = "TextInput_ur" in path or "-ur" in name or "_ur" in name or "Urdu" in name
             variants = any(word in name.lower() for word in ("variant", "accent"))
+            if not (urdu or variants) and name.endswith(".plist"):
+                # Lists kept under another name: any plist with "Roman-Accent" and an Urdu letter.
+                try:
+                    data = open(path, "rb").read(2_000_000)
+                except OSError:
+                    continue
+                urdu = b"Roman-Accent" in data and ("\u06d2".encode() in data or "\u06d2".encode("utf-16-be") in data)
             if not (urdu or variants) or os.path.realpath(path) in seen:
                 continue
             seen.add(os.path.realpath(path))

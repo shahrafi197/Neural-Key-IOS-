@@ -42,6 +42,15 @@ workflows:
         script: |
           mkdir -p urdu-variants
           python3 scripts/ci/dump_urdu_variants.py > urdu-variants/variants.txt 2>&1
-          wc urdu-variants/variants.txt; head -300 urdu-variants/variants.txt
+          wc urdu-variants/variants.txt
+          set +e
+          xcrun -sdk iphonesimulator clang -target arm64-apple-ios26.0-simulator -fobjc-arc -framework Foundation \
+            scripts/ci/urdu_variants_probe.m -o urdu-variants/probe
+          UDID=$(xcrun simctl create probe "iPhone 17 Pro Max")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl spawn "$UDID" "$PWD/urdu-variants/probe" > urdu-variants/probe.txt 2>&1
+          xcrun simctl shutdown "$UDID"
+          wc urdu-variants/probe.txt
+          exit 0
     artifacts:
       - urdu-variants/**
