@@ -138,41 +138,43 @@ enum KeyboardLanguage: String, CaseIterable, Identifiable {
         return Dictionary(zip(base, shifted), uniquingKeysWith: { first, _ in first })
     }()
 
-    /// What holding the key that shows `shown` offers, the likeliest first: the finger is on that
-    /// one, so letting go types it. The other keyboards' lists are in `KeyboardLayout.alternates`.
+    /// What holding the key that shows `shown` offers: the key's own character first, under the
+    /// finger, so letting go without sliding types it, as on the iPhone. The other
+    /// keyboards' lists are in `KeyboardLayout.alternates`.
     func heldCharacters(for shown: String) -> [String]? {
         self == .urdu ? Self.urduHeld[shown] : nil
     }
 
-    /// The iPhone's Urdu lists in their order (iOS 26.2, `Keyboard-ur.plist`), so ت gives ٹ and
-    /// د gives ڈ without shift. Ours, at the end of a list or on keys the iPhone has none for:
-    /// اً یٰ ئے ئی غ لا ﷲ ﷺ and the Latin punctuation. ₨ comes before ₹. Left out: U+08FF, which
-    /// iOS 17 may have no glyph for.
+    /// The iPhone's Urdu lists (iOS 26.2, `Keyboard-ur.plist`), the key's own character moved to
+    /// the front, where the iPhone shows it: ٹ is next to ت and ڈ next to د, without shift.
+    /// Ours, at the end of a list or on keys the iPhone has none for: اً یٰ ئے ئی غ (on ع) لا ﷲ ﷺ
+    /// and the Latin punctuation. ₨ comes before ₹. Left out: U+08FF, which iOS 17 may have no
+    /// glyph for.
     private static let urduHeld: [String: [String]] = [
-        "و": ["ؤ", "و", "ۄ"],
-        "ع": ["غ", "ع"],
-        "ر": ["ڑ", "ر", "ړ", "ڙ"],
-        "ت": ["ٹ", "ت", "ط", "ټ", "ٺ", "ٽ", "ٿ"],
-        "ے": ["ۓ", "ے", "ئے"],
+        "و": ["و", "ؤ", "ۄ"],
+        "ع": ["ع", "غ"],
+        "ر": ["ر", "ڑ", "ړ", "ڙ"],
+        "ت": ["ت", "ٹ", "ط", "ټ", "ٺ", "ٽ", "ٿ"],
+        "ے": ["ے", "ۓ", "ئے"],
         "ی": ["ی", "ي", "ى", "ې", "ۍ", "یٰ"],
         "ئ": ["ئ", "ٸ", "ئی"],
-        "ہ": ["ۂ", "ہ", "ۃ", "ه", "ة"],
+        "ہ": ["ہ", "ۂ", "ۃ", "ه", "ة"],
         "پ": ["پ", "ڦ"],
-        "ا": ["آ", "أ", "إ", "ا", "اً"],
-        "س": ["ص", "س", "ث", "ښ"],
-        "د": ["ڈ", "د", "ډ", "ڌ", "ڏ", "ڊ", "ڍ"],
+        "ا": ["ا", "آ", "أ", "إ", "اً"],
+        "س": ["س", "ص", "ث", "ښ"],
+        "د": ["د", "ڈ", "ډ", "ڌ", "ڏ", "ڊ", "ڍ"],
         "ف": ["ف", "ڤ", "ڦ"],
-        "گ": ["غ", "گ", "ڰ", "ڳ", "ڱ"],
-        "ھ": ["ح", "ھ"],
-        "ج": ["ض", "ج", "ڄ"],
-        "ک": ["خ", "ک", "ڪ", "ك", "ګ"],
+        "گ": ["گ", "غ", "ڰ", "ڳ", "ڱ"],
+        "ھ": ["ھ", "ح"],
+        "ج": ["ج", "ض", "ڄ"],
+        "ک": ["ک", "خ", "ڪ", "ك", "ګ"],
         "ل": ["ل", "لا", "ﷲ"],
-        "ز": ["ذ", "ز", "ض", "ظ", "ژ", "ږ"],
-        "ش": ["ژ", "ش"],
-        "چ": ["ث", "چ", "څ", "ڇ"],
-        "ط": ["ظ", "ط"],
+        "ز": ["ز", "ذ", "ض", "ظ", "ژ", "ږ"],
+        "ش": ["ش", "ژ"],
+        "چ": ["چ", "ث", "څ", "ڇ"],
+        "ط": ["ط", "ظ"],
         "ب": ["ب", "ٻ", "ڀ"],
-        "ن": ["ں", "ن", "ڻ", "ڼ"],
+        "ن": ["ن", "ں", "ڻ", "ڼ"],
         "م": ["م", "۾", "ﷺ"],
         // The shift layer's letters.
         "ڑ": ["ڑ", "ڙ"],
@@ -182,20 +184,20 @@ enum KeyboardLanguage: String, CaseIterable, Identifiable {
         "غ": ["غ", "ۼ"],
         "ح": ["ح", "ځ", "ڃ", "ڄ"],
         // 123 and #+=.
-        "۱": ["1", "۱"], "۲": ["2", "۲"], "۳": ["3", "۳"], "۴": ["4", "۴"], "۵": ["5", "۵"],
-        "۶": ["6", "۶"], "۷": ["7", "۷"], "۸": ["8", "۸"], "۹": ["9", "۹"], "۰": ["0", "۰"],
-        "\"": ["”", "“", "„", "«", "»", "\""],
-        "(": ["﴿", "("],
-        ")": ["﴾", ")"],
+        "۱": ["۱", "1"], "۲": ["۲", "2"], "۳": ["۳", "3"], "۴": ["۴", "4"], "۵": ["۵", "5"],
+        "۶": ["۶", "6"], "۷": ["۷", "7"], "۸": ["۸", "8"], "۹": ["۹", "9"], "۰": ["۰", "0"],
+        "\"": ["\"", "”", "“", "„", "«", "»"],
+        "(": ["(", "﴿"],
+        ")": [")", "﴾"],
         "۔": ["۔", ".", "…"],
         "،": ["،", "٫", "٬", "؍", ","],
         "؟": ["؟", "?"],
         "؛": ["؛", ";"],
-        "٪": ["%", "٪"],
+        "٪": ["٪", "%"],
         "٭": ["٭", "※", "؞"],
-        "$": ["₨", "₹", "$", "€", "£"],
-        "€": ["₨", "₹", "€", "£", "$"],
-        "£": ["₨", "₹", "£", "€", "$"],
+        "$": ["$", "₨", "₹", "€", "£"],
+        "€": ["€", "₨", "₹", "£", "$"],
+        "£": ["£", "₨", "₹", "€", "$"],
         "₹": ["₹", "₨", "$", "€", "£"],
         "\u{0600}": ["\u{0600}", "\u{0601}", "\u{0604}", "\u{0603}", "؎", "؏", "\u{0602}"],
         "\u{0614}": ["\u{0614}", "\u{0610}", "\u{0611}", "\u{0612}", "\u{0613}", "ﷺ", "ﷲ"],

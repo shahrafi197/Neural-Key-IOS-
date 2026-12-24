@@ -3783,8 +3783,7 @@ final class ScreenCaptureTests: XCTestCase {
     }
 
     /// Holding a key on the Urdu keyboard: the iPhone's own keyboard first, then Neural Key's.
-    /// Letting go without sliding types the same on both, and every key types what its bubble
-    /// starts on. Screenshots while held: 230-native-…, 231-neuralkey-….
+    /// Letting go without sliding types the key's own letter on both; sliding types the others. Screenshots while held: 230-native-…, 231-neuralkey-….
     @MainActor
     func test83UrduHeldKeys() {
         continueAfterFailure = true
@@ -3833,24 +3832,20 @@ final class ScreenCaptureTests: XCTestCase {
 
         XCTAssertTrue(showNeuralKeyLanguage("ur", in: app), "Neural Key in Urdu did not show")
         settle()
-        let first: [String: String] = [
-            "و": "ؤ", "ع": "غ", "ر": "ڑ", "ت": "ٹ", "ے": "ۓ", "ی": "ی", "ئ": "ئ", "ہ": "ۂ", "پ": "پ",
-            "ا": "آ", "س": "ص", "د": "ڈ", "ف": "ف", "گ": "غ", "ھ": "ح", "ج": "ض", "ک": "خ", "ل": "ل",
-            "ز": "ذ", "ش": "ژ", "چ": "ث", "ط": "ظ", "ب": "ب", "ن": "ں", "م": "م"
-        ]
+        let letters = "وعرتےیئہپاسدفگھجکلزشچطبنم".map(String.init)
         let extraShots = ["ل": "lam", "م": "mim", "ے": "bari-ye", "ع": "ain"]
-        for (letter, expected) in first.sorted(by: { $0.key < $1.key }) {
+        for letter in letters {
             let name = shots[letter] ?? extraShots[letter]
             let result = hold(key(letter, in: app), shot: name.map { "231-neuralkey-\($0)" })
             print("HELD neuralkey \(letter): '\(result)'")
-            XCTAssertEqual(result, expected, "Holding \(letter)")
+            XCTAssertEqual(result, letter, "Holding \(letter)")
             if let native = native[letter] {
                 XCTAssertEqual(result, native, "Holding \(letter): not what the iPhone types")
             }
         }
 
-        // Sliding to another one: the next cell right of ت's key is the letter itself, and ن's
-        // list runs left.
+        // Sliding to another one: ٹ is right of ت, and ن's list runs left. (ا's touch area
+        // reaches the screen's edge, so its middle is left of the key's: a little further.)
         func slide(_ letter: String, cells: CGFloat, up: CGFloat = 0) -> String {
             let before = typed()
             let start = key(letter, in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -3861,9 +3856,9 @@ final class ScreenCaptureTests: XCTestCase {
             )
             return String(typed().unicodeScalars.dropFirst(before.unicodeScalars.count))
         }
-        XCTAssertEqual(slide("ت", cells: 1), "ت", "Sliding on ت")
-        XCTAssertEqual(slide("ن", cells: -1), "ن", "Sliding on ن")
-        XCTAssertEqual(slide("ا", cells: 4), "اً", "Sliding to اً")
+        XCTAssertEqual(slide("ت", cells: 1), "ٹ", "Sliding on ت")
+        XCTAssertEqual(slide("ن", cells: -1), "ں", "Sliding on ن")
+        XCTAssertEqual(slide("ا", cells: 4.4), "اً", "Sliding to اً")
         XCTAssertEqual(slide("ی", cells: -5), "یٰ", "Sliding to یٰ")
 
         // With shift on: the shown letter's own list, typed as shown.
@@ -3875,10 +3870,11 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertEqual(hold(key("\u{064F}", in: app), shot: "231-neuralkey-marks"), "\u{064F}", "Holding the vowel marks")
         XCTAssertEqual(slide("\u{064F}", cells: 0, up: 100), "\u{0652}", "Sliding to the second row of vowel marks")
 
-        // 123: a Latin digit.
+        // 123: the Latin digits.
         keyElement("key.layer.123", in: app).tap()
         settle()
-        XCTAssertEqual(hold(key("۵", in: app), shot: "231-neuralkey-digit"), "5", "Holding ۵")
+        XCTAssertEqual(hold(key("۵", in: app), shot: "231-neuralkey-digit"), "۵", "Holding ۵")
+        XCTAssertEqual(slide("۵", cells: 1), "5", "Sliding on ۵")
 
         // The other keyboards' accents are as they were.
         keyElement("key.layer.ABC", in: app).tap()
