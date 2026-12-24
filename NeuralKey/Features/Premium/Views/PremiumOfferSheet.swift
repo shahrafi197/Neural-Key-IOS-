@@ -34,8 +34,6 @@ private struct PremiumOfferSheet: View {
             links
                 .padding(.top, Layout.buttonToLinks)
         }
-        // Urdu's tall letters need taller lines, or their tops are cut off.
-        .typesettingLanguage(locale.language, isEnabled: locale.language.languageCode == .urdu)
         .padding(.horizontal, Layout.horizontal)
         .padding(.top, Layout.top)
         .padding(.bottom, bottomInset + Layout.bottom)
@@ -70,8 +68,10 @@ private struct PremiumOfferSheet: View {
             Group {
                 if let trial = offer?.trial {
                     Text("Start with \(trial.period.lengthText(locale: locale)) free.")
+                        .tallScriptRoom(for: .offerSubtitle, locale: locale)
                 } else {
                     Text("Write without limits.")
+                        .tallScriptRoom(for: .offerSubtitle, locale: locale)
                 }
             }
             .textStyle(.offerSubtitle)
@@ -114,10 +114,12 @@ private struct PremiumOfferSheet: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Layout.featureTitleToDetail) {
                 Text(title)
+                    .tallScriptRoom(for: .offerFeatureTitle, locale: locale)
                     .textStyle(.offerFeatureTitle)
                     .foregroundStyle(AppColor.textPrimary)
                     .singleLineLabel(minimumScale: 0.7)
                 Text(detail)
+                    .tallScriptRoom(for: .offerFeatureDetail, locale: locale)
                     .textStyle(.offerFeatureDetail)
                     .foregroundStyle(AppColor.homeTextSecondary)
                     .singleLineLabel(minimumScale: 0.7)
@@ -126,7 +128,7 @@ private struct PremiumOfferSheet: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, Layout.featureHorizontal)
-        .frame(minHeight: Layout.featureHeight)
+        .frame(height: Layout.featureHeight)
         .accessibilityElement(children: .combine)
     }
 
@@ -137,8 +139,10 @@ private struct PremiumOfferSheet: View {
                 Group {
                     if let trial = offer.trial {
                         Text("\(trial.price) today")
+                            .tallScriptRoom(for: .offerPrice, locale: locale)
                     } else {
                         Text(verbatim: offer.priceText(locale: locale))
+                            .tallScriptRoom(for: .offerPrice, locale: locale)
                     }
                 }
                 .textStyle(.offerPrice)
@@ -148,8 +152,10 @@ private struct PremiumOfferSheet: View {
                 Group {
                     if offer.trial != nil {
                         Text("Then \(offer.priceText(locale: locale)). Cancel anytime.")
+                            .tallScriptRoom(for: .offerTerms, locale: locale)
                     } else {
                         Text("Renews automatically. Cancel anytime.")
+                            .tallScriptRoom(for: .offerTerms, locale: locale)
                     }
                 }
                 .singleLineLabel(minimumScale: 0.7)
@@ -169,7 +175,7 @@ private struct PremiumOfferSheet: View {
         }
         .textStyle(.offerTerms)
         .foregroundStyle(AppColor.homeTextSecondary)
-        .frame(minHeight: Layout.priceHeight)
+        .frame(height: locale.usesTallScript ? nil : Layout.priceHeight)
     }
 
     private var subscribeTitle: LocalizedStringKey {
@@ -200,6 +206,7 @@ private struct PremiumOfferSheet: View {
                     .frame(width: Layout.adIconSize, height: Layout.adIconSize)
                     .accessibilityHidden(true)
                 Text("Watch an ad for \(RemoteSettings.current.rewardedAdWords) rewrites")
+                    .tallScriptRoom(for: .offerAdButton, locale: locale)
                     .textStyle(.offerAdButton)
                     .singleLineLabel(minimumScale: 0.7)
             }
@@ -241,6 +248,7 @@ private struct PremiumOfferSheet: View {
         Button(action: action) {
             Text(title)
                 .underline()
+                .tallScriptRoom(for: style, locale: locale)
                 .textStyle(style)
                 .singleLineLabel()
                 .foregroundStyle(AppColor.offerLink)
