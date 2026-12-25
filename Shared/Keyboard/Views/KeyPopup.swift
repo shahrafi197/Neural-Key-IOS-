@@ -97,34 +97,70 @@ struct KeyPopup: View {
     }
 }
 
+/// Where a held key's characters go: one row up to 9 (a and its accents), two rows above that,
+/// beside the key (to the left for keys on the right half) and inside the keyboard's edges.
+struct KeyAlternatesLayout: Equatable {
+    static let maxPerRow = 9
+
+    let count: Int
+    let columns: Int
+    let rows: Int
+    /// How far the bubble reaches left and right of the key.
+    let leadingOverhang: CGFloat
+    let trailingOverhang: CGFloat
+    /// How far the bubble rises above the key.
+    let rise: CGFloat
+    let cellHeight: CGFloat
+
+    /// `leadingRoom` and `trailingRoom`: from the key to the keyboard's left and right edges.
+    init(
+        count: Int, keyWidth: CGFloat, expandsLeading: Bool,
+        leadingRoom: CGFloat, trailingRoom: CGFloat, rowRise: CGFloat
+    ) {
+        self.count = count
+        rows = count > Self.maxPerRow ? 2 : 1
+        columns = (count + rows - 1) / rows
+        cellHeight = rowRise - KeyboardMetrics.popupNeckHeight - 2 * Self.verticalPadding
+        rise = rowRise + CGFloat(rows - 1) * cellHeight
+        let extra = CGFloat(columns) * KeyboardMetrics.alternateWidth + 2 * Self.sidePadding - keyWidth
+        var leading = expandsLeading ? extra : 0
+        if extra > 0 {
+            // A long list moves over instead of leaving the keyboard.
+            leading = min(max(leading, extra - trailingRoom), max(leadingRoom, 0))
+        }
+        leadingOverhang = leading
+        trailingOverhang = extra - leading
+    }
+
+    static let verticalPadding: CGFloat = 4
+    static let sidePadding = KeyboardMetrics.popupCornerRadius / 2
+
+    /// The character under the finger, at `point` from the key's top left corner. The first row is
+    /// the one next to the key.
+    func index(at point: CGPoint) -> Int {
+        let column = ((point.x + leadingOverhang - Self.sidePadding) / KeyboardMetrics.alternateWidth).rounded(.down)
+        let row = rows > 1 && point.y < -(KeyboardMetrics.popupNeckHeight + Self.verticalPadding + cellHeight) ? 1 : 0
+        return min(row * columns + min(max(Int(column), 0), columns - 1), count - 1)
+    }
+
+    /// The characters of each row, top to bottom.
+    var rowRanges: [Range<Int>] {
+        (0..<rows).reversed().map { $0 * columns..<min(($0 + 1) * columns, count) }
+    }
+}
+
 struct KeyAlternatesPopup: View {
     let alternates: [String]
     let selectedIndex: Int
     let keySize: CGSize
-    let expandsLeading: Bool
-    var rise: CGFloat = KeyboardMetrics.popupExtraHeight
-
-    static func width(for count: Int) -> CGFloat {
-        CGFloat(count) * KeyboardMetrics.alternateWidth + 2 * KeyboardMetrics.popupCornerRadius / 2
-    }
-
-    static func index(forOffset offset: CGFloat, count: Int, expandsLeading: Bool, keyWidth: CGFloat) -> Int {
-        let width = Self.width(for: count)
-        let origin = expandsLeading ? keyWidth - width : 0
-        let position = (offset - origin - KeyboardMetrics.popupCornerRadius / 2) / KeyboardMetrics.alternateWidth
-        return min(max(Int(position.rounded(.down)), 0), count - 1)
-    }
+    let layout: KeyAlternatesLayout
 
     var body: some View {
-        let width = Self.width(for: alternates.count)
-        let balloonHeight = rise - KeyboardMetrics.popupNeckHeight
-        let leading = expandsLeading ? width - keySize.width : 0
-        let trailing = expandsLeading ? 0 : width - keySize.width
         let shape = KeyCalloutShape(
             keySize: keySize,
-            leadingOverhang: leading,
-            trailingOverhang: trailing,
-            balloonHeight: balloonHeight,
+            leadingOverhang: layout.leadingOverhang,
+            trailingOverhang: layout.trailingOverhang,
+            balloonHeight: layout.rise - KeyboardMetrics.popupNeckHeight,
             neckHeight: KeyboardMetrics.popupNeckHeight,
             cornerRadius: KeyboardMetrics.popupCornerRadius,
             keyCornerRadius: KeyboardMetrics.keyCornerRadius
@@ -135,23 +171,37 @@ struct KeyAlternatesPopup: View {
             .overlay(shape.stroke(AppColor.keyboardPopupBorder, lineWidth: 0.5))
             .shadow(color: AppColor.keyboardPopupShadow, radius: 3, y: 1)
             .overlay(alignment: .top) {
-                HStack(spacing: 0) {
-                    ForEach(Array(alternates.enumerated()), id: \.offset) { index, alternate in
-                        Text(KeyboardKeyView.keyCap(alternate))
-                            .font(.system(size: KeyboardMetrics.alternateFontSize))
-                            .foregroundStyle(index == selectedIndex ? Color.white : AppColor.keyboardPopupLabel)
-                            .frame(width: KeyboardMetrics.alternateWidth, height: balloonHeight - 8)
-                            .background(
-                                RoundedRectangle(cornerRadius: KeyboardMetrics.keyCornerRadius, style: .continuous)
-                                    .fill(index == selectedIndex ? AppColor.keyboardPrimary : .clear)
-                            )
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(layout.rowRanges, id: \.lowerBound) { range in
+                        HStack(spacing: 0) {
+                            ForEach(range, id: \.self) { index in
+                                cell(alternates[index], isSelected: index == selectedIndex)
+                            }
+                        }
                     }
                 }
-                .padding(.top, 4)
+                .padding(.top, KeyAlternatesLayout.verticalPadding)
             }
-            .frame(width: keySize.width + leading + trailing, height: keySize.height + rise)
-            .offset(x: -leading)
+            .frame(
+                width: keySize.width + layout.leadingOverhang + layout.trailingOverhang,
+                height: keySize.height + layout.rise
+            )
+            .offset(x: -layout.leadingOverhang)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+
+    private func cell(_ alternate: String, isSelected: Bool) -> some View {
+        Text(KeyboardKeyView.keyCap(alternate))
+            .font(.system(size: KeyboardMetrics.alternateFontSize))
+            // ﷺ and ﷲ are wider than a letter.
+            .lineLimit(1)
+            .minimumScaleFactor(0.4)
+            .foregroundStyle(isSelected ? Color.white : AppColor.keyboardPopupLabel)
+            .frame(width: KeyboardMetrics.alternateWidth, height: layout.cellHeight)
+            .background(
+                RoundedRectangle(cornerRadius: KeyboardMetrics.keyCornerRadius, style: .continuous)
+                    .fill(isSelected ? AppColor.keyboardPrimary : .clear)
+            )
     }
 }

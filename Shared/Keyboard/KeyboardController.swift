@@ -341,7 +341,7 @@ final class KeyboardController {
     }
 
     func insertAlternate(_ value: String) {
-        insertCharacter(value)
+        insertCharacter(value, appliesShift: false)
     }
 
     func select(_ suggestion: KeyboardSuggestion) {
@@ -394,9 +394,11 @@ final class KeyboardController {
         }
     }
 
-    private func insertCharacter(_ value: String) {
+    /// `appliesShift` is false for a held key's character: it is typed as its bubble showed it
+    /// (with shift on, Urdu's ت would turn into ٹ).
+    private func insertCharacter(_ value: String, appliesShift: Bool = true) {
         guard let textInput else { return }
-        var text = layer == .letters && isUppercase ? configuration.language.shifted(value) : value
+        var text = appliesShift && layer == .letters && isUppercase ? configuration.language.shifted(value) : value
         // The number pad's = works out the sum before it, and a space follows the result:
         // "12+56" and = give "12+56=68 ".
         if value == "=", layer == .numberPad, let result = NumberPadCalculator.result(of: textInput.textBeforeCursor) {
