@@ -544,11 +544,14 @@ final class ScreenCaptureTests: XCTestCase {
         settle()
         capture("240-rating-after-first-rewrite")
         guard let button else {
+            print(app.debugDescription, springboard.debugDescription)
             XCTFail("The rating dialog did not show after the first rewrite")
             return
         }
         button.tap()
         settle()
+        // The keyboard may have closed under the dialog.
+        if !key("h", in: app).exists { app.textFields[Identifier.testField].tap() }
         takeRewrite()
         XCTAssertNil(dialogButton(within: 5), "The rating dialog showed again after the second rewrite")
         capture("241-second-rewrite-no-rating")
