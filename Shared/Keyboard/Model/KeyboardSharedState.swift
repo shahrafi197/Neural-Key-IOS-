@@ -57,12 +57,15 @@ enum KeyboardSharedState {
         seedToneUsageIfNeeded()
     }
 
-    /// Gives `tone` the highest frequency among the user's tones, so a tone new in an update starts
-    /// at the front of Improve's chips; from there it moves with use like the rest.
-    static func startToneAtFront(_ tone: AITone) {
+    /// Gives `tone`, new in an update, the frequency of the user's fourth tone, so it starts around
+    /// sixth in Improve's chips (after Improve, Rephrase and the tones used most); from there it
+    /// moves with use like the rest.
+    static func startToneAroundSixth(_ tone: AITone) {
         var usage = toneUsage
-        let highest = selectedTones.map { usage[$0.rawValue, default: 0] }.max() ?? 0
-        usage[tone.rawValue] = max(highest, defaultToneFrequency)
+        let others = selectedTones.subtracting([tone, .translate])
+            .map { usage[$0.rawValue, default: 0] }
+            .sorted(by: >)
+        usage[tone.rawValue] = others.dropFirst(3).first ?? others.last ?? defaultToneFrequency
         toneUsage = usage
     }
 

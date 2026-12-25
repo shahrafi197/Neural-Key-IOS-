@@ -4457,8 +4457,8 @@ final class ScreenCaptureTests: XCTestCase {
         }
     }
 
-    /// The Celebrate tone: third of Improve's chips on a new install; for someone who had already
-    /// picked their tones, added once and at the front; and other tones pass it as they are used.
+    /// The Celebrate tone: sixth of Improve's chips on a new install, further forward once it is
+    /// used, and added once, after the tones used most, for someone who had already picked theirs.
     @MainActor
     func test87CelebrateTone() {
         let base = ["-NKInitialRoute", "home", "-NKPreviewRewrites", "YES", "-NKSelectedLanguage", Self.defaultLanguage]
@@ -4489,9 +4489,9 @@ final class ScreenCaptureTests: XCTestCase {
 
         // A new install.
         var app = openImprove(["-NKResetPreferences", "YES"])
-        XCTAssertEqual(Array(chips(in: app).prefix(4)), ["improve", "rephrase", "celebrate", "humanize"], "New install")
+        XCTAssertEqual(Array(chips(in: app).prefix(7)), ["improve", "rephrase", "humanize", "fixGrammar", "simplify", "celebrate", "emojify"], "New install")
         settle()
-        capture("250-celebrate-chip")
+        capture("250-celebrate-row")
         app.buttons[prefix + "celebrate"].tap()
         XCTAssertTrue(
             app.buttons.matching(NSPredicate(format: "label CONTAINS '(celebrate)'")).firstMatch
@@ -4501,21 +4501,17 @@ final class ScreenCaptureTests: XCTestCase {
         settle()
         capture("251-celebrate-picked")
 
-        // Humanize used twice passes Celebrate, used once.
-        for _ in 0..<2 {
-            app.buttons[prefix + "humanize"].tap()
-            settle()
-        }
+        // Used once more than the others, it comes first of the tones.
         app.buttons["keyboard.improve.back"].tap()
         tapImprove(in: app)
-        XCTAssertEqual(Array(chips(in: app).prefix(4)), ["improve", "rephrase", "humanize", "celebrate"], "Order by use")
+        XCTAssertEqual(Array(chips(in: app).prefix(4)), ["improve", "rephrase", "celebrate", "humanize"], "Order by use")
         app.terminate()
 
         // The first launch after the update, with tones picked before it (saved ones are read from
-        // the launch arguments), then a normal launch: Celebrate was added, ahead of Humanize.
+        // the launch arguments), then a normal launch: Celebrate was added among them.
         app = makeApp()
         app.launchArguments += base + [
-            "-NKCelebrateIntroduced", "NO", "-NKSelectedTones", "(humanize,persuasive,simplify,funny,formal)"
+            "-NKCelebratePlaced", "NO", "-NKSelectedTones", "(humanize,persuasive,simplify,funny,formal)"
         ]
         app.launch()
         XCTAssertTrue(app.textFields[Identifier.testField].waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
@@ -4523,10 +4519,9 @@ final class ScreenCaptureTests: XCTestCase {
         app.terminate()
         app = openImprove([])
         let updated = chips(in: app)
-        XCTAssertEqual(Array(updated.prefix(4)), ["improve", "rephrase", "celebrate", "humanize"], "After an update")
         XCTAssertEqual(
-            Set(updated), ["improve", "rephrase", "celebrate", "humanize", "persuasive", "simplify", "funny", "formal"],
-            "The tones picked before the update should stay"
+            updated, ["improve", "rephrase", "humanize", "simplify", "celebrate", "formal", "funny", "persuasive"],
+            "After an update: the tones picked before it stay, with Celebrate among them"
         )
     }
 

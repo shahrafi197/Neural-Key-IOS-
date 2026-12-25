@@ -27,7 +27,7 @@ enum RewriteTone: Hashable, Identifiable, Sendable {
 
     /// The chips to show, in order: Improve and Rephrase, then the user's tones, highest frequency
     /// first (`KeyboardSharedState.toneUsage`: the defaults start at 3, every use adds 1; ties keep
-    /// the order of `AITone`, where Celebrate leads). The Add Tone chip follows them in the panel.
+    /// the order of `AITone`). The Add Tone chip follows them in the panel.
     static func available(selectedTones: Set<AITone>, usage: [String: Int] = [:]) -> [RewriteTone] {
         // Translate has its own feature on the keyboard, so it isn't a rewrite style here.
         let tones = AITone.allCases

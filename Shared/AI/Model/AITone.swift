@@ -1,15 +1,15 @@
 import SwiftUI
 
 enum AITone: String, CaseIterable, Identifiable {
-    /// Birthdays, New Year, weddings and other good news. First, so it leads the Improve chips
-    /// while its frequency is level with the others (see `RewriteTone.available`).
-    case celebrate
     case humanize
     case translate
     case fixGrammar
     case shorten
     case expand
     case simplify
+    /// Birthdays, New Year, weddings and other good news. Here, so it is sixth in Improve's chips
+    /// while the default tones' frequencies are level (see `RewriteTone.available`).
+    case celebrate
     case bullets
     case emojify
     case professional
@@ -41,7 +41,7 @@ enum AITone: String, CaseIterable, Identifiable {
     static let minimumSelection = 5
 
     static let defaultSelection: Set<AITone> = [
-        .celebrate, .humanize, .fixGrammar, .simplify, .emojify,
+        .humanize, .fixGrammar, .simplify, .celebrate, .emojify,
         .professional, .formal,
         .funny,
         .confident, .romantic, .dramatic
