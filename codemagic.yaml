@@ -54,3 +54,27 @@ workflows:
     artifacts:
       - simulator-captures/logs/**
       - simulator-captures/screenshots/**
+
+  # What Apple's Hindi, Russian and Arabic keyboards offer when a key is held.
+  held-key-lists:
+    name: Held Keys (Apple's lists)
+    instance_type: mac_mini_m2
+    max_build_duration: 10
+    environment:
+      xcode: 26.3
+    scripts:
+      - name: Print the lists
+        script: |
+          mkdir -p held
+          xcrun simctl list runtimes
+          IFS=$'\n'; for ROOT in $(xcrun simctl list runtimes --json | python3 -c "import json,sys; [print(r['runtimeRoot']) for r in json.load(sys.stdin)['runtimes'] if r['version'].startswith('26.2')]"); do
+            for L in hi ru ar; do
+              ls "$ROOT"/System/Library/TextInput/TextInput_$L.bundle/ || true
+              for F in "$ROOT"/System/Library/TextInput/TextInput_$L.bundle/Keyboard-*.plist; do
+                echo "FILE $F"; plutil -convert json -o "held/$(basename "$F" .plist).json" "$F" || plutil -p "$F" > "held/$(basename "$F" .plist).txt"
+              done
+            done
+          done
+          ls -la held
+    artifacts:
+      - held/**
