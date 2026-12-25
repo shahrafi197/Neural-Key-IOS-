@@ -54,6 +54,9 @@ struct KeyboardKeyView: View {
         switch value {
         case "\"": return "\u{201D}"
         case "'": return "\u{2019}"
+        // Hindi's invisible joiners (on ्), with the iPhone's signs for them.
+        case "\u{200C}": return "\u{2297}"
+        case "\u{200D}": return "\u{2295}"
         default:
             let isMark = value.unicodeScalars.count == 1
                 && value.unicodeScalars.first.map { $0.properties.generalCategory == .nonspacingMark } == true

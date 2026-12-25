@@ -30,7 +30,7 @@ workflows:
     artifacts:
       - simulator-captures/logs/**
 
-  # Holding keys on the Urdu keyboard, Apple's and ours (ScreenCaptureTests/test83UrduHeldKeys).
+  # Holding keys on the Urdu, Arabic, Hindi and Russian keyboards, Apple's and ours (ScreenCaptureTests, tests 83 and 84).
   urdu-held-keys:
     name: Urdu Held Keys
     instance_type: mac_mini_m2
@@ -38,9 +38,9 @@ workflows:
     environment:
       xcode: 26.3
       vars:
-        CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test83UrduHeldKeys
+        CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test83UrduHeldKeys,NeuralKeyUITests/ScreenCaptureTests/test84ArabicHindiRussianHeldKeys
         SIM_RUNTIME: "26.2"
-        SIM_KEYBOARDS: en_US@sw=QWERTY;hw=Automatic,ur@sw=Urdu;hw=Automatic,com.neuralkey.app.ai.keyboard.keyboard
+        SIM_KEYBOARDS: en_US@sw=QWERTY;hw=Automatic,ur@sw=Urdu;hw=Automatic,ar@sw=Arabic;hw=Automatic,hi@sw=Hindi;hw=Automatic,ru_RU@sw=Russian;hw=Automatic,com.neuralkey.app.ai.keyboard.keyboard
     scripts:
       - name: Hold the keys on a simulator
         script: |
@@ -49,32 +49,9 @@ workflows:
           bash scripts/ci/run_simulator_capture.sh || status=$?
           echo "================ RESULT ================"
           grep -hE "error:|HELD|\*\* (BUILD|TEST)[A-Z -]* FAILED|Test Case .* (passed|failed)|Executed [0-9]+ test" \
-            "$OUTPUT_DIR"/logs/*.log | sort -u | head -80 | tee "$OUTPUT_DIR/logs/result.txt" || true
+            "$OUTPUT_DIR"/logs/*.log | grep -v "↪︎" | sort -u | head -80 | tee "$OUTPUT_DIR/logs/result.txt" || true
           exit "$status"
     artifacts:
       - simulator-captures/logs/**
       - simulator-captures/screenshots/**
 
-  # What Apple's Hindi, Russian and Arabic keyboards offer when a key is held.
-  held-key-lists:
-    name: Held Keys (Apple's lists)
-    instance_type: mac_mini_m2
-    max_build_duration: 10
-    environment:
-      xcode: 26.3
-    scripts:
-      - name: Print the lists
-        script: |
-          mkdir -p held
-          xcrun simctl list runtimes
-          IFS=$'\n'; for ROOT in $(xcrun simctl list runtimes --json | python3 -c "import json,sys; [print(r['runtimeRoot']) for r in json.load(sys.stdin)['runtimes'] if r['version'].startswith('26.2')]"); do
-            for L in hi ru ar; do
-              ls "$ROOT"/System/Library/TextInput/TextInput_$L.bundle/ || true
-              for F in "$ROOT"/System/Library/TextInput/TextInput_$L.bundle/Keyboard-*.plist; do
-                echo "FILE $F"; plutil -convert json -o "held/$(basename "$F" .plist).json" "$F" || plutil -p "$F" > "held/$(basename "$F" .plist).txt"
-              done
-            done
-          done
-          ls -la held
-    artifacts:
-      - held/**

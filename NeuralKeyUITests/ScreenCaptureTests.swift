@@ -3887,6 +3887,118 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertEqual(slide("u", cells: -1), "ú", "Sliding on u")
     }
 
+    /// Holding a key on the Arabic, Hindi and Russian keyboards, as `test83UrduHeldKeys`: the
+    /// iPhone's keyboard first, then Neural Key's. Screenshots while held:
+    /// 232-<language>-<native|neuralkey>-<number of the key in `held`>.
+    @MainActor
+    func test84ArabicHindiRussianHeldKeys() {
+        continueAfterFailure = true
+        let app = makeApp()
+        app.launchArguments += [
+            "-NKInitialRoute", "home", "-NKUseSystemKeyboard", "YES", "-NKPremium", "NO",
+            "-NKSelectedLanguage", Self.defaultLanguage
+        ] + Self.allKeyboardLanguages
+        app.launch()
+        let field = app.textFields[Identifier.testField]
+        XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+        field.tap()
+        Thread.sleep(forTimeInterval: 2)
+        func typed() -> String {
+            let value = field.value as? String ?? ""
+            return value == field.placeholderValue ? "" : value
+        }
+        func hold(_ key: XCUIElement, shot: String?) -> String {
+            let before = typed()
+            let asked = shot.map { hostCapture($0, command: "screenshot", waitsForHost: false) } ?? false
+            key.press(forDuration: asked ? 2.6 : 0.9)
+            if asked, let shot { _ = waitForHost(shot) }
+            return String(typed().unicodeScalars.dropFirst(before.unicodeScalars.count))
+        }
+        func slide(_ letter: String, cells: CGFloat, up: CGFloat = 0) -> String {
+            let before = typed()
+            let start = key(letter, in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(
+                forDuration: 0.9, thenDragTo: start.withOffset(CGVector(dx: cells * 37, dy: -up)),
+                withVelocity: .slow, thenHoldForDuration: 0.2
+            )
+            return String(typed().unicodeScalars.dropFirst(before.unicodeScalars.count))
+        }
+
+        let cases: [(name: String, code: String, menu: [String], held: [String], slides: [(String, CGFloat, String)])] = [
+            ("arabic", "ar", ["العربية", "Arabic"], ["ل", "ي", "ه", "ك", "ا"],
+             [("ل", 1, "لا"), ("ي", 2, "ئ"), ("ك", -1, "گ"), ("و", -1, "ؤ")]),
+            ("hindi", "hi", ["हिन्दी", "Hindi"], ["ज", "क", "न", "र", "ल"],
+             [("ज", -4, "ज्ञ"), ("क", -1, "ख"), ("र", -3, "\u{094D}र"), ("न", 1, "ण")]),
+            ("russian", "ru", ["Русская", "Русский", "Russian"], ["е", "ь"],
+             [("е", 1, "ё"), ("ь", -1, "ъ"), ("г", -1, "ґ")])
+        ]
+        for item in cases {
+            // The iPhone's keyboard.
+            var native: [String: String] = [:]
+            if pickFromGlobeMenu(item.menu, in: app) {
+                dismissKeyboardIntro(in: app)
+                dismissSwitchKeyboardsTip(in: app)
+                settle()
+                for (index, letter) in item.held.enumerated() {
+                    let key = [letter, letter.uppercased()].map { app.keys[$0] }.first(where: \.exists)
+                    guard let key else {
+                        print("No native \(item.name) key \(letter)")
+                        continue
+                    }
+                    native[letter] = hold(key, shot: "232-\(item.name)-native-\(index)")
+                    print("HELD native \(item.name) \(letter): '\(native[letter] ?? "")'")
+                }
+                clearNative(field, in: app)
+            }
+            XCTAssertFalse(native.isEmpty, "The iPhone's \(item.name) keyboard was not compared")
+
+            guard showNeuralKeyLanguage(item.code, in: app) else {
+                XCTFail("Neural Key in \(item.name) did not show")
+                continue
+            }
+            settle()
+            for (index, letter) in item.held.enumerated() {
+                // Russian starts with a capital.
+                let result = hold(key(letter, in: app), shot: "232-\(item.name)-neuralkey-\(index)")
+                print("HELD neuralkey \(item.name) \(letter): '\(result)'")
+                XCTAssertEqual(result.lowercased(), letter, "Holding \(letter)")
+                if let native = native[letter] {
+                    XCTAssertEqual(result.lowercased(), native.lowercased(), "Holding \(letter): not what the iPhone types")
+                }
+            }
+            for (letter, cells, expected) in item.slides {
+                XCTAssertEqual(slide(letter, cells: cells), expected, "Sliding on \(letter)")
+            }
+            switch item.name {
+            case "arabic":
+                XCTAssertEqual(hold(key("\u{064B}", in: app), shot: "232-arabic-neuralkey-marks"), "\u{064B}", "Holding the vowel marks")
+                XCTAssertEqual(slide("\u{064B}", cells: 0, up: 100), "\u{0652}", "Sliding to the second row of vowel marks")
+                keyElement("key.layer.123", in: app).tap()
+                settle()
+                XCTAssertEqual(slide("٥", cells: 1), "5", "Sliding on ٥")
+                keyElement("key.layer.ABC", in: app).tap()
+            case "hindi":
+                // ू with shift is ऊ, which offers ू: typed as shown, not shifted again.
+                keyElement("key.shift", in: app).tap()
+                settle()
+                XCTAssertEqual(slide("\u{0942}", cells: 1), "\u{0942}", "Sliding on ऊ")
+            default:
+                keyElement("key.shift", in: app).tap()
+                settle()
+                XCTAssertEqual(slide("е", cells: 1), "Ё", "Sliding on Е")
+            }
+            settle()
+            clearNeuralKey(in: app)
+        }
+
+        // Only to know: what the iPhone's English keyboard types for a held e.
+        if pickFromGlobeMenu(["English (US)"], exact: true, in: app) {
+            settle()
+            let e = [app.keys["e"], app.keys["E"]].first(where: \.exists)
+            if let e { print("HELD native english e: '\(hold(e, shot: "232-english-native-e"))'") }
+        }
+    }
+
     /// Empties the field with Neural Key's delete key.
     @MainActor
     private func clearNeuralKey(in app: XCUIApplication) {
