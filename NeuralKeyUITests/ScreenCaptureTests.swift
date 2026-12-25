@@ -3105,7 +3105,7 @@ final class ScreenCaptureTests: XCTestCase {
     /// Clears the field with the keyboard's delete key (named in its own language).
     @MainActor
     private func clearNative(_ field: XCUIElement, in app: XCUIApplication) {
-        let names = ["delete", "suprimir", "apagar", "Löschen", "supprimer", "effacer", "Удалить", "удалить", "حذف", "删除", "डिलीट", "मिटाएँ"]
+        let names = ["delete", "suprimir", "apagar", "Löschen", "supprimer", "effacer", "Удалить", "удалить", "حذف", "删除", "डिलीट", "डिलीट करें", "मिटाएँ"]
         let delete = app.keys.matching(NSPredicate(format: "label IN %@", names)).firstMatch
         if delete.exists {
             delete.press(forDuration: 3)
