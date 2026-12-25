@@ -381,21 +381,29 @@ struct KeyboardKeyView: View {
         )
     }
 
-    /// What holding this key offers, in the order the bubble shows it, and the one it starts on.
-    private var heldOptions: (characters: [String], selected: Int)? {
+    /// What holding this key offers, its own character first. Letting go without sliding types
+    /// that one, as on the iPhone.
+    private var heldCharacters: [String]? {
         guard !isPad, let value = characterValue else { return nil }
         let language = controller.configuration.language
         let isShifted = controller.layer == .letters && controller.isUppercase
         if let held = language.heldCharacters(for: isShifted ? language.shifted(value) : value) {
-            guard expandsAlternatesLeading else { return (held, 0) }
-            // The list runs left from the key: each row turns around, so its first character is
-            // still the one at the finger.
-            let columns = held.count > KeyAlternatesLayout.maxPerRow ? (held.count + 1) / 2 : held.count
-            let rows = stride(from: 0, to: held.count, by: columns).map { held[$0..<min($0 + columns, held.count)] }
-            return (rows.flatMap { $0.reversed() }, columns - 1)
+            return held
         }
-        guard let options = KeyboardLayout.alternates[value], !options.isEmpty else { return nil }
-        return (isShifted ? options.map { $0.uppercased() } : options, expandsAlternatesLeading ? options.count - 1 : 0)
+        guard let accents = KeyboardLayout.alternates[value] else { return nil }
+        let held = [value] + accents
+        return isShifted ? held.map { $0.uppercased() } : held
+    }
+
+    /// `heldCharacters` in the order the bubble shows them, and the one it starts on.
+    private var heldOptions: (characters: [String], selected: Int)? {
+        guard let held = heldCharacters else { return nil }
+        guard expandsAlternatesLeading else { return (held, 0) }
+        // The list runs left from the key: each row turns around, so its first character is
+        // still the one at the finger.
+        let columns = held.count > KeyAlternatesLayout.maxPerRow ? (held.count + 1) / 2 : held.count
+        let rows = stride(from: 0, to: held.count, by: columns).map { held[$0..<min($0 + columns, held.count)] }
+        return (rows.flatMap { $0.reversed() }, columns - 1)
     }
 
     private func scheduleAlternates() {

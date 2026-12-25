@@ -38,7 +38,7 @@ workflows:
     environment:
       xcode: 26.3
       vars:
-        CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test84ArabicHindiRussianHeldKeys
+        CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test83UrduHeldKeys,NeuralKeyUITests/ScreenCaptureTests/test85LatinHeldKeys
         SIM_RUNTIME: "26.2"
         SIM_KEYBOARDS: en_US@sw=QWERTY;hw=Automatic,ur@sw=Urdu;hw=Automatic,ar@sw=Arabic;hw=Automatic,hi@sw=Hindi;hw=Automatic,ru_RU@sw=Russian;hw=Automatic,com.neuralkey.app.ai.keyboard.keyboard
     scripts:

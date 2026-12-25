@@ -97,10 +97,10 @@ struct KeyPopup: View {
     }
 }
 
-/// Where a held key's characters go: one row up to 8, two rows above that, beside the key (to the
-/// left for keys on the right half) and inside the keyboard's edges.
+/// Where a held key's characters go: one row up to 9 (a and its accents), two rows above that,
+/// beside the key (to the left for keys on the right half) and inside the keyboard's edges.
 struct KeyAlternatesLayout: Equatable {
-    static let maxPerRow = 8
+    static let maxPerRow = 9
 
     let count: Int
     let columns: Int

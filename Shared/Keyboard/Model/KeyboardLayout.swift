@@ -80,8 +80,8 @@ enum KeyboardLayout {
         }
     }
 
-    /// What holding a key offers, on every keyboard; a language's own lists come first
-    /// (`KeyboardLanguage.heldCharacters`).
+    /// What holding a key offers after its own character, on every keyboard; a language's own
+    /// lists come first (`KeyboardLanguage.heldCharacters`).
     static let alternates: [String: [String]] = [
         "a": ["à", "á", "â", "ä", "æ", "ã", "å", "ā"],
         "c": ["ç", "ć", "č"],

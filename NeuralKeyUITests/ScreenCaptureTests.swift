@@ -3875,16 +3875,6 @@ final class ScreenCaptureTests: XCTestCase {
         settle()
         XCTAssertEqual(hold(key("۵", in: app), shot: "231-neuralkey-digit"), "۵", "Holding ۵")
         XCTAssertEqual(slide("۵", cells: 1), "5", "Sliding on ۵")
-
-        // The other keyboards' accents are as they were.
-        keyElement("key.layer.ABC", in: app).tap()
-        clearNeuralKey(in: app)
-        XCTAssertTrue(showNeuralKeyLanguage("fr", in: app), "Neural Key in French did not show")
-        settle()
-        if keyElement("key.shift", in: app).exists, key("e", in: app).label == "E" { keyElement("key.shift", in: app).tap() }
-        XCTAssertEqual(hold(key("e", in: app), shot: "231-neuralkey-french-e"), "è", "Holding e")
-        XCTAssertEqual(slide("e", cells: 1), "é", "Sliding on e")
-        XCTAssertEqual(slide("u", cells: -1), "ú", "Sliding on u")
     }
 
     /// Holding a key on the Arabic, Hindi and Russian keyboards, as `test83UrduHeldKeys`: the
@@ -3990,12 +3980,104 @@ final class ScreenCaptureTests: XCTestCase {
             settle()
             clearNeuralKey(in: app)
         }
+    }
 
-        // Only to know: what the iPhone's English keyboard types for a held e.
+    /// Holding a key on the Latin keyboards types its own letter, as on the iPhone's English
+    /// keyboard, and sliding types the accents. Screenshots while held:
+    /// 233-<native|neuralkey>-<letter>.
+    @MainActor
+    func test85LatinHeldKeys() {
+        continueAfterFailure = true
+        let app = makeApp()
+        app.launchArguments += [
+            "-NKInitialRoute", "home", "-NKUseSystemKeyboard", "YES", "-NKPremium", "NO",
+            "-NKSelectedLanguage", Self.defaultLanguage
+        ] + Self.allKeyboardLanguages
+        app.launch()
+        let field = app.textFields[Identifier.testField]
+        XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+        field.tap()
+        Thread.sleep(forTimeInterval: 2)
+        func typed() -> String {
+            let value = field.value as? String ?? ""
+            return value == field.placeholderValue ? "" : value
+        }
+        func hold(_ key: XCUIElement, shot: String?) -> String {
+            let before = typed()
+            let asked = shot.map { hostCapture($0, command: "screenshot", waitsForHost: false) } ?? false
+            key.press(forDuration: asked ? 2.6 : 0.9)
+            if asked, let shot { _ = waitForHost(shot) }
+            return String(typed().dropFirst(before.count))
+        }
+        func slide(_ letter: String, cells: CGFloat) -> String {
+            let before = typed()
+            let start = key(letter, in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(
+                forDuration: 0.9, thenDragTo: start.withOffset(CGVector(dx: cells * 37, dy: 0)),
+                withVelocity: .slow, thenHoldForDuration: 0.2
+            )
+            return String(typed().dropFirst(before.count))
+        }
+
+        // The iPhone's English keyboard (the first letter is a capital on both).
+        let letters = ["e", "a", "o", "n", "s"]
+        var native: [String: String] = [:]
         if pickFromGlobeMenu(["English (US)"], exact: true, in: app) {
+            dismissKeyboardIntro(in: app)
+            dismissSwitchKeyboardsTip(in: app)
+        }
+        settle()
+        for letter in letters {
+            let nativeKey = [letter, letter.uppercased()].map { app.keys[$0] }.first(where: \.exists)
+            guard let nativeKey else { continue }
+            native[letter] = hold(nativeKey, shot: "233-native-\(letter)")
+            print("HELD native english \(letter): '\(native[letter] ?? "")'")
+        }
+        clearNative(field, in: app)
+        XCTAssertEqual(native.count, letters.count, "The iPhone's English keyboard was not compared")
+
+        XCTAssertTrue(showNeuralKeyLanguage("en", in: app), "Neural Key in English did not show")
+        settle()
+        for letter in letters {
+            let result = hold(key(letter, in: app), shot: "233-neuralkey-\(letter)")
+            print("HELD neuralkey english \(letter): '\(result)'")
+            XCTAssertEqual(result.lowercased(), letter, "Holding \(letter)")
+            XCTAssertEqual(result.lowercased(), native[letter]?.lowercased(), "Holding \(letter): not what the iPhone types")
+        }
+        XCTAssertEqual(slide("e", cells: 1), "è", "Sliding on e")
+        XCTAssertEqual(slide("o", cells: -1), "ô", "Sliding on o")
+        XCTAssertEqual(slide("o", cells: -8), "õ", "Sliding to the end of o's accents")
+        keyElement("key.shift", in: app).tap()
+        settle()
+        XCTAssertEqual(hold(key("e", in: app), shot: "233-neuralkey-shift-e"), "E", "Holding E")
+        keyElement("key.shift", in: app).tap()
+        settle()
+        XCTAssertEqual(slide("e", cells: 1), "È", "Sliding on E")
+        keyElement("key.layer.123", in: app).tap()
+        settle()
+        XCTAssertEqual(hold(key("0", in: app), shot: nil), "0", "Holding 0")
+        XCTAssertEqual(slide("0", cells: -1), "°", "Sliding on 0")
+        keyElement("key.layer.ABC", in: app).tap()
+        settle()
+
+        // The other Latin keyboards: one held, the others slid to.
+        let others: [(code: String, held: String, slides: [(String, CGFloat, String)])] = [
+            ("fr", "e", [("e", 1, "è"), ("u", -1, "û")]),
+            ("de", "s", [("s", 1, "ß")]),
+            ("es", "n", [("n", -1, "ñ")]),
+            ("pt", "c", [("c", 1, "ç")])
+        ]
+        for item in others {
+            clearNeuralKey(in: app)
+            guard showNeuralKeyLanguage(item.code, in: app) else {
+                XCTFail("Neural Key in \(item.code) did not show")
+                continue
+            }
             settle()
-            let e = [app.keys["e"], app.keys["E"]].first(where: \.exists)
-            if let e { print("HELD native english e: '\(hold(e, shot: "232-english-native-e"))'") }
+            XCTAssertEqual(hold(key(item.held, in: app), shot: nil).lowercased(), item.held, "Holding \(item.held) (\(item.code))")
+            for (letter, cells, expected) in item.slides {
+                XCTAssertEqual(slide(letter, cells: cells), expected, "Sliding on \(letter) (\(item.code))")
+            }
         }
     }
 
