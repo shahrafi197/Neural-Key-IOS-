@@ -187,12 +187,12 @@ LOG_PID=$!
 
 
 # Host capture helper: UI tests drop request files here to have the simulator
-# screenshotted while a key is held down (XCTest cannot screenshot mid-touch).
+# screenshotted while a key is held down (XCTest cannot screenshot mid-touch), or filmed.
 # See hostCapture(_:command:) in the UI tests.
 REQUEST_DIR="$OUTPUT_DIR/screenshots/.requests"
 mkdir -p "$REQUEST_DIR"
 capture_agent() {
-  local request name command
+  local request name command film_pid=""
   while true; do
     for request in "$REQUEST_DIR"/*.request; do
       [[ -e "$request" ]] || continue
@@ -205,6 +205,21 @@ capture_agent() {
           xcrun simctl io "$UDID" screenshot --type=png "$OUTPUT_DIR/screenshots/$name.png" >/dev/null 2>&1 \
             || echo "Host screenshot $name failed"
           echo "$(date +%T) captured $name"
+          ;;
+        film)
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUTPUT_DIR/screenshots/$name.mp4" >/dev/null 2>&1 &
+          film_pid=$!
+          sleep 2
+          echo "$(date +%T) filming $name"
+          ;;
+        film-end)
+          # simctl writes the end of the film once it is interrupted.
+          kill -INT "$film_pid" 2>/dev/null || true
+          for _ in $(seq 1 20); do
+            kill -0 "$film_pid" 2>/dev/null || break
+            sleep 0.5
+          done
+          echo "$(date +%T) filmed $name"
           ;;
         appearance-dark|appearance-light)
           xcrun simctl ui "$UDID" appearance "${command#appearance-}" \

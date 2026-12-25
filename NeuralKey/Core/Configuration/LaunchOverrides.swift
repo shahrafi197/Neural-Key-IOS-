@@ -94,7 +94,7 @@ enum LaunchOverrides {
         UserDefaults.standard.bool(forKey: "NKHoldRewarded")
     }
 
-    /// `-NKShowShine YES`: the Get More shine also runs in UI tests (off there by default: an
+    /// `-NKShowShine YES`: the shine on Get More and on its sheet's button also runs in UI tests (off there by default: an
     /// endless animation keeps the tests waiting for the app to settle).
     static var showsShine: Bool {
         UserDefaults.standard.bool(forKey: "NKShowShine")

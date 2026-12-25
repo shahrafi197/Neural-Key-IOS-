@@ -108,7 +108,7 @@ private struct PremiumOfferSheet: View {
             Image(icon)
                 .resizable()
                 .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .foregroundStyle(AppColor.royal)
+                .foregroundStyle(AppGradient.brandIcon)
                 .frame(width: Layout.tileSize, height: Layout.tileSize)
                 .background(RoundedRectangle(cornerRadius: Layout.tileCornerRadius).fill(AppColor.offerTile))
                 .accessibilityHidden(true)
@@ -185,17 +185,35 @@ private struct PremiumOfferSheet: View {
     }
 
     private var subscribeButton: some View {
-        PrimaryButton(title: subscribeTitle, style: .offer, action: purchase)
+        PrimaryButton(title: subscribeTitle, style: .offer, shines: shines, action: purchase)
             .overlay {
                 if isBusy {
                     ProgressView()
                         .tint(AppColor.textPrimary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(RoundedRectangle(cornerRadius: AppRadius.offerButton).fill(AppColor.royal))
+                        .background(RoundedRectangle(cornerRadius: AppRadius.offerButton).fill(AppGradient.brand))
                 }
             }
+            .background { buttonGlow }
             .disabled(isBusy)
             .accessibilityIdentifier(AccessibilityID.offerSubscribe)
+    }
+
+    private var shines: Bool {
+        #if DEBUG
+        !isBusy && (LaunchOverrides.showsShine || !LaunchOverrides.freezesHomeHeadline)
+        #else
+        !isBusy
+        #endif
+    }
+
+    /// A soft light behind the button.
+    private var buttonGlow: some View {
+        RoundedRectangle(cornerRadius: AppRadius.offerButton)
+            .fill(AppGradient.brand)
+            .opacity(0.4)
+            .padding(.horizontal, Layout.glowInset)
+            .blur(radius: Layout.glowBlur)
     }
 
     private var watchAdButton: some View {
@@ -377,6 +395,8 @@ private struct PremiumOfferSheet: View {
         static let priceToButton: CGFloat = 16.8.largeScaled
 
         static let buttonSpacing: CGFloat = 11.largeScaled
+        static let glowInset: CGFloat = 8.largeScaled
+        static let glowBlur: CGFloat = 12.largeScaled
         static let adButtonHeight: CGFloat = 59.largeScaled
         static let adIconSize: CGFloat = 21.4.largeScaled
         static let adIconToText: CGFloat = 9.4.largeScaled

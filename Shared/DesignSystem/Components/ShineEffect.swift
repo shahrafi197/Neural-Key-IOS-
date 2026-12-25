@@ -4,6 +4,7 @@ import SwiftUI
 private struct ShineEffect<S: Shape>: ViewModifier {
     let shape: S
     let isOn: Bool
+    let strength: Double
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isAcross = false
@@ -14,7 +15,7 @@ private struct ShineEffect<S: Shape>: ViewModifier {
                 GeometryReader { proxy in
                     let band = proxy.size.width * 0.35
                     LinearGradient(
-                        colors: [.clear, .white.opacity(0.65), .clear],
+                        colors: [.clear, .white.opacity(strength), .clear],
                         startPoint: .leading,
                         endPoint: .trailing
                     )
@@ -35,7 +36,7 @@ private struct ShineEffect<S: Shape>: ViewModifier {
 
 extension View {
     /// Light sweeping across the view again and again, inside `shape` (not with Reduce Motion).
-    func shine(in shape: some Shape, isOn: Bool = true) -> some View {
-        modifier(ShineEffect(shape: shape, isOn: isOn))
+    func shine(in shape: some Shape, isOn: Bool = true, strength: Double = 0.65) -> some View {
+        modifier(ShineEffect(shape: shape, isOn: isOn, strength: strength))
     }
 }
