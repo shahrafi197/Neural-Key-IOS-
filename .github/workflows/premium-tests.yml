@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15, macos-26]
+        mac: [macos-15, macos-26, macos-15-intel, macos-26-intel]
         xcode: ["26.3"]
         ios: ["26.2"]
     runs-on: ${{ matrix.mac }}
