@@ -1,5 +1,6 @@
 # Compiles the app and buys weekly, monthly and yearly Premium in StoreKit's local test store
-# (NeuralKeyUITests/PremiumPurchaseTests). No signing, no publishing and no secrets.
+# (NeuralKeyUITests/PremiumPurchaseTests): no signing and no secrets. And, started by hand only,
+# the TestFlight upload, whose secrets are secure variables in Codemagic (group neural_key).
 workflows:
   premium-tests:
     name: Premium Purchase Tests
@@ -30,3 +31,134 @@ workflows:
     artifacts:
       - simulator-captures/logs/**
       - simulator-captures/screenshots/**
+
+  testflight:
+    name: TestFlight
+    instance_type: mac_mini_m2 # The Mac the free plan of a personal account covers.
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Neural Key
+    environment:
+      xcode: 27.2
+      groups:
+        - neural_key
+      vars:
+        BUNDLE_ID: com.neuralkey.app.ai.keyboard
+        APP_VERSION: "2.3"
+    scripts:
+      # This repository is public, so its GoogleService-Info.plist is a placeholder. The app's own
+      # comes from the secure variable GOOGLE_SERVICE_INFO (base64), and is never printed.
+      - name: Firebase settings
+        script: |
+          set -euo pipefail
+          PLIST=NeuralKey/GoogleService-Info.plist
+          echo "$GOOGLE_SERVICE_INFO" | base64 --decode > "$PLIST"
+          plutil -lint "$PLIST" > /dev/null
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' "$PLIST")" = "$BUNDLE_ID" ] || { echo "Not this app's Firebase settings."; exit 1; }
+          if git diff --quiet -- "$PLIST"; then echo "The placeholder is still there."; exit 1; fi
+      - name: Check Apple setup
+        script: |
+          echo "Apps in App Store Connect (name, bundle ID):"
+          app-store-connect apps list --json 2>/dev/null | python3 -c "import json,sys; [print('  ', a['attributes']['name'], a['attributes']['bundleId']) for a in json.load(sys.stdin)]" || true
+          echo "App IDs registered in the Apple Developer account:"
+          app-store-connect bundle-ids list --platform IOS --json 2>/dev/null | python3 -c "import json,sys; [print('  ', b['attributes']['identifier']) for b in json.load(sys.stdin)]" || true
+          if [ -z "${CERTIFICATE_PRIVATE_KEY:-}" ]; then
+            echo "CERTIFICATE_PRIVATE_KEY is missing from the neural_key group (see the notes above this workflow)."; exit 1
+          fi
+          for ID in "$BUNDLE_ID" "$BUNDLE_ID.keyboard"; do
+            FOUND=$(app-store-connect bundle-ids list --bundle-id-identifier "$ID" --strict-match-identifier --platform IOS --json \
+              | python3 -c "import json,sys; print(len(json.load(sys.stdin)))")
+            if [ "$FOUND" = "0" ]; then
+              echo "App ID $ID is not registered in the Apple Developer account. Register it with App Groups (group.com.neuralkey.aikeyboard)."; exit 1
+            fi
+          done
+          # Push Notifications on the app's App ID (Firebase Messaging), so its profile carries
+          # aps-environment. Turning it on again does nothing.
+          RID=$(app-store-connect bundle-ids list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --platform IOS --json \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)[0]['id'])")
+          app-store-connect bundle-ids enable-capabilities "$RID" --capability "Push Notifications" >/dev/null 2>&1 \
+            || app-store-connect bundle-ids enable-capabilities "$RID" --capability PUSH_NOTIFICATIONS >/dev/null 2>&1 \
+            && echo "Push Notifications on for $BUNDLE_ID" || echo "Could not turn Push Notifications on for $BUNDLE_ID"
+          APP_ID=$(app-store-connect apps list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --json \
+            | python3 -c "import json,sys; a=json.load(sys.stdin); print(a[0]['id'] if a else '')")
+          if [ -z "$APP_ID" ]; then
+            echo "No App Store Connect app for $BUNDLE_ID yet. Create it under App Store Connect › Apps › New App."; exit 1
+          fi
+          echo "APP_ID=$APP_ID" >> "$CM_ENV"
+      - name: Signing files
+        script: |
+          # Fresh App Store profiles every build, so a capability added to the App IDs (such as the
+          # App Group) is always in them; an older profile keeps what the IDs had when it was made.
+          for P in $(app-store-connect profiles list --type IOS_APP_STORE --json 2>/dev/null \
+              | python3 -c "import json,sys; [print(p['id']) for p in json.load(sys.stdin) if p['attributes']['name'].startswith('Neural Key')]"); do
+            app-store-connect profiles delete "$P" >/dev/null 2>&1 && echo "Removed old profile $P"
+          done
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY
+          keychain add-certificates
+          xcode-project use-profiles
+          for F in ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/*.mobileprovision; do
+            security cms -D -i "$F" > /tmp/p.plist
+            echo "$(/usr/libexec/PlistBuddy -c 'Print :Name' /tmp/p.plist): App Groups $(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.security.application-groups' /tmp/p.plist 2>/dev/null | tr -d '\n ' || echo none), push $(/usr/libexec/PlistBuddy -c 'Print :Entitlements:aps-environment' /tmp/p.plist 2>/dev/null || echo none)"
+          done
+      - name: Build number
+        script: |
+          # The highest build number of any version (TestFlight and App Store), plus one: a lower
+          # version (2.0.1 after 2.1) once got a number already used.
+          LATEST=0
+          for COMMAND in get-latest-build-number get-latest-testflight-build-number get-latest-app-store-build-number; do
+            N=$(app-store-connect $COMMAND "$APP_ID" 2>/dev/null | tail -1 | tr -cd "0-9")
+            if [[ -n "$N" && "$N" -gt "$LATEST" ]]; then LATEST=$N; fi
+          done
+          # Builds still processing are not in the numbers above: list every build as well.
+          N=$(app-store-connect builds list --app-id "$APP_ID" --json 2>/dev/null \
+            | python3 -c 'import json,sys; print(max([int(b["attributes"]["version"]) for b in json.load(sys.stdin) if b["attributes"]["version"].isdigit()] or [0]))' 2>/dev/null)
+          if [[ -n "$N" && "$N" -gt "$LATEST" ]]; then LATEST=$N; fi
+          BUILD=$(( ${BUILD_NUMBER_MIN:-0} > LATEST + 1 ? ${BUILD_NUMBER_MIN:-0} : LATEST + 1 ))
+          echo "Build number $BUILD"
+          agvtool new-version -all "$BUILD"
+      - name: Build ipa
+        script: |
+          # No Gemini key in a build that leaves CI: the app gets it from Remote Config.
+          xcode-project build-ipa --project NeuralKey.xcodeproj --scheme NeuralKey --config Release
+      - name: Check the ipa
+        script: |
+          set -euo pipefail
+          rm -rf /tmp/ipa && mkdir /tmp/ipa && unzip -q build/ios/ipa/*.ipa -d /tmp/ipa
+          APP=$(ls -d /tmp/ipa/Payload/*.app)
+          read_plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$2/Info.plist"; }
+          echo "$(read_plist CFBundleIdentifier "$APP") $(read_plist CFBundleShortVersionString "$APP") ($(read_plist CFBundleVersion "$APP"))"
+          [ "$(read_plist CFBundleIdentifier "$APP")" = "$BUNDLE_ID" ]
+          [ "$(read_plist CFBundleShortVersionString "$APP")" = "$APP_VERSION" ]
+          # Building turns the file into a binary property list, so compare what is in it.
+          python3 - "$APP/GoogleService-Info.plist" NeuralKey/GoogleService-Info.plist <<'EOF'
+          import plistlib, sys
+          built, ours = (plistlib.load(open(p, "rb")) for p in sys.argv[1:])
+          sys.exit(0 if built == ours else "The ipa has other Firebase settings.")
+          EOF
+          for BUNDLE in "$APP" "$APP"/PlugIns/*.appex; do
+            codesign -d --entitlements - --xml "$BUNDLE" 2>/dev/null > /tmp/entitlements.plist
+            grep -q "group.com.neuralkey.aikeyboard" /tmp/entitlements.plist || { echo "$(basename "$BUNDLE") has no App Group."; exit 1; }
+            echo "$(basename "$BUNDLE"): App Group is there"
+          done
+      - name: Crashlytics symbols
+        ignore_failure: true
+        script: |
+          # With the dSYMs, Crashlytics shows function names and lines instead of addresses.
+          UPLOAD=$(find ~/Library/Developer/Xcode/DerivedData -path "*firebase-ios-sdk/Crashlytics/upload-symbols" 2>/dev/null | head -1)
+          ARCHIVE=$(find "$CM_BUILD_DIR/build" ~/Library/Developer/Xcode/Archives -maxdepth 5 -name "*.xcarchive" 2>/dev/null | head -1)
+          echo "Tool: ${UPLOAD:-not found}; archive: ${ARCHIVE:-not found}"
+          ls "$ARCHIVE/dSYMs"
+          "$UPLOAD" -gsp NeuralKey/GoogleService-Info.plist -p ios "$ARCHIVE/dSYMs" 2>&1 | tee build/ios/ipa/crashlytics-symbols.log
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/ipa/crashlytics-symbols.log
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Internal testers (App Store Connect users in an internal group) get each build as soon as
+        # Apple finishes processing it, with no beta review. Set this to true only when the build
+        # should also go to Apple's beta review for external testers.
+        submit_to_testflight: false
