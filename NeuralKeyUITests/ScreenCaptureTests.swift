@@ -59,7 +59,7 @@ final class ScreenCaptureTests: XCTestCase {
     private static let persistedLanguage = "arabic"
     private static let firstOnboardingPage = "Page 1 of 3"
     private static let appearances = ["system", "dark", "light"]
-    private static let defaultToneCount = 10
+    private static let defaultToneCount = 11
     private static let premiumPlans = ["weekly", "monthly", "yearly"]
     private static let defaultPremiumPlan = "monthly"
     private static let frameTolerance: CGFloat = 0.5
@@ -4455,6 +4455,79 @@ final class ScreenCaptureTests: XCTestCase {
             button.tap()
             settle()
         }
+    }
+
+    /// The Celebrate tone: third of Improve's chips on a new install; for someone who had already
+    /// picked their tones, added once and at the front; and other tones pass it as they are used.
+    @MainActor
+    func test87CelebrateTone() {
+        let base = ["-NKInitialRoute", "home", "-NKPreviewRewrites", "YES", "-NKSelectedLanguage", Self.defaultLanguage]
+        func openImprove(_ extraArguments: [String]) -> XCUIApplication {
+            let app = makeApp()
+            app.launchArguments += base + extraArguments
+            app.launch()
+            let field = app.textFields[Identifier.testField]
+            XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+            field.tap()
+            type("hello", in: app)
+            tapImprove(in: app)
+            return app
+        }
+        func tapImprove(in app: XCUIApplication) {
+            let improve = app.buttons["keyboard.suggestions.improve"]
+            XCTAssertTrue(improve.waitForExistence(timeout: Timing.transitionTimeout), "Improve is missing")
+            improve.tap()
+            XCTAssertTrue(app.buttons["keyboard.improve.option.1"].waitForExistence(timeout: Timing.transitionTimeout), "No options")
+        }
+        let prefix = "keyboard.improve.tone."
+        func chips(in app: XCUIApplication) -> [String] {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
+                .allElementsBoundByIndex
+                .sorted { $0.frame.minX < $1.frame.minX }
+                .map { String($0.identifier.dropFirst(prefix.count)) }
+        }
+
+        // A new install.
+        var app = openImprove(["-NKResetPreferences", "YES"])
+        XCTAssertEqual(Array(chips(in: app).prefix(4)), ["improve", "rephrase", "celebrate", "humanize"], "New install")
+        settle()
+        capture("250-celebrate-chip")
+        app.buttons[prefix + "celebrate"].tap()
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label CONTAINS '(celebrate)'")).firstMatch
+                .waitForExistence(timeout: Timing.transitionTimeout),
+            "Celebrate's options did not appear"
+        )
+        settle()
+        capture("251-celebrate-picked")
+
+        // Humanize used twice passes Celebrate, used once.
+        for _ in 0..<2 {
+            app.buttons[prefix + "humanize"].tap()
+            settle()
+        }
+        app.buttons["keyboard.improve.back"].tap()
+        tapImprove(in: app)
+        XCTAssertEqual(Array(chips(in: app).prefix(4)), ["improve", "rephrase", "humanize", "celebrate"], "Order by use")
+        app.terminate()
+
+        // The first launch after the update, with tones picked before it (saved ones are read from
+        // the launch arguments), then a normal launch: Celebrate was added, ahead of Humanize.
+        app = makeApp()
+        app.launchArguments += base + [
+            "-NKCelebrateIntroduced", "NO", "-NKSelectedTones", "(humanize,persuasive,simplify,funny,formal)"
+        ]
+        app.launch()
+        XCTAssertTrue(app.textFields[Identifier.testField].waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+        settle()
+        app.terminate()
+        app = openImprove([])
+        let updated = chips(in: app)
+        XCTAssertEqual(Array(updated.prefix(4)), ["improve", "rephrase", "celebrate", "humanize"], "After an update")
+        XCTAssertEqual(
+            Set(updated), ["improve", "rephrase", "celebrate", "humanize", "persuasive", "simplify", "funny", "formal"],
+            "The tones picked before the update should stay"
+        )
     }
 
     /// Get More right after launch, before the rewarded ad has loaded: "Loading Ad.." shows

@@ -1,6 +1,9 @@
 import SwiftUI
 
 enum AITone: String, CaseIterable, Identifiable {
+    /// Birthdays, New Year, weddings and other good news. First, so it leads the Improve chips
+    /// while its frequency is level with the others (see `RewriteTone.available`).
+    case celebrate
     case humanize
     case translate
     case fixGrammar
@@ -38,7 +41,7 @@ enum AITone: String, CaseIterable, Identifiable {
     static let minimumSelection = 5
 
     static let defaultSelection: Set<AITone> = [
-        .humanize, .fixGrammar, .simplify, .emojify,
+        .celebrate, .humanize, .fixGrammar, .simplify, .emojify,
         .professional, .formal,
         .funny,
         .confident, .romantic, .dramatic
@@ -48,6 +51,7 @@ enum AITone: String, CaseIterable, Identifiable {
 
     var title: LocalizedStringKey {
         switch self {
+        case .celebrate: "Celebrate"
         case .humanize: "Humanize"
         case .translate: "Translate"
         case .fixGrammar: "Fix Grammar"
@@ -114,7 +118,7 @@ enum AIToneCategory: CaseIterable, Identifiable {
         case .professional:
             [.professional, .email, .formal, .diplomatic, .persuasive, .assertive, .urgent]
         case .social:
-            [.casual, .funny, .friendly, .witty, .sarcastic, .genZ]
+            [.celebrate, .casual, .funny, .friendly, .witty, .sarcastic, .genZ]
         case .emotionalCreative:
             [
                 .empathetic, .polite, .poetic, .excited, .confident, .romantic,

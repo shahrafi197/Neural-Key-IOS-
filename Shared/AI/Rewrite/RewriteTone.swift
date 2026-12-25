@@ -27,7 +27,7 @@ enum RewriteTone: Hashable, Identifiable, Sendable {
 
     /// The chips to show, in order: Improve and Rephrase, then the user's tones, highest frequency
     /// first (`KeyboardSharedState.toneUsage`: the defaults start at 3, every use adds 1; ties keep
-    /// the order of the AI Tones screen). The Add Tone chip follows them in the panel.
+    /// the order of `AITone`, where Celebrate leads). The Add Tone chip follows them in the panel.
     static func available(selectedTones: Set<AITone>, usage: [String: Int] = [:]) -> [RewriteTone] {
         // Translate has its own feature on the keyboard, so it isn't a rewrite style here.
         let tones = AITone.allCases
@@ -70,6 +70,7 @@ enum RewriteTone: Hashable, Identifiable, Sendable {
     }
 
     private static let instructions: [AITone: String] = [
+        .celebrate: "Turn the text into a warm, joyful celebration message for the occasion it is about (a birthday, New Year, wedding, Eid, graduation, new job or any other good news), with heartfelt wishes and one or two fitting emojis. It may be a little longer than the original. If the text names no occasion, keep the wishes general and don't guess one.",
         .humanize: "Make it sound like a real person typed it: relaxed, simple wording and contractions, with normal capitalization; nothing stiff or overly polished.",
         .translate: "Rewrite the text faithfully, changing only what is needed for the target language.",
         .fixGrammar: "Fix only grammar, spelling and punctuation mistakes. Keep the wording otherwise unchanged.",

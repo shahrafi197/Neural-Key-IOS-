@@ -9,7 +9,7 @@ workflows:
     environment:
       xcode: 26.3
       vars:
-        CAPTURE_TESTS: NeuralKeyUITests/PremiumPurchaseTests
+        CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test87CelebrateTone,NeuralKeyUITests/ScreenCaptureTests/test05SettingsAndAITones
         # StoreKit's local test store is reported broken on the iOS 26.5 simulator.
         SIM_RUNTIME: "26.2"
     triggering:
