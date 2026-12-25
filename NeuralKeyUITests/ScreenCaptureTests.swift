@@ -4492,7 +4492,16 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertEqual(Array(chips(in: app).prefix(7)), ["improve", "rephrase", "humanize", "fixGrammar", "simplify", "celebrate", "emojify"], "New install")
         settle()
         capture("250-celebrate-row")
-        app.buttons[prefix + "celebrate"].tap()
+        // Sixth is past the screen's edge: drag the row until it shows.
+        let celebrate = app.buttons[prefix + "celebrate"]
+        let rowY = app.buttons[prefix + "improve"].frame.midY
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<4 where celebrate.frame.maxX > app.frame.width * 0.9 {
+            origin.withOffset(CGVector(dx: app.frame.width * 0.8, dy: rowY))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: app.frame.width * 0.35, dy: rowY)))
+            settle()
+        }
+        celebrate.tap()
         XCTAssertTrue(
             app.buttons.matching(NSPredicate(format: "label CONTAINS '(celebrate)'")).firstMatch
                 .waitForExistence(timeout: Timing.transitionTimeout),
