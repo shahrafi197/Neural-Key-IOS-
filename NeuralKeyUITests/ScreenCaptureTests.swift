@@ -513,50 +513,6 @@ final class ScreenCaptureTests: XCTestCase {
         capture("59-improve-applied")
     }
 
-    /// Apple's rating dialog shows after the first rewrite the user picks, and not after the second.
-    @MainActor
-    func test86RatingAfterFirstRewrite() {
-        let app = launchHome(extraArguments: ["-NKReviewPrompt", "YES"])
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let notNow = NSPredicate(format: "label == %@", "Not Now")
-        func dialogButton(within timeout: TimeInterval) -> XCUIElement? {
-            let deadline = Date().addingTimeInterval(timeout)
-            repeat {
-                for host in [app, springboard] {
-                    let button = host.buttons.matching(notNow).firstMatch
-                    if button.exists { return button }
-                }
-                Thread.sleep(forTimeInterval: 0.3)
-            } while Date() < deadline
-            return nil
-        }
-        func takeRewrite() {
-            type("hello", in: app)
-            app.buttons["keyboard.suggestions.improve"].tap()
-            let option = app.buttons["keyboard.improve.option.1"]
-            XCTAssertTrue(option.waitForExistence(timeout: Timing.transitionTimeout), "Improve options did not appear")
-            option.tap()
-        }
-
-        XCTAssertNil(dialogButton(within: 3), "The rating dialog showed before any rewrite")
-        takeRewrite()
-        let button = dialogButton(within: Timing.transitionTimeout)
-        settle()
-        capture("240-rating-after-first-rewrite")
-        guard let button else {
-            print(app.debugDescription, springboard.debugDescription)
-            XCTFail("The rating dialog did not show after the first rewrite")
-            return
-        }
-        button.tap()
-        settle()
-        // The keyboard may have closed under the dialog.
-        if !key("h", in: app).exists { app.textFields[Identifier.testField].tap() }
-        takeRewrite()
-        XCTAssertNil(dialogButton(within: 5), "The rating dialog showed again after the second rewrite")
-        capture("241-second-rewrite-no-rating")
-    }
-
     /// The Add Tone chip at the end of Improve's tones opens the app's AI Tones screen; a tone
     /// added there shows up in the keyboard's Improve chips.
     @MainActor
@@ -4452,6 +4408,53 @@ final class ScreenCaptureTests: XCTestCase {
             Thread.sleep(forTimeInterval: 1)
         }
         return false
+    }
+
+    /// Apple's rating dialog follows the congratulations dialog, each time a reward is closed (iOS
+    /// limits how often only in the App Store version).
+    @MainActor
+    func test86RatingAfterReward() {
+        let app = makeApp()
+        app.launchArguments += [
+            "-NKInitialRoute", "home", "-NKResetPreferences", "YES", "-NKSkipRewarded", "YES",
+            "-NKReviewPrompt", "YES", "-NKSelectedLanguage", Self.defaultLanguage
+        ]
+        app.launch()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let notNow = NSPredicate(format: "label == %@", "Not Now")
+        func dialogButton(within timeout: TimeInterval) -> XCUIElement? {
+            let deadline = Date().addingTimeInterval(timeout)
+            repeat {
+                for host in [app, springboard] {
+                    let button = host.buttons.matching(notNow).firstMatch
+                    if button.exists { return button }
+                }
+                Thread.sleep(forTimeInterval: 0.3)
+            } while Date() < deadline
+            return nil
+        }
+
+        let getMore = app.buttons["home.getMore"]
+        XCTAssertTrue(getMore.waitForExistence(timeout: Timing.launchTimeout), "Get More is missing")
+        for round in 1...2 {
+            getMore.tap()
+            watchAdFromOffer(in: app)
+            let done = app.buttons["reward.done"]
+            XCTAssertTrue(done.waitForExistence(timeout: Timing.transitionTimeout), "No congratulations dialog, round \(round)")
+            XCTAssertNil(dialogButton(within: 2), "The rating dialog came before Done, round \(round)")
+            capture("240-reward-\(round)")
+            done.tap()
+            let button = dialogButton(within: Timing.transitionTimeout)
+            settle()
+            capture("241-rating-after-reward-\(round)")
+            guard let button else {
+                print(app.debugDescription, springboard.debugDescription)
+                XCTFail("The rating dialog did not follow the reward, round \(round)")
+                return
+            }
+            button.tap()
+            settle()
+        }
     }
 
     /// Get More right after launch, before the rewarded ad has loaded: "Loading Ad.." shows

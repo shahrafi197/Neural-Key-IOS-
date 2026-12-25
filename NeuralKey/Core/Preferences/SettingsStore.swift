@@ -33,7 +33,6 @@ final class SettingsStore {
             KeyboardSharedState.resetToneUsage()
             KeyboardSharedState.resetHapticFeedback()
             RewriteBalance.reset()
-            ReviewPrompt.reset()
             SharedDefaultsClipboardStorage().save(LaunchOverrides.seedsSampleClipboard ? ClipboardItem.samples() : [])
             RewriteBalance.applyLaunchOverride()
         }

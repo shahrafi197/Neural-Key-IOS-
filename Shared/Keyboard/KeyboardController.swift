@@ -694,13 +694,11 @@ final class KeyboardController {
     func applyRewrite(_ option: String) {
         improve.choose(option)
         replacePanelSource(with: option)
-        ReviewPrompt.rewriteTaken()
     }
 
     func copyRewrite(_ option: String) {
         improve.choose(option)
         copy(option)
-        ReviewPrompt.rewriteTaken()
     }
 
     // MARK: - Rewrites
