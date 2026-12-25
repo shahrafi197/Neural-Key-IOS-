@@ -225,6 +225,14 @@ enum AppGradient {
         endPoint: .trailing
     )
 
+    /// The brand gradient for icons: diagonal, and within the space their drawing takes, so that
+    /// narrow ones show both colours.
+    static let brandIcon = LinearGradient(
+        colors: [AppColor.royal, AppColor.cyan],
+        startPoint: UnitPoint(x: 0.25, y: 0.25),
+        endPoint: UnitPoint(x: 0.75, y: 0.75)
+    )
+
     static let toneSelected = LinearGradient(
         colors: [Color(hex: 0x007FFF, opacity: 0.25), Color(hex: 0x007FFF, opacity: 0.05)],
         startPoint: .topLeading,

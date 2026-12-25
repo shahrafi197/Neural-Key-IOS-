@@ -107,6 +107,12 @@ final class RewardedAdManager {
         guard !isShowing, !isWaiting else { return }
         self.placement = placement
         self.onFinish = onFinish
+        #if DEBUG
+        if LaunchOverrides.skipsRewardedAd {
+            complete(with: .rewarded(RewriteBalance.addReward()))
+            return
+        }
+        #endif
         guard adsEnabled else {
             complete(with: .unavailable)
             return

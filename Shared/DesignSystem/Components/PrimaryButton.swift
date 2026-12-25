@@ -27,7 +27,7 @@ struct PrimaryButton: View {
         )
 
         static let offer = Style(
-            background: AnyShapeStyle(AppColor.royal),
+            background: AnyShapeStyle(AppGradient.brand),
             height: AppSize.offerButtonHeight,
             cornerRadius: AppRadius.offerButton,
             textStyle: .offerButton,
@@ -39,6 +39,8 @@ struct PrimaryButton: View {
     let title: LocalizedStringKey
     var trailingIcon: AppIcon?
     var style: Style = .standard
+    /// Light sweeps across the button every few seconds.
+    var shines = false
     let action: @MainActor () -> Void
 
     @Environment(\.locale) private var locale
@@ -67,6 +69,7 @@ struct PrimaryButton: View {
             .frame(maxWidth: .infinity)
             .frame(height: style.height)
             .background(RoundedRectangle(cornerRadius: style.cornerRadius).fill(style.background))
+            .shine(in: RoundedRectangle(cornerRadius: style.cornerRadius), isOn: shines, strength: 0.4)
         }
         .buttonStyle(.pressable)
     }

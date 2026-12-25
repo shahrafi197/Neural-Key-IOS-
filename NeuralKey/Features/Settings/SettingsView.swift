@@ -1,4 +1,3 @@
-import StoreKit
 import SwiftUI
 
 struct SettingsView: View {
@@ -9,7 +8,6 @@ struct SettingsView: View {
     let onLanguage: @MainActor () -> Void
 
     @Environment(\.openURL) private var openURL
-    @Environment(\.requestReview) private var requestReview
     @State private var webPage: WebPage?
     @State private var isSharing = false
 
@@ -56,7 +54,7 @@ struct SettingsView: View {
 
                 SettingsGroup {
                     SettingsNavigationRow(icon: .asset(.star), title: "Rate Us", height: SettingsRowLayout.compactHeight) {
-                        requestReview()
+                        if let url = AppLinks.writeReview { openURL(url) }
                     }
                     .accessibilityIdentifier(AccessibilityID.settingsRate)
                     SettingsDivider()

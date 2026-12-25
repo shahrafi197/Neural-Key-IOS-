@@ -89,12 +89,24 @@ enum LaunchOverrides {
         UserDefaults.standard.bool(forKey: "NKDisableRewarded")
     }
 
+    /// `-NKSkipRewarded YES`: the rewarded ad counts as watched at once, for tests of what follows it
+    /// (Google's test ad isn't always there).
+    static var skipsRewardedAd: Bool {
+        UserDefaults.standard.bool(forKey: "NKSkipRewarded")
+    }
+
+    /// `-NKReviewPrompt YES`: Apple's rating dialog after a reward also in UI tests (off there by
+    /// default: a debug build always shows it, over the screen under test).
+    static var showsReviewPrompt: Bool {
+        UserDefaults.standard.bool(forKey: "NKReviewPrompt")
+    }
+
     /// `-NKHoldRewarded YES`: a rewarded ad that never finishes loading, for the test of the wait.
     static var holdsRewardedAd: Bool {
         UserDefaults.standard.bool(forKey: "NKHoldRewarded")
     }
 
-    /// `-NKShowShine YES`: the Get More shine also runs in UI tests (off there by default: an
+    /// `-NKShowShine YES`: the shine on Get More and on its sheet's button also runs in UI tests (off there by default: an
     /// endless animation keeps the tests waiting for the app to settle).
     static var showsShine: Bool {
         UserDefaults.standard.bool(forKey: "NKShowShine")

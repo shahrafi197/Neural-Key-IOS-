@@ -4410,6 +4410,53 @@ final class ScreenCaptureTests: XCTestCase {
         return false
     }
 
+    /// Apple's rating dialog follows the congratulations dialog, each time a reward is closed (iOS
+    /// limits how often only in the App Store version).
+    @MainActor
+    func test86RatingAfterReward() {
+        let app = makeApp()
+        app.launchArguments += [
+            "-NKInitialRoute", "home", "-NKResetPreferences", "YES", "-NKSkipRewarded", "YES",
+            "-NKReviewPrompt", "YES", "-NKSelectedLanguage", Self.defaultLanguage
+        ]
+        app.launch()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let notNow = NSPredicate(format: "label == %@", "Not Now")
+        func dialogButton(within timeout: TimeInterval) -> XCUIElement? {
+            let deadline = Date().addingTimeInterval(timeout)
+            repeat {
+                for host in [app, springboard] {
+                    let button = host.buttons.matching(notNow).firstMatch
+                    if button.exists { return button }
+                }
+                Thread.sleep(forTimeInterval: 0.3)
+            } while Date() < deadline
+            return nil
+        }
+
+        let getMore = app.buttons["home.getMore"]
+        XCTAssertTrue(getMore.waitForExistence(timeout: Timing.launchTimeout), "Get More is missing")
+        for round in 1...2 {
+            getMore.tap()
+            watchAdFromOffer(in: app)
+            let done = app.buttons["reward.done"]
+            XCTAssertTrue(done.waitForExistence(timeout: Timing.transitionTimeout), "No congratulations dialog, round \(round)")
+            XCTAssertNil(dialogButton(within: 2), "The rating dialog came before Done, round \(round)")
+            capture("240-reward-\(round)")
+            done.tap()
+            let button = dialogButton(within: Timing.transitionTimeout)
+            settle()
+            capture("241-rating-after-reward-\(round)")
+            guard let button else {
+                print(app.debugDescription, springboard.debugDescription)
+                XCTFail("The rating dialog did not follow the reward, round \(round)")
+                return
+            }
+            button.tap()
+            settle()
+        }
+    }
+
     /// Get More right after launch, before the rewarded ad has loaded: "Loading Ad.." shows
     /// over Home until the ad opens (or it fails and the toast says so).
     @MainActor

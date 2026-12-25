@@ -190,6 +190,19 @@ final class PremiumPurchaseTests: XCTestCase {
         }
     }
 
+    /// A film of the sheet opening and the light sweeping over its button (on CI).
+    @MainActor
+    func testGetMoreOfferShine() {
+        let app = launchHome(extraArguments: ["-NKShowShine", "YES"])
+        let getMore = app.buttons["home.getMore"]
+        XCTAssertTrue(getMore.waitForExistence(timeout: Self.timeout), "Get More is missing")
+        film("205-get-more-offer-shine", command: "film")
+        getMore.tap()
+        XCTAssertTrue(app.buttons["offer.subscribe"].waitForExistence(timeout: Self.timeout), "The offer did not open")
+        Thread.sleep(forTimeInterval: 10)
+        film("205-get-more-offer-shine", command: "film-end")
+    }
+
     /// Buys the plan, checks Premium is on and names a renewal date, then ends the subscription and
     /// checks the plans are for sale again.
     @MainActor
@@ -225,12 +238,12 @@ final class PremiumPurchaseTests: XCTestCase {
     }
 
     @MainActor
-    private func launchHome(language: String = "english") -> XCUIApplication {
+    private func launchHome(language: String = "english", extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-NKInitialRoute", "home", "-NKSelectedLanguage", language,
             "-NKDisableAds", "YES", "-NKNoUpdatePrompt", "YES", "-NKFreezeHomeHeadline", "YES",
-        ]
+        ] + extraArguments
         app.launch()
         return app
     }
@@ -268,6 +281,18 @@ final class PremiumPurchaseTests: XCTestCase {
         let url = URL(fileURLWithPath: directory, isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         try? screenshot.pngRepresentation.write(to: url.appendingPathComponent("\(name).png"))
+    }
+
+    /// Asks scripts/ci/run_simulator_capture.sh to start or end a film, and waits until it has.
+    @MainActor
+    private func film(_ name: String, command: String) {
+        guard let directory = ProcessInfo.processInfo.environment["NK_CAPTURE_DIR"], !directory.isEmpty else { return }
+        let request = URL(fileURLWithPath: directory, isDirectory: true).appendingPathComponent(".requests/\(name).request")
+        guard (try? Data(command.utf8).write(to: request, options: .atomic)) != nil else { return }
+        let deadline = Date().addingTimeInterval(Self.timeout)
+        while FileManager.default.fileExists(atPath: request.path), Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.1)
+        }
     }
 
     @MainActor

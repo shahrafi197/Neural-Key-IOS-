@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 struct HomeView: View {
@@ -14,6 +15,7 @@ struct HomeView: View {
     @State private var keyboardPresenter = InAppKeyboardPresenter()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
+    @Environment(\.requestReview) private var requestReview
     private let nativeAd = NativeAdManager.shared
     private let rewardedAd = RewardedAdManager.shared
     private let premiumStore = PremiumStore.shared
@@ -45,7 +47,7 @@ struct HomeView: View {
                         total: viewModel.rewritesLeft,
                         isLoadingAd: rewardedAd.isWaiting,
                         onGetMore: { watchRewardedAd(from: .rewardDialog) },
-                        onClose: { withAnimation(.easeOut(duration: 0.2)) { self.rewardAmount = nil } }
+                        onClose: closeReward
                     )
                     .transition(.opacity.combined(with: .scale(scale: 0.94)))
                 }
@@ -232,6 +234,21 @@ struct HomeView: View {
             case .unavailable:
                 showToast("Ad not available right now. Please try again in a moment.", for: 4)
             }
+        }
+    }
+
+    /// Done on the congratulations dialog. Someone who just got rewrites is happy, so Apple's rating
+    /// dialog follows every time. iOS decides whether it really shows: at most three times in 365
+    /// days for each person, and never in TestFlight builds.
+    private func closeReward() {
+        withAnimation(.easeOut(duration: 0.2)) { rewardAmount = nil }
+        #if DEBUG
+        guard LaunchOverrides.showsReviewPrompt || !LaunchOverrides.freezesHomeHeadline else { return }
+        #endif
+        Task {
+            // The congratulations dialog fades out first.
+            try? await Task.sleep(for: .milliseconds(600))
+            requestReview()
         }
     }
 
