@@ -69,6 +69,7 @@ struct HomeView: View {
             .animation(.spring(response: 0.38, dampingFraction: 0.82), value: rewardAmount)
             .animation(.easeInOut(duration: 0.25), value: toast != nil)
             .inAppKeyboardHost(keyboardPresenter)
+            .reviewAfterFirstRewrite(isBlocked: isBusy)
             .premiumOffer(offer, isPresented: $isOfferShown) {
                 watchRewardedAd(from: .getMore)
             }
@@ -99,6 +100,11 @@ struct HomeView: View {
                 checkForUpdate()
             }
             .onDisappear { nativeAd.hide() }
+    }
+
+    /// Something is over Home, or about to be: the rating dialog waits.
+    private var isBusy: Bool {
+        isCovered || isOfferShown || isUpdateShown || rewardAmount != nil || rewardedAd.isWaiting
     }
 
     private var content: some View {

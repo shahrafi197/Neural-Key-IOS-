@@ -100,6 +100,12 @@ enum LaunchOverrides {
         UserDefaults.standard.bool(forKey: "NKShowShine")
     }
 
+    /// `-NKReviewPrompt YES`: Apple's rating dialog after the first rewrite also in UI tests (off
+    /// there by default: a debug build always shows it, over the screen under test).
+    static var showsReviewPrompt: Bool {
+        UserDefaults.standard.bool(forKey: "NKReviewPrompt")
+    }
+
     /// `-NKDisableInterstitial YES`: the menu opens without the interstitial ad.
     static var disablesInterstitialAds: Bool {
         UserDefaults.standard.bool(forKey: "NKDisableInterstitial")

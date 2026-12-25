@@ -47,6 +47,10 @@ enum AppLinks {
     static var privacyPolicy: WebPage? { RemoteSettings.current.privacyPolicyURL.map(WebPage.init) }
     static var termsOfUse: WebPage? { RemoteSettings.current.termsURL.map(WebPage.init) }
 
+    /// The App Store page with Apple's rating and review form open, for Rate Us. A button has to
+    /// use this link: iOS may ignore `requestReview`, and always does in TestFlight builds.
+    static let writeReview = URL(string: "https://apps.apple.com/app/id6839286370?action=write-review")
+
     /// A new email to support, with the app version and iOS version filled in.
     static var supportEmail: URL? {
         let settings = RemoteSettings.current
