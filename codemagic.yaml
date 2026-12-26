@@ -9,7 +9,7 @@ workflows:
     environment:
       xcode: 26.3
       vars:
-        CAPTURE_TESTS: NeuralKeyUITests/PremiumPurchaseTests
+        CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test87CelebrateTone,NeuralKeyUITests/ScreenCaptureTests/test05SettingsAndAITones
         # StoreKit's local test store is reported broken on the iOS 26.5 simulator.
         SIM_RUNTIME: "26.2"
     triggering:
@@ -37,7 +37,7 @@ workflows:
     instance_type: mac_mini_m2 # The Mac the free plan of a personal account covers.
     max_build_duration: 60
     integrations:
-      app_store_connect: Neural Key
+      app_store_connect: Neuralix
     environment:
       xcode: 27.2
       groups:
@@ -162,3 +162,22 @@ workflows:
         # Apple finishes processing it, with no beta review. Set this to true only when the build
         # should also go to Apple's beta review for external testers.
         submit_to_testflight: false
+
+  # App Store Connect's version page (start it by hand). FILL_PARTS: check, builds and submissions
+  # only print the state; newversion (with APP_VERSION) adds the update; whatsnew selects the newest
+  # build and sets What's New; submit (with APP_VERSION and REVIEW_BUILD) sends it to review.
+  app-store:
+    name: App Store
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    integrations:
+      app_store_connect: Neuralix
+    environment:
+      vars:
+        FILL_PARTS: check,submissions,builds
+    scripts:
+      - name: App Store Connect
+        script: |
+          python3 -c "import jwt, cryptography" 2>/dev/null || python3 -m pip install --quiet pyjwt cryptography \
+            || python3 -m pip install --quiet --user --break-system-packages pyjwt cryptography
+          python3 scripts/app_store/fill_app_store.py --parts "$FILL_PARTS"

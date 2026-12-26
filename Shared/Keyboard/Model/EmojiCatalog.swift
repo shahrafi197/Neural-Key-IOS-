@@ -1,27 +1,30 @@
 import Foundation
 
-/// The emoji panel's categories, in the iPhone's order.
+/// The emoji panel's categories, in the order of the Android app's panel.
 enum EmojiCategory: String, CaseIterable, Identifiable {
     case recent
     case smileys
+    case people
     case animals
     case food
-    case activity
     case travel
+    case activity
     case objects
     case symbols
     case flags
 
     var id: String { rawValue }
 
+    /// The title above its emoji.
     var title: String {
         switch self {
-        case .recent: String(localized: "Frequently Used")
-        case .smileys: String(localized: "Smileys & People")
+        case .recent: String(localized: "Recent")
+        case .smileys: String(localized: "Smileys & Emotions")
+        case .people: String(localized: "People")
         case .animals: String(localized: "Animals & Nature")
         case .food: String(localized: "Food & Drink")
-        case .activity: String(localized: "Activity")
         case .travel: String(localized: "Travel & Places")
+        case .activity: String(localized: "Activities & Events")
         case .objects: String(localized: "Objects")
         case .symbols: String(localized: "Symbols")
         case .flags: String(localized: "Flags")
@@ -33,10 +36,11 @@ enum EmojiCategory: String, CaseIterable, Identifiable {
         switch self {
         case .recent: "clock"
         case .smileys: "face.smiling"
+        case .people: "figure.arms.open"
         case .animals: "teddybear"
         case .food: "takeoutbag.and.cup.and.straw"
-        case .activity: "basketball"
         case .travel: "car"
+        case .activity: "basketball"
         case .objects: "lightbulb"
         case .symbols: "heart"
         case .flags: "flag"
@@ -159,7 +163,7 @@ final class EmojiCatalog: @unchecked Sendable {
     }
 }
 
-/// Frequently used emoji and the skin tone picked for each, kept between uses.
+/// Recent emoji and the skin tone picked for each, kept between uses.
 enum EmojiRecents {
     static let limit = 30
     private static let recentKey = "keyboard.emoji.recent"

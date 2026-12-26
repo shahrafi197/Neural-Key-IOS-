@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: premium-tests-${{ github.ref }}
+  group: premium-tests-${{ github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -17,21 +17,21 @@ permissions:
 
 jobs:
   test:
-    name: Calculator video, ${{ matrix.part }}
+    name: All together, ${{ matrix.part }}
     strategy:
       fail-fast: false
       matrix:
         mac: [macos-26-intel]
         xcode: ["26.3"]
         ios: ["26.2"]
-        part: [video, ad-instead, other-videos]
+        part: [video, ad-and-tones, offer-and-emoji]
         include:
           - part: video
             tests: NeuralKeyUITests/ScreenCaptureTests/test91CalculatorVideoBeforeFirstAd
-          - part: ad-instead
-            tests: NeuralKeyUITests/ScreenCaptureTests/test92CalculatorVideoFallsBackToAd,NeuralKeyUITests/ScreenCaptureTests/test86RatingAfterReward
-          - part: other-videos
-            tests: NeuralKeyUITests/ScreenCaptureTests/test76GuideVideoLinksPerLanguage
+          - part: ad-and-tones
+            tests: NeuralKeyUITests/ScreenCaptureTests/test92CalculatorVideoFallsBackToAd,NeuralKeyUITests/ScreenCaptureTests/test86RatingAfterReward,NeuralKeyUITests/ScreenCaptureTests/test87CelebrateTone
+          - part: offer-and-emoji
+            tests: NeuralKeyUITests/PremiumPurchaseTests/testGetMoreOffer,NeuralKeyUITests/ScreenCaptureTests/test43EmojiPanel
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
@@ -54,7 +54,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: calculator-${{ matrix.part }}
+          name: together-${{ matrix.part }}
           path: |
             simulator-captures/logs
             simulator-captures/screenshots

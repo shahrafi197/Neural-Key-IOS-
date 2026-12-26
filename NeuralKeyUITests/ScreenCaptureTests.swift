@@ -59,7 +59,7 @@ final class ScreenCaptureTests: XCTestCase {
     private static let persistedLanguage = "arabic"
     private static let firstOnboardingPage = "Page 1 of 3"
     private static let appearances = ["system", "dark", "light"]
-    private static let defaultToneCount = 10
+    private static let defaultToneCount = 11
     private static let premiumPlans = ["weekly", "monthly", "yearly"]
     private static let defaultPremiumPlan = "monthly"
     private static let frameTolerance: CGFloat = 0.5
@@ -2523,8 +2523,8 @@ final class ScreenCaptureTests: XCTestCase {
     }
 
     /// Neural Key's language keyboards, by their name in the globe's list.
-    /// The emoji panel next to the iPhone's emoji keyboard, light and dark: the panel, a
-    /// category, typing an emoji, a skin tone and search.
+    /// The emoji panel next to the iPhone's emoji keyboard, light and dark: the panel, every
+    /// category's tab, scrolling, typing an emoji, skin tones, search, Recent, delete and ABC.
     @MainActor
     func test43EmojiPanel() {
         continueAfterFailure = true
@@ -2590,43 +2590,54 @@ final class ScreenCaptureTests: XCTestCase {
             XCTAssertNotEqual(before, after, "Emoji \(mode): tapping an emoji typed nothing")
             print("Emoji \(mode): field is now \(after)")
 
-            let animals = app.descendants(matching: .any)["keyboard.emoji.tab.animals"]
-            if animals.exists {
-                animals.tap()
+            // Every category's tab puts its title at the top of the list and lights up; the row
+            // of tabs follows (the last ones start past the keyboard's edge).
+            func tab(_ category: String) -> XCUIElement {
+                app.descendants(matching: .any)["keyboard.emoji.tab.\(category)"]
+            }
+            let header = app.descendants(matching: .any)["keyboard.emoji.back"]
+            for category in ["smileys", "people", "animals", "food", "travel", "activity", "objects", "symbols", "flags"] {
+                XCTAssertTrue(tab(category).exists, "Emoji \(mode): no \(category) tab")
+                tab(category).tap()
                 settle()
-                capture("201-emoji-\(mode)-animals")
+                let title = app.descendants(matching: .any)["keyboard.emoji.title.\(category)"]
+                let below = title.exists ? title.frame.minY - header.frame.maxY : .infinity
+                print("Emoji \(mode): \(category) title \(below) pt below the header, selected \(tab(category).isSelected)")
+                XCTAssertTrue(below > -4 && below < 16, "Emoji \(mode): the \(category) tab did not scroll to its title")
+                XCTAssertTrue(tab(category).isSelected, "Emoji \(mode): the \(category) tab is not lit up")
+                if ["people", "animals", "flags"].contains(category) {
+                    capture("201-emoji-\(mode)-\(category)")
+                }
             }
 
+            // Scrolling lights up the category in view: Smileys until People's title is at the top.
+            tab("smileys").tap()
+            settle()
+            for _ in 0..<12 where !tab("people").isSelected {
+                let next = app.descendants(matching: .any)["keyboard.emoji.title.people"]
+                if next.exists { print("Emoji \(mode): People's title is \(next.frame.minY - header.frame.maxY) pt below the header") }
+                panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                    .press(forDuration: 0.05, thenDragTo: panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+                settle()
+            }
+            XCTAssertTrue(tab("people").isSelected, "Emoji \(mode): scrolling down did not light up People")
+            XCTAssertLessThan(app.descendants(matching: .any)["keyboard.emoji.title.people"].frame.minY, header.frame.maxY + 40,
+                              "Emoji \(mode): People lit up before it reached the top")
+            capture("201-emoji-\(mode)-scrolled")
+
             // Skin tones: long-press 👋 (after a pick it shows in the picked tone, as on the iPhone).
-            app.descendants(matching: .any)["keyboard.emoji.tab.smileys"].tap()
+            tab("people").tap()
             settle()
             let waves = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "identifier == 'keyboard.emoji.item' AND label IN %@",
                                       ["👋", "👋🏻", "👋🏼", "👋🏽", "👋🏾", "👋🏿"]))
-            // The last one: once used, 👋 is in Frequently Used too, which comes first.
+            // The last one: once used, 👋 is in Recent too, which comes first.
             var wave: XCUIElement { waves.element(boundBy: max(waves.count - 1, 0)) }
             // On screen: its middle inside the panel (off-screen emoji have no hit point).
             func onScreen(_ element: XCUIElement) -> Bool {
                 guard element.exists else { return false }
                 let frame = element.frame
                 return !frame.isEmpty && panel.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
-            }
-            // The emoji's scroll view: swipe it sideways until 👋 shows.
-            let grid = app.scrollViews.containing(.any, identifier: "keyboard.emoji.item").firstMatch
-            print("Emoji \(mode): grid \(grid.exists) \(grid.frame), panel \(panel.frame)")
-            for attempt in 0..<20 where !onScreen(wave) {
-                if grid.exists && !grid.frame.isEmpty {
-                    let y = 0.6
-                    grid.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: y))
-                        .press(forDuration: 0.05, thenDragTo: grid.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: y)),
-                               withVelocity: .fast, thenHoldForDuration: 0.05)
-                } else {
-                    panel.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.6))
-                        .press(forDuration: 0.05, thenDragTo: panel.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.6)))
-                }
-                settle()
-                let first = app.descendants(matching: .any)["keyboard.emoji.item"].firstMatch
-                print("Emoji \(mode): swipe \(attempt + 1), first \(first.exists ? first.label : "-"), 👋 \(wave.exists)")
             }
             if onScreen(wave) {
                 wave.press(forDuration: 0.8)
@@ -2670,10 +2681,78 @@ final class ScreenCaptureTests: XCTestCase {
                 capture("204-emoji-\(mode)-recent")
                 print("Emoji \(mode): field is now \((field.value as? String) ?? "")")
             }
+
+            // Recent: the last emoji typed first, with its skin tones on long press.
+            XCTAssertTrue(app.descendants(matching: .any)["keyboard.emoji.title.recent"].exists, "Emoji \(mode): no Recent")
+            let recentWave = waves.firstMatch
+            if onScreen(recentWave) {
+                recentWave.press(forDuration: 0.8)
+                settle()
+                capture("204-emoji-\(mode)-recent-skin-tones")
+                let tones = app.descendants(matching: .any).matching(identifier: "keyboard.emoji.tone")
+                XCTAssertEqual(tones.count, 6, "Emoji \(mode): 👋 in Recent should have its skin tones")
+                if tones.count > 5 { tones.element(boundBy: 5).tap() }
+                settle()
+                XCTAssertTrue(((field.value as? String) ?? "").hasSuffix("👋🏿"), "Emoji \(mode): the tone picked in Recent was not typed")
+                tab("recent").tap()
+                settle()
+                XCTAssertEqual(items.firstMatch.label, "👋🏿", "Emoji \(mode): Recent does not start with the last emoji typed")
+            } else {
+                XCTFail("Emoji \(mode): 👋 is not in Recent")
+            }
+
+            // Delete removes the last emoji; ABC and Back return to the keys.
+            let full = (field.value as? String) ?? ""
+            app.descendants(matching: .any)["keyboard.emoji.delete"].tap()
+            settle()
+            XCTAssertEqual((field.value as? String) ?? "", String(full.dropLast()), "Emoji \(mode): delete did not remove one emoji")
+            app.descendants(matching: .any)["keyboard.emoji.abc"].tap()
+            XCTAssertTrue(ourQ.waitForExistence(timeout: 5), "Emoji \(mode): ABC did not return to the keys")
+            keyElement("key.emoji", in: app).tap()
+            XCTAssertTrue(panel.waitForExistence(timeout: 5), "Emoji \(mode): the emoji panel did not open again")
+            settle()
             app.descendants(matching: .any)["keyboard.emoji.back"].tap()
             XCTAssertTrue(ourQ.waitForExistence(timeout: 5), "Emoji \(mode): Back did not return to the keys")
             app.terminate()
         }
+    }
+
+    /// The emoji panel with the phone on its side, in Safari (our app is portrait only).
+    @MainActor
+    func test88EmojiPanelLandscape() {
+        continueAfterFailure = true
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        safari.launch()
+        Thread.sleep(forTimeInterval: 3)
+        // Upright first: on its side, Safari's first-launch sheet can't be closed and the globe's
+        // menu is hard to reach.
+        XCTAssertTrue(focusSafariAddressBar(safari), "Could not open the keyboard in Safari")
+        let ourQ = key("q", in: safari)
+        for _ in 0..<3 where !ourQ.exists {
+            guard pickFromGlobeMenu(["Neural Key"], exact: true, in: safari) else { continue }
+            dismissKeyboardIntro(in: safari)
+            dismissSwitchKeyboardsTip(in: safari)
+            _ = ourQ.waitForExistence(timeout: 10)
+        }
+        guard ourQ.exists else { return XCTFail("Could not switch to Neural Key") }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 3)
+        if !ourQ.exists {
+            XCTAssertTrue(focusSafariAddressBar(safari), "Could not open the keyboard in Safari on its side")
+        }
+        guard ourQ.waitForExistence(timeout: 10) else { return XCTFail("Neural Key did not show on its side") }
+        settle()
+        keyElement("key.emoji", in: safari).tap()
+        let panel = safari.descendants(matching: .any)["keyboard.emoji"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "The emoji panel did not open")
+        settle()
+        capture("207-emoji-landscape")
+        safari.descendants(matching: .any)["keyboard.emoji.tab.animals"].tap()
+        settle()
+        capture("207-emoji-landscape-animals")
+        safari.descendants(matching: .any)["keyboard.emoji.back"].tap()
+        XCTAssertTrue(key("q", in: safari).waitForExistence(timeout: 5), "Back did not return to the keys")
     }
 
     /// The emoji panel on every Neural Key keyboard: it opens, an emoji types, and searching on
@@ -4451,7 +4530,7 @@ final class ScreenCaptureTests: XCTestCase {
     func test91CalculatorVideoBeforeFirstAd() {
         continueAfterFailure = true
         for (language, folder) in [("english", "en"), ("arabic", "ar")] {
-            let links = "{calculator = {enabled = true; en = \"\(Self.calculatorTestVideo)\"; ar = \"\(Self.calculatorTestVideo)&lang=ar\";};}"
+            let links = "{calculator = {enabled = true; en = \"\(Self.calculatorVideo("English"))\"; ar = \"\(Self.calculatorVideo("Arabic"))\";};}"
             let app = makeCalculatorVideoApp(links: links, language: language)
             app.launch()
             let getMore = app.buttons["home.getMore"]
@@ -4494,7 +4573,7 @@ final class ScreenCaptureTests: XCTestCase {
         continueAfterFailure = true
         let missing = "https://firebasestorage.googleapis.com/v0/b/find-my-phone-46f77.firebasestorage.app/o/no-such-video.mp4?alt=media"
         let cases = [
-            ("off", "{calculator = {enabled = false; en = \"\(Self.calculatorTestVideo)\";};}"),
+            ("off", "{calculator = {enabled = false; en = \"\(Self.calculatorVideo("English"))\";};}"),
             ("no link", "{calculator = {enabled = true; en = \"\";};}"),
             ("missing", "{calculator = {enabled = true; en = \"\(missing)\";};}"),
         ]
@@ -4514,7 +4593,10 @@ final class ScreenCaptureTests: XCTestCase {
         }
     }
 
-    private static let calculatorTestVideo = "https://firebasestorage.googleapis.com/v0/b/find-my-phone-46f77.firebasestorage.app/o/tutorialNeuralKey%2FAdobe%20Express%20-%20NeuralKeyGuide-v8%20(1).mp4?alt=media"
+    /// The calculator videos in Remote Config (about 17 seconds each).
+    private static func calculatorVideo(_ language: String) -> String {
+        "https://firebasestorage.googleapis.com/v0/b/find-my-phone-46f77.firebasestorage.app/o/calculator%2FAdobe%20Express%20-%20NeuralKey-Calculator-\(language)-1080p.mp4?alt=media"
+    }
 
     /// Home with 90 rewrites left (running low), the ad counted as watched at once, and the
     /// rating dialog on.
@@ -4523,7 +4605,7 @@ final class ScreenCaptureTests: XCTestCase {
         makeVideoApp(language: language, extra: [
             "-NKInitialRoute", "home", "-NKStartRewrites", "90", "-NKSkipRewarded", "YES",
             "-NKReviewPrompt", "YES", "-NKRemote.guide_videos", links,
-        ])
+        ], fastClock: false)
     }
 
     /// "Not Now" on Apple's rating dialog, in the app or over it (in the simulator's language).
@@ -4539,6 +4621,83 @@ final class ScreenCaptureTests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.3)
         } while Date() < deadline
         return nil
+    }
+
+    /// The Celebrate tone: sixth of Improve's chips on a new install, further forward once it is
+    /// used, and added once, after the tones used most, for someone who had already picked theirs.
+    @MainActor
+    func test87CelebrateTone() {
+        let base = ["-NKInitialRoute", "home", "-NKPreviewRewrites", "YES", "-NKSelectedLanguage", Self.defaultLanguage]
+        func openImprove(_ extraArguments: [String]) -> XCUIApplication {
+            let app = makeApp()
+            app.launchArguments += base + extraArguments
+            app.launch()
+            let field = app.textFields[Identifier.testField]
+            XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+            field.tap()
+            type("hello", in: app)
+            tapImprove(in: app)
+            return app
+        }
+        func tapImprove(in app: XCUIApplication) {
+            let improve = app.buttons["keyboard.suggestions.improve"]
+            XCTAssertTrue(improve.waitForExistence(timeout: Timing.transitionTimeout), "Improve is missing")
+            improve.tap()
+            XCTAssertTrue(app.buttons["keyboard.improve.option.1"].waitForExistence(timeout: Timing.transitionTimeout), "No options")
+        }
+        let prefix = "keyboard.improve.tone."
+        func chips(in app: XCUIApplication) -> [String] {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
+                .allElementsBoundByIndex
+                .sorted { $0.frame.minX < $1.frame.minX }
+                .map { String($0.identifier.dropFirst(prefix.count)) }
+        }
+
+        // A new install.
+        var app = openImprove(["-NKResetPreferences", "YES"])
+        XCTAssertEqual(Array(chips(in: app).prefix(7)), ["improve", "rephrase", "humanize", "fixGrammar", "simplify", "celebrate", "emojify"], "New install")
+        settle()
+        capture("250-celebrate-row")
+        // Sixth is past the screen's edge: drag the row until it shows.
+        let celebrate = app.buttons[prefix + "celebrate"]
+        let rowY = app.buttons[prefix + "improve"].frame.midY
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<4 where celebrate.frame.maxX > app.frame.width * 0.9 {
+            origin.withOffset(CGVector(dx: app.frame.width * 0.8, dy: rowY))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: app.frame.width * 0.35, dy: rowY)))
+            settle()
+        }
+        celebrate.tap()
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label CONTAINS '(celebrate)'")).firstMatch
+                .waitForExistence(timeout: Timing.transitionTimeout),
+            "Celebrate's options did not appear"
+        )
+        settle()
+        capture("251-celebrate-picked")
+
+        // Used once more than the others, it comes first of the tones.
+        app.buttons["keyboard.improve.back"].tap()
+        tapImprove(in: app)
+        XCTAssertEqual(Array(chips(in: app).prefix(4)), ["improve", "rephrase", "celebrate", "humanize"], "Order by use")
+        app.terminate()
+
+        // The first launch after the update, with tones picked before it (saved ones are read from
+        // the launch arguments), then a normal launch: Celebrate was added among them.
+        app = makeApp()
+        app.launchArguments += base + [
+            "-NKCelebratePlaced", "NO", "-NKSelectedTones", "(humanize,persuasive,simplify,funny,formal)"
+        ]
+        app.launch()
+        XCTAssertTrue(app.textFields[Identifier.testField].waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+        settle()
+        app.terminate()
+        app = openImprove([])
+        let updated = chips(in: app)
+        XCTAssertEqual(
+            updated, ["improve", "rephrase", "humanize", "simplify", "celebrate", "formal", "funny", "persuasive"],
+            "After an update: the tones picked before it stay, with Celebrate among them"
+        )
     }
 
     /// Get More right after launch, before the rewarded ad has loaded: "Loading Ad.." shows

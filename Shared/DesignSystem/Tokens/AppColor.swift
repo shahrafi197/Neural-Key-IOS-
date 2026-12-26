@@ -176,6 +176,8 @@ enum AppColor {
     static let keyboardGlassDivider = Color(light: 0x000000, lightOpacity: 0.1, dark: 0xFFFFFF, darkOpacity: 0.1)
     static let keyboardShimmer = Color(light: 0xFFFFFF, lightOpacity: 0.6, dark: 0xFFFFFF, darkOpacity: 0.2)
     static let keyboardAccent = Color(light: 0x0D59F2, dark: 0x0D59F2)
+    /// Behind the emoji panel's category in view.
+    static let keyboardEmojiTab = Color(light: 0x0D59F2, lightOpacity: 0.28, dark: 0x0D59F2, darkOpacity: 0.6)
     static let keyboardAccentText = Color(light: 0xF6F6F6, dark: 0xF6F6F6)
     // The notice chip in the toolbar (rewrites left / new update).
     static let keyboardRefill = Color(light: 0xF64640, dark: 0xF64640)

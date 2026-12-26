@@ -9,7 +9,9 @@ final class SettingsStore {
         static let keyboardAppearance = "NKKeyboardAppearance"
         static let selectedTones = "NKSelectedTones"
 
-        static let all = [hapticFeedback, keyboardAppearance, selectedTones]
+        static let celebratePlaced = "NKCelebratePlaced"
+
+        static let all = [hapticFeedback, keyboardAppearance, selectedTones, celebratePlaced]
     }
 
     private(set) var isHapticFeedbackEnabled: Bool
@@ -48,6 +50,18 @@ final class SettingsStore {
         KeyboardSharedState.selectedTones = selectedTones
         // First launch: the default tones start with a higher frequency.
         KeyboardSharedState.seedToneUsageIfNeeded()
+        introduceCelebrateIfNeeded()
+    }
+
+    /// Celebrate came in an update: once, it is turned on for people who had already picked their
+    /// tones, and starts around sixth in Improve's chips. Turning it off later is kept.
+    private func introduceCelebrateIfNeeded() {
+        guard !defaults.bool(forKey: Key.celebratePlaced) else { return }
+        defaults.set(true, forKey: Key.celebratePlaced)
+        if !selectedTones.contains(.celebrate) {
+            setSelectedTones(selectedTones.union([.celebrate]))
+        }
+        KeyboardSharedState.startToneAroundSixth(.celebrate)
     }
 
     var primaryTone: AITone? {
