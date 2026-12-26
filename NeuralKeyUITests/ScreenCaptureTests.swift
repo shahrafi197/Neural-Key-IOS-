@@ -2725,12 +2725,23 @@ final class ScreenCaptureTests: XCTestCase {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         safari.launch()
         Thread.sleep(forTimeInterval: 3)
-        // Upright first: on its side, Safari's first-launch sheet can't be closed.
+        // Upright first: on its side, Safari's first-launch sheet can't be closed and the globe's
+        // menu is hard to reach.
         XCTAssertTrue(focusSafariAddressBar(safari), "Could not open the keyboard in Safari")
+        let ourQ = key("q", in: safari)
+        for _ in 0..<3 where !ourQ.exists {
+            guard pickFromGlobeMenu(["Neural Key"], exact: true, in: safari) else { continue }
+            dismissKeyboardIntro(in: safari)
+            dismissSwitchKeyboardsTip(in: safari)
+            _ = ourQ.waitForExistence(timeout: 10)
+        }
+        guard ourQ.exists else { return XCTFail("Could not switch to Neural Key") }
         XCUIDevice.shared.orientation = .landscapeLeft
-        Thread.sleep(forTimeInterval: 2)
-        XCTAssertTrue(focusSafariAddressBar(safari), "Could not open the keyboard in Safari on its side")
-        XCTAssertTrue(pickNeuralKeyKeyboard(in: safari), "Could not switch to Neural Key")
+        Thread.sleep(forTimeInterval: 3)
+        if !ourQ.exists {
+            XCTAssertTrue(focusSafariAddressBar(safari), "Could not open the keyboard in Safari on its side")
+        }
+        guard ourQ.waitForExistence(timeout: 10) else { return XCTFail("Neural Key did not show on its side") }
         settle()
         keyElement("key.emoji", in: safari).tap()
         let panel = safari.descendants(matching: .any)["keyboard.emoji"]
