@@ -17,18 +17,26 @@ permissions:
 
 jobs:
   test:
-    name: Calculator video (${{ matrix.mac }})
+    name: Calculator video, ${{ matrix.part }}
     strategy:
       fail-fast: false
       matrix:
         mac: [macos-26-intel]
         xcode: ["26.3"]
         ios: ["26.2"]
+        part: [video, ad-instead, other-videos]
+        include:
+          - part: video
+            tests: NeuralKeyUITests/ScreenCaptureTests/test91CalculatorVideoBeforeFirstAd
+          - part: ad-instead
+            tests: NeuralKeyUITests/ScreenCaptureTests/test92CalculatorVideoFallsBackToAd,NeuralKeyUITests/ScreenCaptureTests/test86RatingAfterReward
+          - part: other-videos
+            tests: NeuralKeyUITests/ScreenCaptureTests/test76GuideVideoLinksPerLanguage
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
       OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
-      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test76GuideVideoLinksPerLanguage,NeuralKeyUITests/ScreenCaptureTests/test86RatingAfterReward,NeuralKeyUITests/ScreenCaptureTests/test91CalculatorVideoBeforeFirstAd,NeuralKeyUITests/ScreenCaptureTests/test92CalculatorVideoFallsBackToAd
+      CAPTURE_TESTS: ${{ matrix.tests }}
       # StoreKit's local test store is reported broken on the iOS 26.5 simulator.
       SIM_RUNTIME: ${{ matrix.ios }}
     steps:
@@ -46,7 +54,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: premium-tests-${{ matrix.mac }}
+          name: calculator-${{ matrix.part }}
           path: |
             simulator-captures/logs
             simulator-captures/screenshots
