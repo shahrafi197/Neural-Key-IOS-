@@ -27,15 +27,38 @@ if (( ${#MISSING[@]} > 0 )); then
   exit 1
 fi
 
-echo "== Firebase settings"
+echo "== Secrets"
+# Every wrong one is named at once, by what kind of text it holds, never by the text itself.
+kind() {
+  case "$1" in
+    *"<plist"*) echo "a plist file" ;;
+    *"BEGIN "*"PRIVATE KEY"*) echo "a private key" ;;
+    *"BEGIN "*|ssh-*) echo "a public key or certificate" ;;
+    *clip*|*USERPROFILE*|*ssh-keygen*) echo "the command, not what it copies" ;;
+    *project_info*|"{"*) echo "a JSON file" ;;
+    *GoogleService*|*AuthKey*) echo "a file name or link, not what is in the file" ;;
+    *GOOGLE_APP_ID*|*API_KEY*) echo "the plist's text without its tags" ;;
+    *) echo "something else" ;;
+  esac
+}
+WRONG=()
+wrong() { WRONG+=("$1"); echo "::error::$1 should be $2, but it holds $(kind "${!1}")."; }
+is_key() { printf '%s\n' "$1" | tr -d '\r' | openssl pkey -noout 2> /dev/null; }
+
+[[ "$APP_STORE_CONNECT_ISSUER_ID" =~ ^[0-9a-fA-F-]{36}$ ]] || wrong APP_STORE_CONNECT_ISSUER_ID "the issuer ID (36 characters)"
+[[ "$APP_STORE_CONNECT_KEY_IDENTIFIER" =~ ^[A-Z0-9]{10}$ ]] || wrong APP_STORE_CONNECT_KEY_IDENTIFIER "the key ID (10 characters)"
+is_key "$APP_STORE_CONNECT_PRIVATE_KEY" || wrong APP_STORE_CONNECT_PRIVATE_KEY "the text of the .p8 file"
+[[ "$CERTIFICATE_PRIVATE_KEY" != *"OPENSSH PRIVATE KEY"* ]] && is_key "$CERTIFICATE_PRIVATE_KEY" \
+  || wrong CERTIFICATE_PRIVATE_KEY "an RSA private key in PEM format"
 # The file in this repository is a placeholder. The secret is the app's own file, as text or base64.
 if [[ "$GOOGLE_SERVICE_INFO" == *"<plist"* ]]; then
   printf '%s\n' "$GOOGLE_SERVICE_INFO" > "$PLIST"
 else
-  printf '%s' "$GOOGLE_SERVICE_INFO" | base64 --decode > "$PLIST"
+  printf '%s' "$GOOGLE_SERVICE_INFO" | tr -d '[:space:]' | base64 --decode > "$PLIST" 2> /dev/null || true
 fi
-plutil -lint "$PLIST" > /dev/null
-[[ "$(plist BUNDLE_ID "$PLIST")" == "$BUNDLE_ID" ]] || { echo "::error::GOOGLE_SERVICE_INFO is not this app's file."; exit 1; }
+[[ "$(plist BUNDLE_ID "$PLIST" 2> /dev/null)" == "$BUNDLE_ID" ]] \
+  || wrong GOOGLE_SERVICE_INFO "the text of this app's GoogleService-Info.plist"
+(( ${#WRONG[@]} == 0 )) || exit 1
 if git diff --quiet -- "$PLIST"; then echo "::error::GOOGLE_SERVICE_INFO is the placeholder."; exit 1; fi
 
 echo "== Apple setup"
