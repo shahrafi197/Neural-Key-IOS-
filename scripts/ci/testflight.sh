@@ -37,6 +37,8 @@ kind() {
     *clip*|*USERPROFILE*|*ssh-keygen*) echo "the command, not what it copies" ;;
     *project_info*|"{"*) echo "a JSON file" ;;
     *GoogleService*|*AuthKey*) echo "a file name or link, not what is in the file" ;;
+    [A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]) echo "a key ID" ;;
+    *????????-????-????-????-????????????*) echo "an issuer ID with more text around it" ;;
     *GOOGLE_APP_ID*|*API_KEY*) echo "the plist's text without its tags" ;;
     *) echo "something else" ;;
   esac
@@ -45,6 +47,9 @@ WRONG=()
 wrong() { WRONG+=("$1"); echo "::error::$1 should be $2, but it holds $(kind "${!1}")."; }
 is_key() { printf '%s\n' "$1" | tr -d '\r' | openssl pkey -noout 2> /dev/null; }
 
+# A copied ID can bring spaces or a line break along.
+APP_STORE_CONNECT_ISSUER_ID=$(tr -d '[:space:]' <<< "$APP_STORE_CONNECT_ISSUER_ID")
+APP_STORE_CONNECT_KEY_IDENTIFIER=$(tr -d '[:space:]' <<< "$APP_STORE_CONNECT_KEY_IDENTIFIER")
 [[ "$APP_STORE_CONNECT_ISSUER_ID" =~ ^[0-9a-fA-F-]{36}$ ]] || wrong APP_STORE_CONNECT_ISSUER_ID "the issuer ID (36 characters)"
 [[ "$APP_STORE_CONNECT_KEY_IDENTIFIER" =~ ^[A-Z0-9]{10}$ ]] || wrong APP_STORE_CONNECT_KEY_IDENTIFIER "the key ID (10 characters)"
 is_key "$APP_STORE_CONNECT_PRIVATE_KEY" || wrong APP_STORE_CONNECT_PRIVATE_KEY "the text of the .p8 file"
