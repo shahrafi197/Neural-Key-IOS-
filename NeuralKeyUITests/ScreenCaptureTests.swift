@@ -2610,15 +2610,19 @@ final class ScreenCaptureTests: XCTestCase {
                 }
             }
 
-            // Scrolling lights up the category in view.
+            // Scrolling lights up the category in view: Smileys until People's title is at the top.
             tab("smileys").tap()
             settle()
             for _ in 0..<12 where !tab("people").isSelected {
+                let next = app.descendants(matching: .any)["keyboard.emoji.title.people"]
+                if next.exists { print("Emoji \(mode): People's title is \(next.frame.minY - header.frame.maxY) pt below the header") }
                 panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
                     .press(forDuration: 0.05, thenDragTo: panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
                 settle()
             }
             XCTAssertTrue(tab("people").isSelected, "Emoji \(mode): scrolling down did not light up People")
+            XCTAssertLessThan(app.descendants(matching: .any)["keyboard.emoji.title.people"].frame.minY, header.frame.maxY + 40,
+                              "Emoji \(mode): People lit up before it reached the top")
             capture("201-emoji-\(mode)-scrolled")
 
             // Skin tones: long-press 👋 (after a pick it shows in the picked tone, as on the iPhone).
@@ -2721,9 +2725,11 @@ final class ScreenCaptureTests: XCTestCase {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         safari.launch()
         Thread.sleep(forTimeInterval: 3)
+        // Upright first: on its side, Safari's first-launch sheet can't be closed.
+        XCTAssertTrue(focusSafariAddressBar(safari), "Could not open the keyboard in Safari")
         XCUIDevice.shared.orientation = .landscapeLeft
         Thread.sleep(forTimeInterval: 2)
-        XCTAssertTrue(focusSafariAddressBar(safari), "Could not open the keyboard in Safari")
+        XCTAssertTrue(focusSafariAddressBar(safari), "Could not open the keyboard in Safari on its side")
         XCTAssertTrue(pickNeuralKeyKeyboard(in: safari), "Could not switch to Neural Key")
         settle()
         keyElement("key.emoji", in: safari).tap()

@@ -201,13 +201,37 @@ struct EmojiPanel: View {
                         .id(section.category)
                     }
                 }
-                .scrollTargetLayout()
                 .padding(.horizontal, EmojiLayout.gridInset)
+                .background {
+                    GeometryReader { content in
+                        let offset = -content.frame(in: .named(Self.gridSpace)).minY
+                        Color.clear
+                            .onChange(of: offset) { _, offset in
+                                let top = category(at: offset, columns: columns)
+                                if visibleCategory != top { visibleCategory = top }
+                            }
+                    }
+                }
             }
             .scrollIndicators(.hidden)
-            .scrollPosition(id: $visibleCategory, anchor: .top)
+            .coordinateSpace(.named(Self.gridSpace))
         }
         .clipped()
+    }
+
+    private static let gridSpace = "keyboard.emoji.grid"
+
+    /// The category at the top of the list when it is scrolled down by `offset`.
+    /// (`scrollPosition(id:)` moves on to the next category while this one still fills the panel.)
+    private func category(at offset: CGFloat, columns: Int) -> EmojiCategory {
+        let shown = sections
+        var bottom: CGFloat = 0
+        for section in shown {
+            bottom += EmojiSection.height(emojiCount: section.emojis.count, columns: columns)
+            // Lit up once its title is nearly at the top.
+            if offset < bottom - EmojiLayout.titleHeight / 2 { return section.category }
+        }
+        return shown.last?.category ?? .smileys
     }
 
     // MARK: Bottom row: ABC and delete
@@ -268,8 +292,13 @@ private struct EmojiSection: View {
     let controller: KeyboardController
     @Binding var toneTarget: EmojiToneTarget?
 
-    private var rowCount: Int {
-        (emojis.count + columns - 1) / columns
+    private static func gridHeight(emojiCount: Int, columns: Int) -> CGFloat {
+        CGFloat((emojiCount + columns - 1) / columns) * EmojiLayout.rowHeight
+    }
+
+    /// The title and every row.
+    static func height(emojiCount: Int, columns: Int) -> CGFloat {
+        EmojiLayout.titleHeight + gridHeight(emojiCount: emojiCount, columns: columns)
     }
 
     var body: some View {
@@ -289,7 +318,7 @@ private struct EmojiSection: View {
             }
             // Its full height from the start, so a tab scrolls exactly to its category though
             // the rows above it have not been drawn yet.
-            .frame(height: CGFloat(rowCount) * cell.height, alignment: .top)
+            .frame(height: Self.gridHeight(emojiCount: emojis.count, columns: columns), alignment: .top)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("keyboard.emoji.section.\(category.rawValue)")
