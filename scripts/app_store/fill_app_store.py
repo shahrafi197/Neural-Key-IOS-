@@ -230,6 +230,21 @@ def fill_version(app, only_whats_new=False):
         if status in (200, 201) and not only_whats_new:
             fill_screenshots(by_locale[locale]["id"], locale)
 
+    # What's New in the page's other languages (Apple wants it in each one).
+    if texts.get("whatsNew"):
+        translated = json.load(open(os.path.join(HERE, "whats_new.json"), encoding="utf-8"))
+        for locale in sorted(set(by_locale) - set(targets)):
+            text = translated.get(locale)
+            if not text:
+                problems.append(f"no What's New in {locale}")
+                continue
+            lid = by_locale[locale]["id"]
+            status, _ = call("PATCH", f"/v1/appStoreVersionLocalizations/{lid}", {"data": {
+                "type": "appStoreVersionLocalizations", "id": lid, "attributes": {"whatsNew": text}}})
+            print(f"  What's New {locale}: {'ok' if status == 200 else 'failed'}")
+            if status != 200:
+                problems.append(f"What's New {locale}")
+
     if not only_whats_new:
         fill_review_detail(vid)
         fill_app_info(app)
@@ -458,7 +473,7 @@ def check(app):
         a = l["attributes"]
         sets, _ = get_all(f"/v1/appStoreVersionLocalizations/{l['id']}/appScreenshotSets")
         shots = {s["attributes"]["screenshotDisplayType"]: len(get_all(f"/v1/appScreenshotSets/{s['id']}/appScreenshots")[0]) for s in sets}
-        print(f"  {a['locale']}: description {len(a.get('description') or '')} chars, keywords {bool(a.get('keywords'))}, screenshots {shots}")
+        print(f"  {a['locale']}: description {len(a.get('description') or '')} chars, What's New {len(a.get('whatsNew') or '')} chars, keywords {bool(a.get('keywords'))}, screenshots {shots}")
     status, body = call("GET", f"/v1/appStoreVersions/{version['id']}/build", quiet=True)
     print("  build:", (body.get("data") or {}).get("attributes", {}).get("version") if status == 200 else "-")
     for s in get_all(f"/v1/subscriptionGroups/{META['subscriptions']['group_id']}/subscriptions", {"limit": 50})[0]:
