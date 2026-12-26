@@ -46,6 +46,13 @@ enum RewriteBalance {
         isUnlimited || current > 0
     }
 
+    /// Half of the free rewrites are used: the user will need more before long, so what Get More
+    /// shows (the calculator video) loads now.
+    static var isRunningLow: Bool {
+        let settings = RemoteSettings.current
+        return !isUnlimited && current <= max(settings.minimumRewrite, settings.initialFreeWords / 2)
+    }
+
     /// Takes `amount` for an answer the user got.
     static func spend(_ amount: Int) {
         guard !isUnlimited, amount > 0 else { return }

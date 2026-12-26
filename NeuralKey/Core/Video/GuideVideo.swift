@@ -1,15 +1,19 @@
 import Foundation
 
-/// The two guide videos, streamed (HLS) in the user's language from the links in Remote Config:
+/// The guide videos, in the user's language from the links in Remote Config:
 ///
 /// - `onboarding`: between the welcome page and the keyboard setup steps.
 /// - `afterSetup`: on Home after setup, once the notifications prompt is answered; it shows
 ///   how to switch to Neural Key with the globe key in other apps.
+/// - `calculator`: in place of the first rewarded ad (Get More), to tell the user that the
+///   keyboard has a calculator. It gives the same rewrites. Only from `guide_videos`, with
+///   "enabled": true there; otherwise the ad shows.
 ///
-/// Each shows once, in the first-time flow only.
+/// Each shows once; the first two in the first-time flow only.
 enum GuideVideo: String, CaseIterable, Sendable {
     case onboarding
     case afterSetup = "after_setup"
+    case calculator
 
     var isEnabled: Bool {
         #if DEBUG
@@ -22,6 +26,7 @@ enum GuideVideo: String, CaseIterable, Sendable {
             switch self {
             case .onboarding: settings.onboardingVideoEnabled
             case .afterSetup: settings.afterSetupVideoEnabled
+            case .calculator: false
             }
         }()
         return switchedOn && hasLink
@@ -29,7 +34,9 @@ enum GuideVideo: String, CaseIterable, Sendable {
 
     /// With `guide_videos` set in Remote Config, only a video with a link there shows.
     var hasLink: Bool {
-        RemoteSettings.current.guideVideoLinks.isEmpty || !links.isEmpty
+        if self == .calculator { return !links.isEmpty }
+        // (The calculator's links alone don't switch the other videos off.)
+        return RemoteSettings.current.guideVideoLinks.keys.allSatisfy { $0 == Self.calculator.rawValue } || !links.isEmpty
     }
 
     /// Switched on, and not shown yet.
@@ -114,6 +121,7 @@ enum GuideVideo: String, CaseIterable, Sendable {
             switch self {
             case .onboarding: settings.onboardingVideoURL
             case .afterSetup: settings.afterSetupVideoURL
+            case .calculator: ""
             }
         }()
         let link = template.replacingOccurrences(of: "{language}", with: language)

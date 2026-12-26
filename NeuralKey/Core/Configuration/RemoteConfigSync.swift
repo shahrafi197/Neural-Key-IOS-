@@ -123,6 +123,8 @@ enum RemoteConfigSync {
                 // Home's video too, once it is the turn (it waits for the onboarding download).
                 GuideVideoPlayer.shared.preload(.afterSetup, language: language)
             }
+            // Rewrites nearly used up: the video Get More shows first.
+            GuideVideoPlayer.shared.preloadCalculatorIfRunningLow()
             NotificationCenter.default.post(name: didSave, object: nil)
         }
     }

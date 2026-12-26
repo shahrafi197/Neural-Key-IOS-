@@ -9803,6 +9803,64 @@
         }
       }
     },
+    "A short video on the calculator in Neural Key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un video corto sobre la calculadora de Neural Key"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um vídeo curto sobre a calculadora do Neural Key"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Короткое видео о калькуляторе в Neural Key"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فيديو قصير عن الآلة الحاسبة في Neural Key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一段介绍 Neural Key 计算器的短视频"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neural Key के कैलकुलेटर पर एक छोटा वीडियो"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein kurzes Video zum Taschenrechner in Neural Key"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une courte vidéo sur la calculatrice de Neural Key"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neural Key کے کیلکولیٹر پر ایک مختصر ویڈیو"
+          }
+        }
+      }
+    },
     "A short video on how to use Neural Key": {
       "localizations": {
         "es": {

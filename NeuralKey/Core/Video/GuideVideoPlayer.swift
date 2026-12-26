@@ -321,6 +321,13 @@ final class GuideVideoPlayer {
         _ = start(video, language: language, preloads: true)
     }
 
+    /// The calculator video downloads in the background once the rewrites run low, so Get More
+    /// can show it at once. Safe to call often: it loads once.
+    func preloadCalculatorIfRunningLow() {
+        guard RewriteBalance.isRunningLow else { return }
+        preload(.calculator, language: LanguageStore().selectedLanguage)
+    }
+
     /// The splash's wait (a new user's first launch): true once the onboarding video has
     /// loaded enough to play smoothly from the start (`target` seconds, or all of it), or
     /// can't load; also true when nothing is loading.

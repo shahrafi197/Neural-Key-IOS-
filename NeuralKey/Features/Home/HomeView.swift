@@ -10,6 +10,9 @@ struct HomeView: View {
     var rewardRequests = 0
     /// Opens Home › Keyboards.
     var onKeyboards: @MainActor () -> Void = {}
+    /// Shows the calculator video in place of the user's first rewarded ad, then says whether it
+    /// was watched to the end; false when it isn't due.
+    var onCalculatorVideo: @MainActor (_ then: @escaping @MainActor (Bool) -> Void) -> Bool = { _ in false }
 
     @State private var viewModel = HomeViewModel()
     @State private var keyboardPresenter = InAppKeyboardPresenter()
@@ -46,7 +49,7 @@ struct HomeView: View {
                         amount: rewardAmount,
                         total: viewModel.rewritesLeft,
                         isLoadingAd: rewardedAd.isWaiting,
-                        onGetMore: { watchRewardedAd(from: .rewardDialog) },
+                        onGetMore: { watchForRewrites(from: .rewardDialog) },
                         onClose: closeReward
                     )
                     .transition(.opacity.combined(with: .scale(scale: 0.94)))
@@ -72,7 +75,7 @@ struct HomeView: View {
             .animation(.easeInOut(duration: 0.25), value: toast != nil)
             .inAppKeyboardHost(keyboardPresenter)
             .premiumOffer(offer, isPresented: $isOfferShown) {
-                watchRewardedAd(from: .getMore)
+                watchForRewrites(from: .getMore)
             }
             // Again after a subscription ends: its free trial is used up.
             .task(id: OfferSource(plansLoaded: premiumStore.products.count, isPremium: premiumStore.isPremium)) {
@@ -83,6 +86,8 @@ struct HomeView: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     viewModel.refreshSetupStatus()
+                    // Rewrites used in the keyboard meanwhile.
+                    GuideVideoPlayer.shared.preloadCalculatorIfRunningLow()
                 }
                 updateNativeAd()
             }
@@ -90,6 +95,7 @@ struct HomeView: View {
             .onChange(of: rewardRequests) { _, _ in handleRewardRequest() }
             .onReceive(NotificationCenter.default.publisher(for: RewriteBalance.didChange)) { _ in
                 viewModel.refreshRewrites()
+                GuideVideoPlayer.shared.preloadCalculatorIfRunningLow()
             }
             .onReceive(NotificationCenter.default.publisher(for: RemoteConfigSync.didSave)) { _ in
                 checkForUpdate()
@@ -182,6 +188,8 @@ struct HomeView: View {
     /// Get More on Home: the Premium offer, with the rewarded ad as its other choice.
     private func getMore() {
         premiumStore.loadMissingProducts()
+        // Ready by the time "Watch an ad" is tapped, however many rewrites are left.
+        GuideVideoPlayer.shared.preload(.calculator, language: LanguageStore().selectedLanguage)
         AppAnalytics.paywallView(from: .getMore)
         isOfferShown = true
     }
@@ -219,7 +227,25 @@ struct HomeView: View {
         guard rewardRequests != handledRewardRequests else { return }
         handledRewardRequests = rewardRequests
         isOfferShown = false
-        watchRewardedAd(from: .keyboard)
+        watchForRewrites(from: .keyboard)
+    }
+
+    /// What gives the rewrites: the first time our calculator video (when Remote Config has it
+    /// on), then always the rewarded ad. The ad also shows when the video can't play.
+    private func watchForRewrites(from placement: AppAnalytics.AdPlacement) {
+        let isShown = onCalculatorVideo { isWatched in
+            guard isWatched else {
+                watchRewardedAd(from: placement)
+                return
+            }
+            let amount = RewriteBalance.addReward()
+            AppAnalytics.rewardEarned(amount, at: placement)
+            viewModel.refreshRewrites()
+            rewardAmount = amount
+        }
+        if !isShown {
+            watchRewardedAd(from: placement)
+        }
     }
 
     /// The rewarded ad, then the congratulations dialog.

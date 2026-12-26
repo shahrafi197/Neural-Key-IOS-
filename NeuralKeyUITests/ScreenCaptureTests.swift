@@ -4420,19 +4420,6 @@ final class ScreenCaptureTests: XCTestCase {
             "-NKReviewPrompt", "YES", "-NKSelectedLanguage", Self.defaultLanguage
         ]
         app.launch()
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let notNow = NSPredicate(format: "label == %@", "Not Now")
-        func dialogButton(within timeout: TimeInterval) -> XCUIElement? {
-            let deadline = Date().addingTimeInterval(timeout)
-            repeat {
-                for host in [app, springboard] {
-                    let button = host.buttons.matching(notNow).firstMatch
-                    if button.exists { return button }
-                }
-                Thread.sleep(forTimeInterval: 0.3)
-            } while Date() < deadline
-            return nil
-        }
 
         let getMore = app.buttons["home.getMore"]
         XCTAssertTrue(getMore.waitForExistence(timeout: Timing.launchTimeout), "Get More is missing")
@@ -4441,20 +4428,117 @@ final class ScreenCaptureTests: XCTestCase {
             watchAdFromOffer(in: app)
             let done = app.buttons["reward.done"]
             XCTAssertTrue(done.waitForExistence(timeout: Timing.transitionTimeout), "No congratulations dialog, round \(round)")
-            XCTAssertNil(dialogButton(within: 2), "The rating dialog came before Done, round \(round)")
+            XCTAssertNil(ratingDialogButton(in: app, within: 2), "The rating dialog came before Done, round \(round)")
             capture("240-reward-\(round)")
             done.tap()
-            let button = dialogButton(within: Timing.transitionTimeout)
+            let button = ratingDialogButton(in: app, within: Timing.transitionTimeout)
             settle()
             capture("241-rating-after-reward-\(round)")
             guard let button else {
-                print(app.debugDescription, springboard.debugDescription)
+                print(app.debugDescription)
                 XCTFail("The rating dialog did not follow the reward, round \(round)")
                 return
             }
             button.tap()
             settle()
         }
+    }
+
+    /// The first Get More: with `calculator` on in guide_videos, our video in the user's language
+    /// (downloaded beforehand, as the rewrites are running low) in place of the ad. It gives the
+    /// rewrites at its end, then the rating dialog is asked for. The next Get More shows the ad.
+    @MainActor
+    func test91CalculatorVideoBeforeFirstAd() {
+        continueAfterFailure = true
+        for (language, folder) in [("english", "en"), ("arabic", "ar")] {
+            let links = "{calculator = {enabled = true; en = \"\(Self.calculatorTestVideo)\"; ar = \"\(Self.calculatorTestVideo)&lang=ar\";};}"
+            let app = makeCalculatorVideoApp(links: links, language: language)
+            app.launch()
+            let getMore = app.buttons["home.getMore"]
+            XCTAssertTrue(getMore.waitForExistence(timeout: Timing.launchTimeout), "\(language): Get More is missing")
+            XCTAssertTrue(waitForLog("video_preload_started language=\(folder) video_type=calculator", in: app, timeout: 20),
+                          "\(language): the video did not start downloading. Log: \(debugLog(app))")
+            XCTAssertTrue(waitForLog("video_preload_ready", in: app, timeout: 60), "\(language): the video did not download")
+
+            getMore.tap()
+            watchAdFromOffer(in: app)
+            XCTAssertTrue(waitForVideoToPlay(app), "\(language): the calculator video did not play")
+            XCTAssertEqual(app.descendants(matching: .any)["guide.video"].value as? String, "calculator \(folder)")
+            closeVideoAtEnd(app, shot: "250-calculator-video-end-\(folder)", language)
+            let done = app.buttons["reward.done"]
+            XCTAssertTrue(done.waitForExistence(timeout: Timing.transitionTimeout), "\(language): no rewrites after the video")
+            settle()
+            capture("251-calculator-video-reward-\(folder)")
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '190' OR label CONTAINS '١٩٠'")).firstMatch.exists,
+                          "\(language): 90 rewrites and 100 more should be 190")
+            done.tap()
+            let notNow = ratingDialogButton(in: app, within: Timing.transitionTimeout)
+            XCTAssertNotNil(notNow, "\(language): the rating dialog did not follow the video")
+            settle()
+            capture("252-calculator-video-rating-\(folder)")
+            notNow?.tap()
+            settle()
+
+            // Seen: from now on the ad (counted as watched at once here).
+            getMore.tap()
+            watchAdFromOffer(in: app)
+            XCTAssertTrue(done.waitForExistence(timeout: Timing.transitionTimeout), "\(language): the second time should be the ad")
+            XCTAssertEqual(debugLog(app).components(separatedBy: "video_started").count - 1, 1, "\(language): the video showed twice")
+            app.terminate()
+        }
+    }
+
+    /// The calculator video switched off, without a link, or missing on the server: the ad.
+    @MainActor
+    func test92CalculatorVideoFallsBackToAd() {
+        continueAfterFailure = true
+        let missing = "https://firebasestorage.googleapis.com/v0/b/find-my-phone-46f77.firebasestorage.app/o/no-such-video.mp4?alt=media"
+        let cases = [
+            ("off", "{calculator = {enabled = false; en = \"\(Self.calculatorTestVideo)\";};}"),
+            ("no link", "{calculator = {enabled = true; en = \"\";};}"),
+            ("missing", "{calculator = {enabled = true; en = \"\(missing)\";};}"),
+        ]
+        for (name, links) in cases {
+            let app = makeCalculatorVideoApp(links: links, language: Self.defaultLanguage)
+            app.launch()
+            let getMore = app.buttons["home.getMore"]
+            XCTAssertTrue(getMore.waitForExistence(timeout: Timing.launchTimeout), "\(name): Get More is missing")
+            Thread.sleep(forTimeInterval: 3)
+            getMore.tap()
+            watchAdFromOffer(in: app)
+            XCTAssertTrue(app.buttons["reward.done"].waitForExistence(timeout: 30), "\(name): the ad did not take over. Log: \(debugLog(app))")
+            let log = debugLog(app)
+            XCTAssertFalse(log.contains("video_started"), "\(name): a video played")
+            XCTAssertEqual(log.contains("video_type=calculator"), name == "missing", "\(name): unexpected video log \(log)")
+            app.terminate()
+        }
+    }
+
+    private static let calculatorTestVideo = "https://firebasestorage.googleapis.com/v0/b/find-my-phone-46f77.firebasestorage.app/o/tutorialNeuralKey%2FAdobe%20Express%20-%20NeuralKeyGuide-v8%20(1).mp4?alt=media"
+
+    /// Home with 90 rewrites left (running low), the ad counted as watched at once, and the
+    /// rating dialog on.
+    @MainActor
+    private func makeCalculatorVideoApp(links: String, language: String) -> XCUIApplication {
+        makeVideoApp(language: language, extra: [
+            "-NKInitialRoute", "home", "-NKStartRewrites", "90", "-NKSkipRewarded", "YES",
+            "-NKReviewPrompt", "YES", "-NKRemote.guide_videos", links,
+        ])
+    }
+
+    /// "Not Now" on Apple's rating dialog, in the app or over it (in the simulator's language).
+    @MainActor
+    private func ratingDialogButton(in app: XCUIApplication, within timeout: TimeInterval) -> XCUIElement? {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            for host in [app, springboard] {
+                let button = host.buttons.matching(NSPredicate(format: "label == %@", "Not Now")).firstMatch
+                if button.exists { return button }
+            }
+            Thread.sleep(forTimeInterval: 0.3)
+        } while Date() < deadline
+        return nil
     }
 
     /// Get More right after launch, before the rewarded ad has loaded: "Loading Ad.." shows

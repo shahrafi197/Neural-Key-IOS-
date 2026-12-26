@@ -17,24 +17,18 @@ permissions:
 
 jobs:
   test:
-    name: Buy weekly, monthly and yearly (${{ matrix.mac }})
-    # Several kinds of Mac, because GitHub often has none free (premium-tests-retry.yml asks again).
-    # The first four have Xcode 26.3 and iOS 26.2; xcode-27 only has newer ones.
+    name: Calculator video (${{ matrix.mac }})
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15-intel, macos-26-intel, macos-15, macos-26]
+        mac: [macos-26-intel]
         xcode: ["26.3"]
         ios: ["26.2"]
-        include:
-          - mac: xcode-27
-            xcode: "27.0"
-            ios: "27.0"
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
       OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
-      CAPTURE_TESTS: NeuralKeyUITests/PremiumPurchaseTests
+      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test76GuideVideoLinksPerLanguage,NeuralKeyUITests/ScreenCaptureTests/test86RatingAfterReward,NeuralKeyUITests/ScreenCaptureTests/test91CalculatorVideoBeforeFirstAd,NeuralKeyUITests/ScreenCaptureTests/test92CalculatorVideoFallsBackToAd
       # StoreKit's local test store is reported broken on the iOS 26.5 simulator.
       SIM_RUNTIME: ${{ matrix.ios }}
     steps:
@@ -53,5 +47,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: premium-tests-${{ matrix.mac }}
-          path: simulator-captures/logs
+          path: |
+            simulator-captures/logs
+            simulator-captures/screenshots
           if-no-files-found: warn

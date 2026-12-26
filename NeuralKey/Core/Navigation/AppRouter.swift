@@ -24,10 +24,15 @@ final class AppRouter {
         }
     }
     var isPremiumPresented = false
-    /// The guide video on screen, over everything (onboarding, or Home's after setup).
+    /// The guide video on screen, over everything (onboarding, Home's after setup, or the
+    /// calculator's in place of the first rewarded ad).
     private(set) var presentedVideo: GuideVideo?
     /// What comes after Home's video (its interstitial ad).
     @ObservationIgnored private var afterVideo: (@MainActor () -> Void)?
+    /// What comes after the calculator video: whether it was watched to the end.
+    @ObservationIgnored private var afterCalculatorVideo: (@MainActor (Bool) -> Void)?
+    /// It could not play: ads only, until the next launch.
+    @ObservationIgnored private var didCalculatorVideoFail = false
     var isSettingsPresented = false
     /// Goes up each time something asks Home to show the rewarded ad (the keyboard's Get More).
     private(set) var rewardRequests = 0
@@ -99,6 +104,10 @@ final class AppRouter {
             open(link)
             return
         }
+        // Already watching the video that gives the rewrites: it goes on.
+        guard presentedVideo != .calculator else { return }
+        // It may be needed right after the splash.
+        GuideVideoPlayer.shared.preloadCalculatorIfRunningLow()
         isSettingsPresented = false
         settingsPage = nil
         isPremiumPresented = false
@@ -198,8 +207,20 @@ final class AppRouter {
         presentedVideo = .afterSetup
     }
 
+    /// The calculator video in place of the first rewarded ad. False when it isn't due (switched
+    /// off, no link, seen before, or it could not play a moment ago): then the ad shows.
+    /// `then` says whether it was watched to the end.
+    func presentCalculatorVideo(then finished: @escaping @MainActor (Bool) -> Void) -> Bool {
+        guard presentedVideo == nil, !didCalculatorVideoFail, !PremiumStatus.isActive, GuideVideo.calculator.isDue else {
+            return false
+        }
+        afterCalculatorVideo = finished
+        presentedVideo = .calculator
+        return true
+    }
+
     /// The video finished, was skipped or could not play: on with the flow.
-    func finishVideo() {
+    func finishVideo(_ outcome: GuideVideoPlayer.Outcome) {
         guard let video = presentedVideo else { return }
         presentedVideo = nil
         switch video {
@@ -216,6 +237,22 @@ final class AppRouter {
                 // The video fades out first.
                 try? await Task.sleep(for: .milliseconds(450))
                 next?()
+            }
+        case .calculator:
+            var isWatched = false
+            if case .completed = outcome { isWatched = true }
+            // Shown once; one that could not play is tried again at the next launch.
+            if isWatched {
+                GuideVideo.calculator.markShown()
+            } else {
+                didCalculatorVideoFail = true
+            }
+            let finished = afterCalculatorVideo
+            afterCalculatorVideo = nil
+            Task { @MainActor in
+                // The video fades out first.
+                try? await Task.sleep(for: .milliseconds(450))
+                finished?(isWatched)
             }
         }
     }

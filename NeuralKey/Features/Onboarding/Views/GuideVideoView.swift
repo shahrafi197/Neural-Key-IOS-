@@ -10,7 +10,7 @@ import UIKit
 struct GuideVideoView: View {
     let video: GuideVideo
     let language: AppLanguage
-    let onFinish: @MainActor () -> Void
+    let onFinish: @MainActor (GuideVideoPlayer.Outcome) -> Void
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var session: GuideVideoPlayer.Session?
@@ -130,6 +130,8 @@ struct GuideVideoView: View {
         let timeout = TimeInterval(RemoteSettings.current.videoPreloadTimeoutSeconds)
         var deadline = Date().addingTimeInterval(timeout)
         let loaderDelay = Date().addingTimeInterval(0.3)
+        // The calculator video stands in for an ad: on a slow connection the ad shows instead.
+        let giveUp = video == .calculator ? Date().addingTimeInterval(Self.calculatorWaitLimit) : .distantFuture
         while !isFinished {
             if !showsLoader, Date() > loaderDelay {
                 showsLoader = true
@@ -187,7 +189,7 @@ struct GuideVideoView: View {
                 }
                 #endif
                 setProgress(fraction * 0.99)
-                if !candidate.isDownloading(within: timeout) {
+                if !candidate.isDownloading(within: timeout) || Date() > giveUp {
                     NSLog("GuideVideo: MP4 download stopped at %d%%", Int(fraction * 100))
                     candidate.fail(GuideVideoError.timeout)
                     finish(.failed("timeout"))
@@ -293,6 +295,7 @@ struct GuideVideoView: View {
     }
 
     private static let stallLimit: TimeInterval = 10
+    private static let calculatorWaitLimit: TimeInterval = 30
 
     private func finish(_ outcome: GuideVideoPlayer.Outcome, notify: Bool = true) {
         guard !isFinished else { return }
@@ -304,7 +307,7 @@ struct GuideVideoView: View {
             AppAnalytics.videoFailed(video, language: video.language(for: language), category: category)
         }
         if notify {
-            onFinish()
+            onFinish(outcome)
         }
     }
 }
@@ -417,6 +420,7 @@ private struct GuideVideoLoader: View {
         switch video {
         case .onboarding: "A short video on how to set up Neural Key"
         case .afterSetup: "A short video on how to use Neural Key"
+        case .calculator: "A short video on the calculator in Neural Key"
         }
     }
 

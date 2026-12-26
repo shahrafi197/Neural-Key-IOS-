@@ -29,7 +29,8 @@ struct AppRootView: View {
                             || InterstitialAdManager.shared.isShowing
                             || RewardedAdManager.shared.isShowing,
                         rewardRequests: router.rewardRequests,
-                        onKeyboards: router.openKeyboards
+                        onKeyboards: router.openKeyboards,
+                        onCalculatorVideo: router.presentCalculatorVideo
                     )
                     if router.isSettingsPresented {
                         SettingsDrawer(
