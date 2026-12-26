@@ -37,7 +37,7 @@ workflows:
     instance_type: mac_mini_m2 # The Mac the free plan of a personal account covers.
     max_build_duration: 60
     integrations:
-      app_store_connect: Neural Key
+      app_store_connect: Neuralix
     environment:
       xcode: 27.2
       groups:
