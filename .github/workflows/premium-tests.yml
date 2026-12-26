@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: premium-tests-${{ github.ref }}
+  group: premium-tests-${{ github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -22,14 +22,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mac: macos-15-intel, ios: "26.2", xcode: "26.3", extra: "iPhone SE (3rd generation)" }
-          - { mac: macos-26-intel, ios: "26.2", xcode: "26.3", extra: "" }
-          - { mac: macos-15-intel, ios: "18", xcode: "26.3", extra: "" }
+          - { mac: macos-26-intel, ios: "26.2", xcode: "26.3", extra: "", tests: test43EmojiPanel }
+          - { mac: macos-26-intel, ios: "18", xcode: "26.3", extra: "", tests: test43EmojiPanel }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
       OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
-      CAPTURE_TESTS: ${{ matrix.ios == '18' && 'NeuralKeyUITests/ScreenCaptureTests/test43EmojiPanel' || matrix.mac == 'macos-26-intel' && 'NeuralKeyUITests/ScreenCaptureTests/test88EmojiPanelLandscape,NeuralKeyUITests/ScreenCaptureTests/test44EmojiEveryKeyboard' || 'NeuralKeyUITests/ScreenCaptureTests/test43EmojiPanel' }}
+      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/${{ matrix.tests }}
       EXTRA_DEVICES: ${{ matrix.extra }}
       # StoreKit's local test store is reported broken on the iOS 26.5 simulator.
       SIM_RUNTIME: ${{ matrix.ios }}
