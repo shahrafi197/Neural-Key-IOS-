@@ -74,7 +74,7 @@ final class KeyboardController {
 
     /// The number pad has no toolbar or suggestions above it: the keyboard is only as tall as
     /// its keys (with the same small margin as a keyboard without suggestions). The emoji panel
-    /// is taller, for the iPhone's big emoji.
+    /// is taller, for its big emoji under their titles.
     var height: CGFloat {
         let full = KeyboardMetrics.height(for: configuration, landscape: isLandscape)
         if panel == .emoji, !isLandscape {
@@ -341,7 +341,7 @@ final class KeyboardController {
     }
 
     func insertAlternate(_ value: String) {
-        insertCharacter(value)
+        insertCharacter(value, appliesShift: false)
     }
 
     func select(_ suggestion: KeyboardSuggestion) {
@@ -394,9 +394,11 @@ final class KeyboardController {
         }
     }
 
-    private func insertCharacter(_ value: String) {
+    /// `appliesShift` is false for a held key's character: it is typed as its bubble showed it
+    /// (with shift on, Urdu's ت would turn into ٹ).
+    private func insertCharacter(_ value: String, appliesShift: Bool = true) {
         guard let textInput else { return }
-        var text = layer == .letters && isUppercase ? configuration.language.shifted(value) : value
+        var text = appliesShift && layer == .letters && isUppercase ? configuration.language.shifted(value) : value
         // The number pad's = works out the sum before it, and a space follows the result:
         // "12+56" and = give "12+56=68 ".
         if value == "=", layer == .numberPad, let result = NumberPadCalculator.result(of: textInput.textBeforeCursor) {
@@ -531,7 +533,7 @@ final class KeyboardController {
     /// What is typed in "Search Emoji" while searching (the keys type into it, not into the
     /// text field); nil when not searching.
     private(set) var emojiSearch: String?
-    /// Frequently used emoji, newest first.
+    /// Recently used emoji, newest first.
     private(set) var recentEmojis: [String] = EmojiRecents.load()
     /// The skin tone last picked for each emoji that has them.
     private(set) var emojiTones: [String: String] = EmojiRecents.tones()
@@ -548,7 +550,7 @@ final class KeyboardController {
         emojiTones[emoji.value] ?? emoji.value
     }
 
-    /// Types an emoji at the cursor and keeps it in Frequently Used.
+    /// Types an emoji at the cursor and keeps it in Recent.
     func insertEmoji(_ value: String) {
         guard let textInput else { return }
         feedback()

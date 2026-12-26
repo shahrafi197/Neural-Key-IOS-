@@ -144,6 +144,19 @@ extension AppTextStyle {
     static let premiumButton = AppTextStyle(weight: .semibold, size: 16, tracking: -0.65, reference: .compact)
     static let premiumLink = AppTextStyle(family: .system, weight: .regular, size: 10, reference: .compact)
 
+    // MARK: Premium offer (Home's Get More sheet)
+
+    static let offerTitle = AppTextStyle(weight: .bold, size: 28.25, tracking: -0.5, reference: .large)
+    static let offerSubtitle = AppTextStyle(weight: .regular, size: 16.5, tracking: -0.2, reference: .large)
+    static let offerFeatureTitle = AppTextStyle(weight: .semibold, size: 18.5, tracking: -0.1, reference: .large)
+    static let offerFeatureDetail = AppTextStyle(weight: .regular, size: 13.5, reference: .large)
+    static let offerPrice = AppTextStyle(weight: .semibold, size: 20, reference: .large)
+    static let offerTerms = AppTextStyle(weight: .regular, size: 14.25, tracking: -0.15, reference: .large)
+    static let offerButton = AppTextStyle(weight: .semibold, size: 18.9, tracking: -0.6, reference: .large)
+    static let offerAdButton = AppTextStyle(weight: .medium, size: 17, tracking: -0.2, reference: .large)
+    static let offerLink = AppTextStyle(family: .system, weight: .regular, size: 12.1, reference: .large)
+    static let offerLinkSmall = AppTextStyle(family: .system, weight: .regular, size: 9.8, reference: .large)
+
     // MARK: Language Selection
 
     static let languageTitle = AppTextStyle(weight: .bold, size: 22, reference: .compact)

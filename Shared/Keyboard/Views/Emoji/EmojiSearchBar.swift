@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// While searching emoji: in place of the toolbar, Back, the search field with what is typed,
-/// and the emoji found (Frequently Used before anything is typed), as on the iPhone. The letter
+/// and the emoji found (Recent before anything is typed), as on the iPhone. The letter
 /// keys below type into the search.
 struct EmojiSearchBar: View {
     let controller: KeyboardController

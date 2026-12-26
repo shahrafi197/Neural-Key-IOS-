@@ -67,10 +67,11 @@ enum AppAnalytics {
 
     // MARK: - Premium
 
-    /// Where the Premium screen was opened from.
+    /// Where the Premium screen was opened from, or its offer (Home's Get More sheet).
     enum PaywallSource: String {
         case homeCrown = "home_crown"
         case menu
+        case getMore = "get_more"
     }
 
     static func paywallView(from source: PaywallSource) {

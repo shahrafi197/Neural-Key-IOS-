@@ -1,25 +1,34 @@
 import SwiftUI
 
-/// The emoji panel, shown in place of the keys like the iPhone's emoji keyboard, inside Neural
-/// Key (no switching keyboards): Back and "Search Emoji" on top; every emoji in four big rows
-/// that scroll sideways (Frequently Used first); ABC, the category tabs and delete below.
+/// The emoji panel, shown in place of the keys inside Neural Key (no switching keyboards), laid
+/// out like the Android app's: Back, Search and the categories in one row on top; below it every
+/// emoji, six big ones to a row, in one list that scrolls down, each category under its title
+/// (Recent first). ABC and delete stay at the bottom, as on the iPhone.
 ///
-/// - Tap an emoji to type it; long-press one with skin tones for a bar of its tones.
-/// - Tapping a tab scrolls to its category; scrolling lights up the category in view.
-/// - "Search Emoji" brings back the letter keys, which type into the search
-///   (`EmojiSearchBar`).
+/// - Tap an emoji to type it; long-press one with skin tones (it has a small corner mark) for a
+///   bar of its tones.
+/// - Tapping a category scrolls to it; scrolling lights up the category in view.
+/// - Search brings back the letter keys, which type into the search (`EmojiSearchBar`).
 struct EmojiPanel: View {
     let controller: KeyboardController
 
     @State private var visibleCategory: EmojiCategory?
     /// The emoji whose skin-tone bar is open.
-    @State private var toneEmoji: Emoji?
+    @State private var toneTarget: EmojiToneTarget?
+    /// The emoji under Recent. Kept as they were when the panel opened (or Recent was tapped), as
+    /// on the iPhone: adding each typed emoji on top would move the rows under the finger.
+    @State private var recentValues: [String]
 
     private let catalog = EmojiCatalog.shared
 
+    init(controller: KeyboardController) {
+        self.controller = controller
+        _recentValues = State(initialValue: controller.recentEmojis)
+    }
+
     private var recent: [Emoji] {
-        controller.recentEmojis.map { value in
-            catalog.emoji(for: value).map { Emoji(value: value, name: $0.name, tones: []) }
+        recentValues.map { value in
+            catalog.emoji(for: value).map { Emoji(value: value, name: $0.name, tones: $0.tones) }
                 ?? Emoji(value: value, name: value, tones: [])
         }
     }
@@ -29,42 +38,44 @@ struct EmojiPanel: View {
         return used + catalog.sections.filter { !$0.emojis.isEmpty }
     }
 
+    private var selectedCategory: EmojiCategory {
+        visibleCategory ?? (recentValues.isEmpty ? .smileys : .recent)
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            header
-                .padding(.top, PanelLayout.panelTop)
-            ScrollViewReader { proxy in
-                VStack(spacing: 0) {
-                    grid
-                        .padding(.top, EmojiLayout.searchToGrid)
-                    tabs(proxy)
-                }
+        ScrollViewReader { proxy in
+            VStack(spacing: 0) {
+                header(proxy)
+                    .padding(.top, PanelLayout.panelTop)
+                grid
+                    .padding(.top, EmojiLayout.headerToGrid)
+                bottomRow
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .contentShape(Rectangle())
-        .onTapGesture { toneEmoji = nil }
+        .onTapGesture { toneTarget = nil }
         .overlayPreferenceValue(EmojiToneAnchorKey.self) { anchor in
             GeometryReader { proxy in
-                if let anchor, let emoji = toneEmoji {
-                    EmojiToneBar(emoji: emoji, selected: controller.preferredTone(of: emoji)) { value in
-                        toneEmoji = nil
-                        controller.insertEmoji(value, toneOf: emoji)
+                if let anchor, let target = toneTarget {
+                    EmojiToneBar(emoji: target.emoji, selected: target.shown) { value in
+                        toneTarget = nil
+                        controller.insertEmoji(value, toneOf: target.emoji)
                     }
-                    .position(EmojiToneBar.center(of: emoji, above: proxy[anchor], in: proxy.size))
+                    .position(EmojiToneBar.center(of: target.emoji, above: proxy[anchor], in: proxy.size))
                     .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))
                 }
             }
         }
-        .animation(.spring(response: 0.3, dampingFraction: 0.86), value: toneEmoji)
+        .animation(.spring(response: 0.3, dampingFraction: 0.86), value: toneTarget)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("keyboard.emoji")
     }
 
-    // MARK: Header and search
+    // MARK: Header: Back, Search, categories
 
-    private var header: some View {
-        HStack(spacing: PanelLayout.headerSpacing) {
+    private func header(_ proxy: ScrollViewProxy) -> some View {
+        HStack(spacing: EmojiLayout.headerSpacing) {
             ToolbarCircleButton(
                 icon: .back,
                 iconSize: CGSize(width: PanelLayout.backIconSize, height: PanelLayout.backIconSize),
@@ -72,60 +83,120 @@ struct EmojiPanel: View {
                 identifier: "keyboard.emoji.back",
                 action: controller.closePanel
             )
-            // Search fills the rest of the header, as on the iPhone, leaving the panel to the emoji.
-            searchField
+            searchButton
+            tabs(proxy)
         }
         .padding(.leading, PanelLayout.headerLeading)
-        .padding(.trailing, PanelLayout.headerTrailing)
     }
 
-    private var searchField: some View {
+    private var searchButton: some View {
         Button {
-            toneEmoji = nil
+            toneTarget = nil
             controller.startEmojiSearch()
         } label: {
             HStack(spacing: EmojiLayout.searchIconToText) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: EmojiLayout.searchIconSize, weight: .medium))
-                Text("Search Emoji")
-                    .font(.system(size: EmojiLayout.searchTextSize))
-                Spacer(minLength: 0)
+                Text("Search")
+                    .font(.system(size: EmojiLayout.searchButtonTextSize, weight: .medium))
             }
-            .foregroundStyle(AppColor.keyboardGlassSecondaryText)
+            .foregroundStyle(AppColor.keyboardGlassText)
             .padding(.horizontal, EmojiLayout.searchPadding)
-            .frame(maxWidth: .infinity)
             .frame(height: PanelLayout.circle)
             .keyboardGlass(in: Capsule())
             .contentShape(Capsule())
+            .fixedSize()
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Search Emoji"))
         .accessibilityIdentifier("keyboard.emoji.search")
     }
 
+    /// The categories scroll sideways past the keyboard's edge, and follow the one in view.
+    private func tabs(_ proxy: ScrollViewProxy) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: EmojiLayout.tabSpacing) {
+                ForEach(EmojiCategory.allCases) { category in
+                    tab(category, proxy)
+                        .id(Self.tabID(category))
+                }
+            }
+            .padding(.trailing, PanelLayout.headerTrailing)
+        }
+        .scrollIndicators(.hidden)
+        .frame(height: PanelLayout.circle)
+        .onChange(of: selectedCategory) { _, category in
+            withAnimation(.easeInOut(duration: 0.2)) {
+                proxy.scrollTo(Self.tabID(category), anchor: .center)
+            }
+        }
+    }
+
+    private func tab(_ category: EmojiCategory, _ proxy: ScrollViewProxy) -> some View {
+        let isSelected = selectedCategory == category
+        return Button {
+            controller.tapFeedback()
+            toneTarget = nil
+            show(category, proxy)
+        } label: {
+            Image(systemName: category.symbol)
+                .font(.system(size: EmojiLayout.tabIconSize, weight: .medium))
+                .foregroundStyle(isSelected ? AppColor.keyboardGlassText : AppColor.keyboardGlassSecondaryText)
+                .frame(width: PanelLayout.circle, height: PanelLayout.circle)
+                .background {
+                    if isSelected {
+                        Circle().fill(AppColor.keyboardEmojiTab)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(category.title))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("keyboard.emoji.tab.\(category.rawValue)")
+    }
+
+    /// Not the category itself: that is the id of its emoji, in the list below.
+    private static func tabID(_ category: EmojiCategory) -> String {
+        "tab.\(category.rawValue)"
+    }
+
+    private func show(_ category: EmojiCategory, _ proxy: ScrollViewProxy) {
+        guard category == .recent else {
+            visibleCategory = category
+            proxy.scrollTo(category, anchor: .top)
+            return
+        }
+        // Recent shows what was typed since the panel opened too.
+        recentValues = controller.recentEmojis
+        guard !recentValues.isEmpty else { return }
+        visibleCategory = .recent
+        // Once its new rows are in the list.
+        Task { @MainActor in
+            proxy.scrollTo(EmojiCategory.recent, anchor: .top)
+        }
+    }
+
     // MARK: Emoji
 
     private var grid: some View {
         GeometryReader { proxy in
-            // Four rows filling the height, as on the iPhone, and wider than tall: about six and a
-            // half emoji across, so the next ones peek in from the side.
-            let rowCount = EmojiLayout.rowCount
-            let cell = CGSize(
-                width: proxy.size.width / EmojiLayout.columnsAcross,
-                height: max(proxy.size.height / CGFloat(rowCount), EmojiLayout.minimumCell)
-            )
-            ScrollView(.horizontal) {
+            // Six across as in the Android app; more when the phone is on its side.
+            let width = proxy.size.width - 2 * EmojiLayout.gridInset
+            let columns = max(EmojiLayout.columns, Int(width / EmojiLayout.widestCell))
+            let cell = CGSize(width: max(width, 0) / CGFloat(columns), height: EmojiLayout.rowHeight)
+            ScrollView(.vertical) {
                 // A plain stack of sections (each lazily draws its emoji), so every category is
                 // there for its tab to scroll to.
-                HStack(alignment: .top, spacing: EmojiLayout.sectionSpacing) {
+                VStack(alignment: .leading, spacing: 0) {
                     ForEach(sections) { section in
                         EmojiSection(
                             category: section.category,
                             emojis: section.emojis,
-                            rowCount: rowCount,
+                            columns: columns,
                             cell: cell,
                             controller: controller,
-                            toneEmoji: $toneEmoji
+                            toneTarget: $toneTarget
                         )
                         .id(section.category)
                     }
@@ -134,17 +205,18 @@ struct EmojiPanel: View {
                 .padding(.horizontal, EmojiLayout.gridInset)
             }
             .scrollIndicators(.hidden)
-            .scrollPosition(id: $visibleCategory, anchor: .leading)
+            .scrollPosition(id: $visibleCategory, anchor: .top)
         }
+        .clipped()
     }
 
-    // MARK: Tabs
+    // MARK: Bottom row: ABC and delete
 
-    private func tabs(_ proxy: ScrollViewProxy) -> some View {
+    private var bottomRow: some View {
         HStack(spacing: 0) {
             // ABC: back to the letters, as on the iPhone.
             Button {
-                toneEmoji = nil
+                toneTarget = nil
                 controller.closePanel()
             } label: {
                 Text(verbatim: controller.configuration.language.lettersLabel)
@@ -152,106 +224,125 @@ struct EmojiPanel: View {
                     .foregroundStyle(AppColor.keyboardGlassText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .frame(width: EmojiLayout.deleteWidth, height: EmojiLayout.tabSize)
+                    .frame(width: EmojiLayout.bottomButtonWidth, height: EmojiLayout.bottomRowHeight)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("ABC"))
             .accessibilityIdentifier("keyboard.emoji.abc")
-            ForEach(EmojiCategory.allCases) { category in
-                let isSelected = (visibleCategory ?? .recent) == category
-                Button {
-                    controller.tapFeedback()
-                    toneEmoji = nil
-                    visibleCategory = category
-                    proxy.scrollTo(category, anchor: .leading)
-                } label: {
-                    Image(systemName: category.symbol)
-                        .font(.system(size: EmojiLayout.tabIconSize, weight: .medium))
-                        .foregroundStyle(isSelected ? AppColor.keyboardGlassText : AppColor.keyboardGlassSecondaryText)
-                        .frame(width: EmojiLayout.tabSize, height: EmojiLayout.tabSize)
-                        .background {
-                            if isSelected {
-                                Circle().fill(AppColor.keyboardGlass)
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(category.title))
-                .accessibilityIdentifier("keyboard.emoji.tab.\(category.rawValue)")
-            }
+            Spacer(minLength: 0)
             Button {
-                toneEmoji = nil
+                toneTarget = nil
                 controller.perform(.backspace)
             } label: {
                 Image(systemName: "delete.left")
-                    .font(.system(size: EmojiLayout.tabIconSize + 1, weight: .regular))
+                    .font(.system(size: EmojiLayout.deleteIconSize, weight: .regular))
                     .foregroundStyle(AppColor.keyboardGlassText)
-                    .frame(width: EmojiLayout.deleteWidth, height: EmojiLayout.tabSize)
+                    .frame(width: EmojiLayout.bottomButtonWidth, height: EmojiLayout.bottomRowHeight)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("delete"))
             .accessibilityIdentifier("keyboard.emoji.delete")
         }
-        .padding(.horizontal, EmojiLayout.tabsInset)
-        .frame(height: EmojiLayout.tabsHeight)
+        .padding(.horizontal, EmojiLayout.bottomRowInset)
+        .frame(height: EmojiLayout.bottomRowHeight)
     }
 }
 
-/// One category: its emoji in columns of `rowCount`, read down then across as on the iPhone
-/// (the tab below shows which category is in view).
+/// The emoji whose skin-tone bar is open: one can show both under Recent and in its category.
+private struct EmojiToneTarget: Equatable {
+    let category: EmojiCategory
+    /// As it shows in the list, in the tone picked for it.
+    let shown: String
+    /// The emoji without a skin tone.
+    let emoji: Emoji
+}
+
+/// One category: its title, and its emoji in rows of `columns`.
 private struct EmojiSection: View {
     let category: EmojiCategory
     let emojis: [Emoji]
-    let rowCount: Int
+    let columns: Int
     let cell: CGSize
     let controller: KeyboardController
-    @Binding var toneEmoji: Emoji?
+    @Binding var toneTarget: EmojiToneTarget?
+
+    private var rowCount: Int {
+        (emojis.count + columns - 1) / columns
+    }
 
     var body: some View {
-        LazyHGrid(rows: Array(repeating: GridItem(.fixed(cell.height), spacing: 0), count: rowCount), spacing: 0) {
-            ForEach(emojis) { emoji in
-                EmojiCell(
-                    emoji: emoji,
-                    shown: category == .recent ? emoji.value : controller.preferredTone(of: emoji),
-                    size: cell,
-                    isShowingTones: toneEmoji == emoji,
-                    onTap: {
-                        toneEmoji = nil
-                        controller.insertEmoji(category == .recent ? emoji.value : controller.preferredTone(of: emoji))
-                    },
-                    onLongPress: {
-                        guard category != .recent, !emoji.tones.isEmpty else { return }
-                        controller.tapFeedback()
-                        toneEmoji = emoji
-                    }
-                )
+        VStack(alignment: .leading, spacing: 0) {
+            Text(category.title)
+                .font(.system(size: EmojiLayout.titleTextSize, weight: .medium))
+                .foregroundStyle(AppColor.keyboardGlassSecondaryText)
+                .lineLimit(1)
+                .padding(.leading, EmojiLayout.titleInset)
+                .frame(height: EmojiLayout.titleHeight)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("keyboard.emoji.title.\(category.rawValue)")
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(cell.width), spacing: 0), count: columns), spacing: 0) {
+                ForEach(emojis) { emoji in
+                    item(emoji)
+                }
             }
+            // Its full height from the start, so a tab scrolls exactly to its category though
+            // the rows above it have not been drawn yet.
+            .frame(height: CGFloat(rowCount) * cell.height, alignment: .top)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("keyboard.emoji.section.\(category.rawValue)")
     }
+
+    private func item(_ emoji: Emoji) -> some View {
+        let shown = category == .recent ? emoji.value : controller.preferredTone(of: emoji)
+        return EmojiCell(
+            shown: shown,
+            size: cell,
+            hasTones: !emoji.tones.isEmpty,
+            isShowingTones: toneTarget?.category == category && toneTarget?.shown == shown,
+            onTap: {
+                toneTarget = nil
+                controller.insertEmoji(shown)
+            },
+            onLongPress: {
+                guard !emoji.tones.isEmpty else { return }
+                controller.tapFeedback()
+                toneTarget = EmojiToneTarget(
+                    category: category,
+                    shown: shown,
+                    emoji: EmojiCatalog.shared.emoji(for: emoji.value) ?? emoji
+                )
+            }
+        )
+    }
 }
 
 private struct EmojiCell: View {
-    let emoji: Emoji
     let shown: String
     let size: CGSize
+    let hasTones: Bool
     let isShowingTones: Bool
     let onTap: () -> Void
     let onLongPress: () -> Void
 
     var body: some View {
         Text(verbatim: shown)
-            .font(.system(size: min(size.height, size.width) * EmojiLayout.emojiScale))
+            .font(.system(size: EmojiLayout.emojiSize))
             .frame(width: size.width, height: size.height)
             .background {
                 if isShowingTones {
                     RoundedRectangle(cornerRadius: EmojiLayout.cellCornerRadius, style: .continuous)
                         .fill(AppColor.keyboardGlass)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if hasTones {
+                    ToneMark()
+                        .fill(AppColor.keyboardGlassSecondaryText)
+                        .frame(width: EmojiLayout.toneMarkSize, height: EmojiLayout.toneMarkSize)
+                        .padding(EmojiLayout.toneMarkInset)
                 }
             }
             .contentShape(Rectangle())
@@ -262,6 +353,18 @@ private struct EmojiCell: View {
             .accessibilityLabel(Text(verbatim: shown))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("keyboard.emoji.item")
+    }
+}
+
+/// The small triangle in the corner of an emoji with skin tones.
+private struct ToneMark: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
     }
 }
 
@@ -359,28 +462,39 @@ private struct EmojiToneAnchorKey: PreferenceKey {
 }
 
 enum EmojiLayout {
+    // Header
+    static let headerSpacing: CGFloat = 8.keyboardScaled
+    static let headerToGrid: CGFloat = 4.keyboardScaled
     static let searchPadding: CGFloat = 12.keyboardScaled
     static let searchIconSize: CGFloat = 15.keyboardScaled
     static let searchIconToText: CGFloat = 6.keyboardScaled
     static let searchTextSize: CGFloat = 16.keyboardScaled
-    static let searchToGrid: CGFloat = 6.keyboardScaled
-    static let gridInset: CGFloat = 6.keyboardScaled
-    static let sectionSpacing: CGFloat = 8.keyboardScaled
-    static let rowCount = 4
-    /// Emoji across the panel's width at most (the iPhone shows about six and a half).
-    static let columnsAcross: CGFloat = 6.4
-    static let minimumCell: CGFloat = 30.keyboardScaled
-    /// The emoji's size in its cell: about 44 pt in the iPhone's 56 pt rows.
-    static let emojiScale: CGFloat = 0.8
-    static let toneScale: CGFloat = 0.68
-    /// The panel is this much taller than the keys (the keyboard grows while it shows), so its
-    /// four rows are as big as the iPhone's.
-    static let extraHeight: CGFloat = 56.keyboardScaled
-    static let abcTextSize: CGFloat = 16.keyboardScaled
-    static let cellCornerRadius: CGFloat = 8.keyboardScaled
-    static let tabsHeight: CGFloat = 38.keyboardScaled
-    static let tabsInset: CGFloat = 6.keyboardScaled
-    static let tabSize: CGFloat = 32.keyboardScaled
+    static let searchButtonTextSize: CGFloat = 15.keyboardScaled
+    static let tabSpacing: CGFloat = 0
     static let tabIconSize: CGFloat = 17.keyboardScaled
-    static let deleteWidth: CGFloat = 44.keyboardScaled
+
+    // Emoji
+    static let gridInset: CGFloat = 4.keyboardScaled
+    static let columns = 6
+    /// A cell is never much wider than this: a wider keyboard (landscape) gets more columns.
+    static let widestCell: CGFloat = 66.keyboardScaled
+    static let rowHeight: CGFloat = 48.keyboardScaled
+    static let emojiSize: CGFloat = 36.keyboardScaled
+    static let titleTextSize: CGFloat = 13.keyboardScaled
+    static let titleHeight: CGFloat = 28.keyboardScaled
+    static let titleInset: CGFloat = 8.keyboardScaled
+    static let toneMarkSize: CGFloat = 5.keyboardScaled
+    static let toneMarkInset: CGFloat = 3.keyboardScaled
+    static let toneScale: CGFloat = 0.68
+    static let cellCornerRadius: CGFloat = 8.keyboardScaled
+    /// The panel is this much taller than the keys (the keyboard grows while it shows), for
+    /// about five rows of emoji and a title.
+    static let extraHeight: CGFloat = 84.keyboardScaled
+
+    // Bottom row
+    static let abcTextSize: CGFloat = 16.keyboardScaled
+    static let deleteIconSize: CGFloat = 18.keyboardScaled
+    static let bottomRowHeight: CGFloat = 36.keyboardScaled
+    static let bottomRowInset: CGFloat = 6.keyboardScaled
+    static let bottomButtonWidth: CGFloat = 52.keyboardScaled
 }

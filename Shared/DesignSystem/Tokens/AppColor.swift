@@ -75,6 +75,20 @@ enum AppColor {
     static let premiumPillSelected = Color.white
     static let premiumPriceSelected = Color.black
 
+    // MARK: Premium offer (Home's Get More sheet)
+
+    static let offerSurface = Color(hex: 0x0B0D11)
+    static let offerEdge = Color(hex: 0x202125)
+    static let offerGrabber = Color(hex: 0x555A64)
+    static let offerClose = Color(hex: 0x1E1E24)
+    static let offerCard = Color(hex: 0x15181E)
+    static let offerCardBorder = Color(hex: 0x212124)
+    static let offerSeparator = Color(hex: 0x24272D)
+    static let offerTile = Color(hex: 0x1C2331)
+    static let offerAdButton = Color(hex: 0x1B2029)
+    static let offerLink = Color(hex: 0xB7BECA)
+    static let offerLinkSeparator = Color(hex: 0x6C6D70)
+
     // MARK: Language Selection
 
     static let optionSurface = Color(hex: 0x111113)
@@ -162,6 +176,8 @@ enum AppColor {
     static let keyboardGlassDivider = Color(light: 0x000000, lightOpacity: 0.1, dark: 0xFFFFFF, darkOpacity: 0.1)
     static let keyboardShimmer = Color(light: 0xFFFFFF, lightOpacity: 0.6, dark: 0xFFFFFF, darkOpacity: 0.2)
     static let keyboardAccent = Color(light: 0x0D59F2, dark: 0x0D59F2)
+    /// Behind the emoji panel's category in view.
+    static let keyboardEmojiTab = Color(light: 0x0D59F2, lightOpacity: 0.28, dark: 0x0D59F2, darkOpacity: 0.6)
     static let keyboardAccentText = Color(light: 0xF6F6F6, dark: 0xF6F6F6)
     // The notice chip in the toolbar (rewrites left / new update).
     static let keyboardRefill = Color(light: 0xF64640, dark: 0xF64640)

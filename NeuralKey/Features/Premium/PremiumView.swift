@@ -4,6 +4,7 @@ import SwiftUI
 struct PremiumView: View {
     let onClose: @MainActor () -> Void
 
+    @Environment(\.locale) private var locale
     @State private var viewModel = PremiumViewModel()
     @State private var alert: PremiumAlert?
     /// The selected plan's free trial applies to this user (not used before).
@@ -188,11 +189,11 @@ struct PremiumView: View {
             case .notOffered: Text("The App Store isn't offering this plan right now.\nTap Subscribe Now to try again.")
             }
         }
-        let price = "\(product.displayPrice)/\(Self.unitName(subscription.subscriptionPeriod.unit))"
+        let price = "\(product.displayPrice)/\(subscription.subscriptionPeriod.unitName(locale: locale))"
         if isEligibleForTrial,
            let offer = subscription.introductoryOffer,
            offer.paymentMode == .freeTrial {
-            let trial = Self.periodText(offer.period)
+            let trial = offer.period.lengthText(locale: locale)
             return Text("Free premium for \(trial)! After that, \(price).\nCancel anytime before the trial ends to avoid charges.")
         }
         return Text("\(price), renews automatically.\nCancel anytime in Settings.")
@@ -206,29 +207,6 @@ struct PremiumView: View {
             : String(localized: "You have Premium until \(day).")
     }
 
-    private static func unitName(_ unit: Product.SubscriptionPeriod.Unit) -> String {
-        switch unit {
-        case .day: String(localized: "day")
-        case .week: String(localized: "week")
-        case .month: String(localized: "month")
-        case .year: String(localized: "year")
-        @unknown default: String(localized: "period")
-        }
-    }
-
-    private static func periodText(_ period: Product.SubscriptionPeriod) -> String {
-        let days = switch period.unit {
-        case .day: period.value
-        case .week: period.value * 7
-        case .month: period.value * 30
-        case .year: period.value * 365
-        @unknown default: period.value
-        }
-        return period.unit == .day || period.unit == .week
-            ? String(localized: "\(days) days")
-            : "\(period.value) \(unitName(period.unit))\(period.value == 1 ? "" : "s")"
-    }
-
     private func subscribe() {
         if store.isPremium {
             Task { await store.showManageSubscriptions() }
@@ -236,28 +214,11 @@ struct PremiumView: View {
         }
         let plan = viewModel.selectedPlan
         Task {
-            switch await store.purchase(plan) {
-            case .purchased:
+            let result = await store.purchase(plan)
+            if result == .purchased {
                 onClose()
-            case .pending:
-                alert = PremiumAlert(
-                    title: "Purchase pending",
-                    message: "Premium starts as soon as the purchase is approved."
-                )
-            case .cancelled:
-                break
-            case .plansNotLoaded(.noAnswer):
-                alert = PremiumAlert(
-                    title: "Prices not loaded",
-                    message: "The App Store didn't answer, so nothing was bought. Check your internet connection and try again."
-                )
-            case .plansNotLoaded(.notOffered):
-                alert = PremiumAlert(
-                    title: "Plan not available",
-                    message: "The App Store isn't offering this plan right now, so nothing was bought. Please try again later."
-                )
-            case .failed(let message):
-                alert = PremiumAlert(title: "Purchase failed", message: LocalizedStringKey(message))
+            } else {
+                alert = PremiumAlert(result)
             }
         }
     }
@@ -267,10 +228,7 @@ struct PremiumView: View {
             if await store.restore() {
                 alert = PremiumAlert(title: "Premium restored", message: "Your subscription is active again.")
             } else {
-                alert = PremiumAlert(
-                    title: "Nothing to restore",
-                    message: "No active subscription was found for this Apple Account."
-                )
+                alert = .nothingToRestore
             }
         }
     }
@@ -332,12 +290,6 @@ struct PremiumView: View {
         static let subscribeToLinks: CGFloat = 20.4.compactScaled
         static let linksBottom: CGFloat = 14.7.compactScaled
     }
-}
-
-private struct PremiumAlert: Identifiable {
-    let id = UUID()
-    let title: LocalizedStringKey
-    let message: LocalizedStringKey
 }
 
 #Preview {

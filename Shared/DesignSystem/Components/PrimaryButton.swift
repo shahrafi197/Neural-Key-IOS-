@@ -7,6 +7,8 @@ struct PrimaryButton: View {
         let cornerRadius: CGFloat
         let textStyle: AppTextStyle
         let titleBaselineNudge: CGFloat
+        /// Keeps Urdu's tall letters whole.
+        var hasTallScriptRoom = false
 
         static let standard = Style(
             background: AnyShapeStyle(AppColor.primary),
@@ -23,6 +25,15 @@ struct PrimaryButton: View {
             textStyle: .premiumButton,
             titleBaselineNudge: 0.3
         )
+
+        static let offer = Style(
+            background: AnyShapeStyle(AppColor.royal),
+            height: AppSize.offerButtonHeight,
+            cornerRadius: AppRadius.offerButton,
+            textStyle: .offerButton,
+            titleBaselineNudge: -0.3,
+            hasTallScriptRoom: true
+        )
     }
 
     let title: LocalizedStringKey
@@ -30,10 +41,17 @@ struct PrimaryButton: View {
     var style: Style = .standard
     let action: @MainActor () -> Void
 
+    @Environment(\.locale) private var locale
+
+    private var titleText: Text {
+        let text = Text(title)
+        return style.hasTallScriptRoom ? text.tallScriptRoom(for: style.textStyle, locale: locale) : text
+    }
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: AppSpacing.s10) {
-                Text(title)
+                titleText
                     .textStyle(style.textStyle)
                     .singleLineLabel()
                     .offset(y: style.titleBaselineNudge)

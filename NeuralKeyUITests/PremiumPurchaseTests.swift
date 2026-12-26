@@ -85,6 +85,111 @@ final class PremiumPurchaseTests: XCTestCase {
         XCTAssertTrue(app.alerts["Plan not available"].waitForExistence(timeout: Self.timeout), "No message about the missing plan")
     }
 
+    /// Home's Get More: the monthly offer with its free trial, bought from the sheet. Once that has
+    /// ended, the offer comes back without the trial, which can be used only once.
+    @MainActor
+    func testGetMoreOffer() throws {
+        let app = launchHome()
+        openOffer(in: app)
+        XCTAssertTrue(app.staticTexts["Start with 7 days free."].waitForExistence(timeout: Self.timeout), "The trial is missing")
+        XCTAssertEqual(app.staticTexts["offer.price"].label, "$0 today")
+        XCTAssertEqual(app.staticTexts["offer.terms"].label, "Then \(Plan.monthly.price)/month. Cancel anytime.")
+        XCTAssertEqual(app.buttons["offer.subscribe"].label, "Start 7-day free trial")
+        XCTAssertTrue(app.buttons["offer.watchAd"].label.contains("Watch an ad for 100 rewrites"), app.buttons["offer.watchAd"].label)
+        capture("200-get-more-offer")
+
+        app.buttons["offer.subscribe"].tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["home.rewrites.unlimited"].waitForExistence(timeout: Self.timeout),
+            "Premium is not on after the purchase: \(app.alerts.firstMatch.debugDescription)"
+        )
+        XCTAssertTrue(app.buttons["offer.subscribe"].waitForNonExistence(timeout: Self.timeout), "The sheet stays open after the purchase")
+        XCTAssertEqual(session.allTransactions().map(\.productIdentifier), [Plan.monthly.productID])
+        XCTAssertFalse(app.buttons["home.getMore"].exists, "Premium still has Get More")
+        capture("201-get-more-after-purchase")
+        app.terminate()
+
+        try session.expireSubscription(productIdentifier: Plan.monthly.productID)
+        let relaunched = launchHome()
+        openOffer(in: relaunched)
+        let price = relaunched.staticTexts["offer.price"]
+        XCTAssertTrue(price.waitForExistence(timeout: Self.timeout), "The price is missing")
+        XCTAssertEqual(price.label, "\(Plan.monthly.price)/month", "The used-up trial is offered again")
+        XCTAssertEqual(relaunched.buttons["offer.subscribe"].label, "Subscribe Now")
+        capture("202-get-more-offer-without-trial")
+    }
+
+    /// Every tap on Get More opens the offer, however it was closed before.
+    @MainActor
+    func testGetMoreOpensEveryTime() {
+        let app = launchHome()
+        let subscribe = app.buttons["offer.subscribe"]
+        for round in 1...5 {
+            openOffer(in: app)
+            switch round {
+            case 1, 4:
+                app.buttons["offer.close"].tap()
+            case 2, 5:
+                // The dimmed Home over the sheet.
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+            default:
+                let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32))
+                top.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+            }
+            XCTAssertTrue(subscribe.waitForNonExistence(timeout: Self.timeout), "Round \(round): the sheet doesn't close")
+        }
+    }
+
+    /// The other buttons: Terms and Privacy open their pages, Restore says what it found, and the
+    /// ad button asks for the rewarded ad (ads are off here, so Home says none is available).
+    @MainActor
+    func testGetMoreOfferButtons() {
+        let app = launchHome()
+        openOffer(in: app)
+        for link in ["Terms of Use", "Privacy Policy"] {
+            app.buttons[link].tap()
+            let done = app.buttons.matching(NSPredicate(format: "label IN {'Done', 'Close'} AND identifier != 'offer.close'")).firstMatch
+            XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "\(link) doesn't open")
+            done.tap()
+            XCTAssertTrue(done.waitForNonExistence(timeout: Self.timeout), "\(link) doesn't close")
+        }
+        app.buttons["Restore"].tap()
+        let alert = app.alerts["Nothing to restore"]
+        XCTAssertTrue(alert.waitForExistence(timeout: Self.timeout), "Restore says nothing")
+        alert.buttons.firstMatch.tap()
+        app.buttons["offer.watchAd"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["home.toast"].waitForExistence(timeout: Self.timeout), "The ad wasn't asked for")
+        XCTAssertFalse(app.buttons["offer.subscribe"].exists, "The sheet stays open over the ad")
+    }
+
+    /// Without prices from the App Store the sheet still opens, says so, and has the ad.
+    @MainActor
+    func testGetMoreWithoutPlans() throws {
+        session = try SKTestSession(configurationFileNamed: "PremiumEmpty")
+        let app = launchHome()
+        openOffer(in: app)
+        XCTAssertFalse(app.staticTexts["offer.price"].exists, "A price that isn't the App Store's")
+        XCTAssertTrue(app.staticTexts["offer.terms"].exists, "Nothing says why there is no price")
+        capture("203-get-more-offer-without-plans")
+        app.buttons["offer.subscribe"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: Self.timeout), "Subscribe Now says nothing")
+        app.alerts.firstMatch.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["offer.watchAd"].isEnabled, "The ad can't be watched instead")
+    }
+
+    /// Screenshots of the offer in every other language.
+    @MainActor
+    func testGetMoreOfferLanguages() {
+        for language in ["german", "french", "spanish", "portuguese", "arabic", "russian", "chinese", "hindi", "urdu"] {
+            let app = launchHome(language: language)
+            openOffer(in: app)
+            XCTAssertTrue(app.staticTexts["offer.price"].waitForExistence(timeout: Self.timeout), "\(language): the price is missing")
+            XCTAssertFalse(app.staticTexts["offer.terms"].label.contains("month"), "\(language): \(app.staticTexts["offer.terms"].label)")
+            capture("204-get-more-offer-\(language)")
+            app.terminate()
+        }
+    }
+
     /// Buys the plan, checks Premium is on and names a renewal date, then ends the subscription and
     /// checks the plans are for sale again.
     @MainActor
@@ -120,10 +225,10 @@ final class PremiumPurchaseTests: XCTestCase {
     }
 
     @MainActor
-    private func launchHome() -> XCUIApplication {
+    private func launchHome(language: String = "english") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
-            "-NKInitialRoute", "home", "-NKSelectedLanguage", "english",
+            "-NKInitialRoute", "home", "-NKSelectedLanguage", language,
             "-NKDisableAds", "YES", "-NKNoUpdatePrompt", "YES", "-NKFreezeHomeHeadline", "YES",
         ]
         app.launch()
@@ -139,6 +244,30 @@ final class PremiumPurchaseTests: XCTestCase {
             app.descendants(matching: .any)["premium.title"].waitForExistence(timeout: Self.timeout),
             "Premium did not open"
         )
+    }
+
+    /// Taps Get More, and waits for the sheet to finish sliding up.
+    @MainActor
+    private func openOffer(in app: XCUIApplication) {
+        let getMore = app.buttons["home.getMore"]
+        XCTAssertTrue(getMore.waitForExistence(timeout: Self.timeout), "Get More is missing")
+        getMore.tap()
+        XCTAssertTrue(app.buttons["offer.subscribe"].waitForExistence(timeout: Self.timeout), "The offer did not open")
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// Keeps a screenshot in the test results and, on CI, in NK_CAPTURE_DIR.
+    @MainActor
+    private func capture(_ name: String) {
+        let screenshot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        guard let directory = ProcessInfo.processInfo.environment["NK_CAPTURE_DIR"], !directory.isEmpty else { return }
+        let url = URL(fileURLWithPath: directory, isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try? screenshot.pngRepresentation.write(to: url.appendingPathComponent("\(name).png"))
     }
 
     @MainActor

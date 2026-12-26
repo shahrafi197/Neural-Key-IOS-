@@ -2523,8 +2523,8 @@ final class ScreenCaptureTests: XCTestCase {
     }
 
     /// Neural Key's language keyboards, by their name in the globe's list.
-    /// The emoji panel next to the iPhone's emoji keyboard, light and dark: the panel, a
-    /// category, typing an emoji, a skin tone and search.
+    /// The emoji panel next to the iPhone's emoji keyboard, light and dark: the panel, every
+    /// category's tab, scrolling, typing an emoji, skin tones, search, Recent, delete and ABC.
     @MainActor
     func test43EmojiPanel() {
         continueAfterFailure = true
@@ -2590,43 +2590,50 @@ final class ScreenCaptureTests: XCTestCase {
             XCTAssertNotEqual(before, after, "Emoji \(mode): tapping an emoji typed nothing")
             print("Emoji \(mode): field is now \(after)")
 
-            let animals = app.descendants(matching: .any)["keyboard.emoji.tab.animals"]
-            if animals.exists {
-                animals.tap()
+            // Every category's tab puts its title at the top of the list and lights up; the row
+            // of tabs follows (the last ones start past the keyboard's edge).
+            func tab(_ category: String) -> XCUIElement {
+                app.descendants(matching: .any)["keyboard.emoji.tab.\(category)"]
+            }
+            let header = app.descendants(matching: .any)["keyboard.emoji.back"]
+            for category in ["smileys", "people", "animals", "food", "travel", "activity", "objects", "symbols", "flags"] {
+                XCTAssertTrue(tab(category).exists, "Emoji \(mode): no \(category) tab")
+                tab(category).tap()
                 settle()
-                capture("201-emoji-\(mode)-animals")
+                let title = app.descendants(matching: .any)["keyboard.emoji.title.\(category)"]
+                let below = title.exists ? title.frame.minY - header.frame.maxY : .infinity
+                print("Emoji \(mode): \(category) title \(below) pt below the header, selected \(tab(category).isSelected)")
+                XCTAssertTrue(below > -4 && below < 16, "Emoji \(mode): the \(category) tab did not scroll to its title")
+                XCTAssertTrue(tab(category).isSelected, "Emoji \(mode): the \(category) tab is not lit up")
+                if ["people", "animals", "flags"].contains(category) {
+                    capture("201-emoji-\(mode)-\(category)")
+                }
             }
 
+            // Scrolling lights up the category in view.
+            tab("smileys").tap()
+            settle()
+            for _ in 0..<12 where !tab("people").isSelected {
+                panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                    .press(forDuration: 0.05, thenDragTo: panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+                settle()
+            }
+            XCTAssertTrue(tab("people").isSelected, "Emoji \(mode): scrolling down did not light up People")
+            capture("201-emoji-\(mode)-scrolled")
+
             // Skin tones: long-press 👋 (after a pick it shows in the picked tone, as on the iPhone).
-            app.descendants(matching: .any)["keyboard.emoji.tab.smileys"].tap()
+            tab("people").tap()
             settle()
             let waves = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "identifier == 'keyboard.emoji.item' AND label IN %@",
                                       ["👋", "👋🏻", "👋🏼", "👋🏽", "👋🏾", "👋🏿"]))
-            // The last one: once used, 👋 is in Frequently Used too, which comes first.
+            // The last one: once used, 👋 is in Recent too, which comes first.
             var wave: XCUIElement { waves.element(boundBy: max(waves.count - 1, 0)) }
             // On screen: its middle inside the panel (off-screen emoji have no hit point).
             func onScreen(_ element: XCUIElement) -> Bool {
                 guard element.exists else { return false }
                 let frame = element.frame
                 return !frame.isEmpty && panel.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
-            }
-            // The emoji's scroll view: swipe it sideways until 👋 shows.
-            let grid = app.scrollViews.containing(.any, identifier: "keyboard.emoji.item").firstMatch
-            print("Emoji \(mode): grid \(grid.exists) \(grid.frame), panel \(panel.frame)")
-            for attempt in 0..<20 where !onScreen(wave) {
-                if grid.exists && !grid.frame.isEmpty {
-                    let y = 0.6
-                    grid.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: y))
-                        .press(forDuration: 0.05, thenDragTo: grid.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: y)),
-                               withVelocity: .fast, thenHoldForDuration: 0.05)
-                } else {
-                    panel.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.6))
-                        .press(forDuration: 0.05, thenDragTo: panel.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.6)))
-                }
-                settle()
-                let first = app.descendants(matching: .any)["keyboard.emoji.item"].firstMatch
-                print("Emoji \(mode): swipe \(attempt + 1), first \(first.exists ? first.label : "-"), 👋 \(wave.exists)")
             }
             if onScreen(wave) {
                 wave.press(forDuration: 0.8)
@@ -2670,10 +2677,65 @@ final class ScreenCaptureTests: XCTestCase {
                 capture("204-emoji-\(mode)-recent")
                 print("Emoji \(mode): field is now \((field.value as? String) ?? "")")
             }
+
+            // Recent: the last emoji typed first, with its skin tones on long press.
+            XCTAssertTrue(app.descendants(matching: .any)["keyboard.emoji.title.recent"].exists, "Emoji \(mode): no Recent")
+            let recentWave = waves.firstMatch
+            if onScreen(recentWave) {
+                recentWave.press(forDuration: 0.8)
+                settle()
+                capture("204-emoji-\(mode)-recent-skin-tones")
+                let tones = app.descendants(matching: .any).matching(identifier: "keyboard.emoji.tone")
+                XCTAssertEqual(tones.count, 6, "Emoji \(mode): 👋 in Recent should have its skin tones")
+                if tones.count > 5 { tones.element(boundBy: 5).tap() }
+                settle()
+                XCTAssertTrue(((field.value as? String) ?? "").hasSuffix("👋🏿"), "Emoji \(mode): the tone picked in Recent was not typed")
+                tab("recent").tap()
+                settle()
+                XCTAssertEqual(items.firstMatch.label, "👋🏿", "Emoji \(mode): Recent does not start with the last emoji typed")
+            } else {
+                XCTFail("Emoji \(mode): 👋 is not in Recent")
+            }
+
+            // Delete removes the last emoji; ABC and Back return to the keys.
+            let full = (field.value as? String) ?? ""
+            app.descendants(matching: .any)["keyboard.emoji.delete"].tap()
+            settle()
+            XCTAssertEqual((field.value as? String) ?? "", String(full.dropLast()), "Emoji \(mode): delete did not remove one emoji")
+            app.descendants(matching: .any)["keyboard.emoji.abc"].tap()
+            XCTAssertTrue(ourQ.waitForExistence(timeout: 5), "Emoji \(mode): ABC did not return to the keys")
+            keyElement("key.emoji", in: app).tap()
+            XCTAssertTrue(panel.waitForExistence(timeout: 5), "Emoji \(mode): the emoji panel did not open again")
+            settle()
             app.descendants(matching: .any)["keyboard.emoji.back"].tap()
             XCTAssertTrue(ourQ.waitForExistence(timeout: 5), "Emoji \(mode): Back did not return to the keys")
             app.terminate()
         }
+    }
+
+    /// The emoji panel with the phone on its side, in Safari (our app is portrait only).
+    @MainActor
+    func test88EmojiPanelLandscape() {
+        continueAfterFailure = true
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        safari.launch()
+        Thread.sleep(forTimeInterval: 3)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(focusSafariAddressBar(safari), "Could not open the keyboard in Safari")
+        XCTAssertTrue(pickNeuralKeyKeyboard(in: safari), "Could not switch to Neural Key")
+        settle()
+        keyElement("key.emoji", in: safari).tap()
+        let panel = safari.descendants(matching: .any)["keyboard.emoji"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "The emoji panel did not open")
+        settle()
+        capture("207-emoji-landscape")
+        safari.descendants(matching: .any)["keyboard.emoji.tab.animals"].tap()
+        settle()
+        capture("207-emoji-landscape-animals")
+        safari.descendants(matching: .any)["keyboard.emoji.back"].tap()
+        XCTAssertTrue(key("q", in: safari).waitForExistence(timeout: 5), "Back did not return to the keys")
     }
 
     /// The emoji panel on every Neural Key keyboard: it opens, an emoji types, and searching on
@@ -3105,7 +3167,7 @@ final class ScreenCaptureTests: XCTestCase {
     /// Clears the field with the keyboard's delete key (named in its own language).
     @MainActor
     private func clearNative(_ field: XCUIElement, in app: XCUIApplication) {
-        let names = ["delete", "suprimir", "apagar", "Löschen", "supprimer", "effacer", "Удалить", "удалить", "حذف", "删除", "डिलीट", "मिटाएँ"]
+        let names = ["delete", "suprimir", "apagar", "Löschen", "supprimer", "effacer", "Удалить", "удалить", "حذف", "删除", "डिलीट", "डिलीट करें", "मिटाएँ"]
         let delete = app.keys.matching(NSPredicate(format: "label IN %@", names)).firstMatch
         if delete.exists {
             delete.press(forDuration: 3)
@@ -3722,6 +3784,14 @@ final class ScreenCaptureTests: XCTestCase {
         capture("191-returning-splash")
     }
 
+    /// Get More's sheet: its second button is the rewarded ad.
+    @MainActor
+    private func watchAdFromOffer(in app: XCUIApplication) {
+        let watchAd = app.buttons["offer.watchAd"]
+        XCTAssertTrue(watchAd.waitForExistence(timeout: Timing.transitionTimeout), "Get More's sheet did not open")
+        watchAd.tap()
+    }
+
     /// Get More with an ad that never loads: the box covers Home (nothing under it can be
     /// tapped) and its text moves on; after 35 seconds it goes, and Home says no ad is available.
     @MainActor
@@ -3739,6 +3809,7 @@ final class ScreenCaptureTests: XCTestCase {
         // Where the menu button is, tapped as a place on the screen: the box is over it.
         let menu = element(Identifier.menuButton, in: app).frame
         getMore.tap()
+        watchAdFromOffer(in: app)
         let start = Date()
         let loading = app.descendants(matching: .any)["ad.loading"]
         XCTAssertTrue(loading.waitForExistence(timeout: 3), "Loading Ad.. did not show")
@@ -3764,6 +3835,7 @@ final class ScreenCaptureTests: XCTestCase {
         // Home works again, and Get More can be tried again.
         XCTAssertTrue(toast.waitForNonExistence(timeout: 8), "The message should go away")
         getMore.tap()
+        watchAdFromOffer(in: app)
         XCTAssertTrue(loading.waitForExistence(timeout: 3), "Get More did not work a second time")
     }
 
@@ -3779,6 +3851,316 @@ final class ScreenCaptureTests: XCTestCase {
         Thread.sleep(forTimeInterval: 5)
         for index in 1...10 {
             capture("196-get-more-shine-\(index)")
+        }
+    }
+
+    /// Holding a key on the Urdu keyboard: the iPhone's own keyboard first, then Neural Key's.
+    /// Letting go without sliding types the key's own letter on both; sliding types the others. Screenshots while held: 230-native-…, 231-neuralkey-….
+    @MainActor
+    func test83UrduHeldKeys() {
+        continueAfterFailure = true
+        let app = makeApp()
+        app.launchArguments += [
+            "-NKInitialRoute", "home", "-NKUseSystemKeyboard", "YES", "-NKPremium", "NO",
+            "-NKSelectedLanguage", Self.defaultLanguage
+        ] + Self.allKeyboardLanguages
+        app.launch()
+        let field = app.textFields[Identifier.testField]
+        XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+        field.tap()
+        Thread.sleep(forTimeInterval: 2)
+        func typed() -> String {
+            let value = field.value as? String ?? ""
+            return value == field.placeholderValue ? "" : value
+        }
+        /// Holds a key with a screenshot while it is down; returns what letting go typed.
+        func hold(_ key: XCUIElement, shot: String?) -> String {
+            let before = typed()
+            let asked = shot.map { hostCapture($0, command: "screenshot", waitsForHost: false) } ?? false
+            key.press(forDuration: asked ? 2.6 : 0.9)
+            if asked, let shot { _ = waitForHost(shot) }
+            return String(typed().unicodeScalars.dropFirst(before.unicodeScalars.count))
+        }
+
+        // The iPhone's Urdu keyboard.
+        let shots = ["ت": "te", "د": "dal", "ا": "alif", "ک": "kaf", "ہ": "he", "ی": "ye", "ن": "nun", "ز": "ze"]
+        var native: [String: String] = [:]
+        if pickFromGlobeMenu(["اردو", "Urdu"], in: app) {
+            dismissKeyboardIntro(in: app)
+            dismissSwitchKeyboardsTip(in: app)
+            settle()
+            for (letter, name) in shots.sorted(by: { $0.key < $1.key }) {
+                let key = app.keys[letter]
+                guard key.exists else {
+                    print("No native key \(letter)")
+                    continue
+                }
+                native[letter] = hold(key, shot: "230-native-\(name)")
+                print("HELD native \(letter): '\(native[letter] ?? "")'")
+            }
+            clearNative(field, in: app)
+        }
+        XCTAssertEqual(native.count, shots.count, "The iPhone's Urdu keyboard was not compared")
+
+        XCTAssertTrue(showNeuralKeyLanguage("ur", in: app), "Neural Key in Urdu did not show")
+        settle()
+        let letters = "وعرتےیئہپاسدفگھجکلزشچطبنم".map(String.init)
+        let extraShots = ["ل": "lam", "م": "mim", "ے": "bari-ye", "ع": "ain"]
+        for letter in letters {
+            let name = shots[letter] ?? extraShots[letter]
+            let result = hold(key(letter, in: app), shot: name.map { "231-neuralkey-\($0)" })
+            print("HELD neuralkey \(letter): '\(result)'")
+            XCTAssertEqual(result, letter, "Holding \(letter)")
+            if let native = native[letter] {
+                XCTAssertEqual(result, native, "Holding \(letter): not what the iPhone types")
+            }
+        }
+
+        // Sliding to another one: ٹ is right of ت, and ن's list runs left. (ا's touch area
+        // reaches the screen's edge, so its middle is left of the key's: a little further.)
+        func slide(_ letter: String, cells: CGFloat, up: CGFloat = 0) -> String {
+            let before = typed()
+            let start = key(letter, in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(
+                forDuration: 0.9,
+                thenDragTo: start.withOffset(CGVector(dx: cells * 37, dy: -up)),
+                withVelocity: .slow, thenHoldForDuration: 0.2
+            )
+            return String(typed().unicodeScalars.dropFirst(before.unicodeScalars.count))
+        }
+        XCTAssertEqual(slide("ت", cells: 1), "ٹ", "Sliding on ت")
+        XCTAssertEqual(slide("ن", cells: -1), "ں", "Sliding on ن")
+        XCTAssertEqual(slide("ا", cells: 4.4), "اً", "Sliding to اً")
+        XCTAssertEqual(slide("ی", cells: -5), "یٰ", "Sliding to یٰ")
+
+        // With shift on: the shown letter's own list, typed as shown.
+        keyElement("key.shift", in: app).tap()
+        settle()
+        XCTAssertEqual(hold(key("د", in: app), shot: "231-neuralkey-shift-ddal"), "ڈ", "Holding ڈ")
+
+        // The vowel marks next to space, in two rows.
+        XCTAssertEqual(hold(key("\u{064F}", in: app), shot: "231-neuralkey-marks"), "\u{064F}", "Holding the vowel marks")
+        XCTAssertEqual(slide("\u{064F}", cells: 0, up: 100), "\u{0652}", "Sliding to the second row of vowel marks")
+
+        // 123: the Latin digits.
+        keyElement("key.layer.123", in: app).tap()
+        settle()
+        XCTAssertEqual(hold(key("۵", in: app), shot: "231-neuralkey-digit"), "۵", "Holding ۵")
+        XCTAssertEqual(slide("۵", cells: 1), "5", "Sliding on ۵")
+    }
+
+    /// Holding a key on the Arabic, Hindi and Russian keyboards, as `test83UrduHeldKeys`: the
+    /// iPhone's keyboard first, then Neural Key's. Screenshots while held:
+    /// 232-<language>-<native|neuralkey>-<number of the key in `held`>.
+    @MainActor
+    func test84ArabicHindiRussianHeldKeys() {
+        continueAfterFailure = true
+        let app = makeApp()
+        app.launchArguments += [
+            "-NKInitialRoute", "home", "-NKUseSystemKeyboard", "YES", "-NKPremium", "NO",
+            "-NKSelectedLanguage", Self.defaultLanguage
+        ] + Self.allKeyboardLanguages
+        app.launch()
+        let field = app.textFields[Identifier.testField]
+        XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+        field.tap()
+        Thread.sleep(forTimeInterval: 2)
+        func typed() -> String {
+            let value = field.value as? String ?? ""
+            return value == field.placeholderValue ? "" : value
+        }
+        func hold(_ key: XCUIElement, shot: String?) -> String {
+            let before = typed()
+            let asked = shot.map { hostCapture($0, command: "screenshot", waitsForHost: false) } ?? false
+            key.press(forDuration: asked ? 2.6 : 0.9)
+            if asked, let shot { _ = waitForHost(shot) }
+            return String(typed().unicodeScalars.dropFirst(before.unicodeScalars.count))
+        }
+        func slide(_ letter: String, cells: CGFloat, up: CGFloat = 0) -> String {
+            let before = typed()
+            let start = key(letter, in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(
+                forDuration: 0.9, thenDragTo: start.withOffset(CGVector(dx: cells * 37, dy: -up)),
+                withVelocity: .slow, thenHoldForDuration: 0.2
+            )
+            return String(typed().unicodeScalars.dropFirst(before.unicodeScalars.count))
+        }
+
+        let cases: [(name: String, code: String, menu: [String], held: [String], slides: [(String, CGFloat, String)])] = [
+            ("arabic", "ar", ["العربية", "Arabic"], ["ل", "ي", "ه", "ك", "ا"],
+             [("ل", 1, "لا"), ("ي", 2, "ئ"), ("ك", -1, "گ"), ("و", -1, "ؤ")]),
+            ("hindi", "hi", ["हिन्दी", "Hindi"], ["ज", "क", "न", "र", "ल"],
+             [("ज", -4, "ज्ञ"), ("क", -1, "ख"), ("र", -3, "\u{094D}र"), ("न", 1, "ण")]),
+            ("russian", "ru", ["Русская", "Русский", "Russian"], ["е", "ь"],
+             [("е", 1, "ё"), ("ь", -1, "ъ"), ("г", -1, "ґ")])
+        ]
+        for item in cases {
+            // The iPhone's keyboard.
+            var native: [String: String] = [:]
+            if pickFromGlobeMenu(item.menu, in: app) {
+                dismissKeyboardIntro(in: app)
+                dismissSwitchKeyboardsTip(in: app)
+                settle()
+                for (index, letter) in item.held.enumerated() {
+                    let key = [letter, letter.uppercased()].map { app.keys[$0] }.first(where: \.exists)
+                    guard let key else {
+                        print("No native \(item.name) key \(letter)")
+                        continue
+                    }
+                    native[letter] = hold(key, shot: "232-\(item.name)-native-\(index)")
+                    print("HELD native \(item.name) \(letter): '\(native[letter] ?? "")'")
+                }
+                clearNative(field, in: app)
+            }
+            XCTAssertFalse(native.isEmpty, "The iPhone's \(item.name) keyboard was not compared")
+
+            guard showNeuralKeyLanguage(item.code, in: app) else {
+                XCTFail("Neural Key in \(item.name) did not show")
+                continue
+            }
+            settle()
+            for (index, letter) in item.held.enumerated() {
+                // Russian starts with a capital.
+                let result = hold(key(letter, in: app), shot: "232-\(item.name)-neuralkey-\(index)")
+                print("HELD neuralkey \(item.name) \(letter): '\(result)'")
+                XCTAssertEqual(result.lowercased(), letter, "Holding \(letter)")
+                if let native = native[letter] {
+                    XCTAssertEqual(result.lowercased(), native.lowercased(), "Holding \(letter): not what the iPhone types")
+                }
+            }
+            for (letter, cells, expected) in item.slides {
+                XCTAssertEqual(slide(letter, cells: cells), expected, "Sliding on \(letter)")
+            }
+            switch item.name {
+            case "arabic":
+                XCTAssertEqual(hold(key("\u{064B}", in: app), shot: "232-arabic-neuralkey-marks"), "\u{064B}", "Holding the vowel marks")
+                XCTAssertEqual(slide("\u{064B}", cells: 0, up: 100), "\u{0652}", "Sliding to the second row of vowel marks")
+                keyElement("key.layer.123", in: app).tap()
+                settle()
+                XCTAssertEqual(slide("٥", cells: 1), "5", "Sliding on ٥")
+                keyElement("key.layer.ABC", in: app).tap()
+            case "hindi":
+                // ू with shift is ऊ, which offers ू: typed as shown, not shifted again.
+                keyElement("key.shift", in: app).tap()
+                settle()
+                XCTAssertEqual(slide("\u{0942}", cells: 1), "\u{0942}", "Sliding on ऊ")
+            default:
+                keyElement("key.shift", in: app).tap()
+                settle()
+                XCTAssertEqual(slide("е", cells: 1), "Ё", "Sliding on Е")
+            }
+            settle()
+            clearNeuralKey(in: app)
+        }
+    }
+
+    /// Holding a key on the Latin keyboards types its own letter, as on the iPhone's English
+    /// keyboard, and sliding types the accents. Screenshots while held:
+    /// 233-<native|neuralkey>-<letter>.
+    @MainActor
+    func test85LatinHeldKeys() {
+        continueAfterFailure = true
+        let app = makeApp()
+        app.launchArguments += [
+            "-NKInitialRoute", "home", "-NKUseSystemKeyboard", "YES", "-NKPremium", "NO",
+            "-NKSelectedLanguage", Self.defaultLanguage
+        ] + Self.allKeyboardLanguages
+        app.launch()
+        let field = app.textFields[Identifier.testField]
+        XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+        field.tap()
+        Thread.sleep(forTimeInterval: 2)
+        func typed() -> String {
+            let value = field.value as? String ?? ""
+            return value == field.placeholderValue ? "" : value
+        }
+        func hold(_ key: XCUIElement, shot: String?) -> String {
+            let before = typed()
+            let asked = shot.map { hostCapture($0, command: "screenshot", waitsForHost: false) } ?? false
+            key.press(forDuration: asked ? 2.6 : 0.9)
+            if asked, let shot { _ = waitForHost(shot) }
+            return String(typed().dropFirst(before.count))
+        }
+        func slide(_ letter: String, cells: CGFloat) -> String {
+            let before = typed()
+            let start = key(letter, in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(
+                forDuration: 0.9, thenDragTo: start.withOffset(CGVector(dx: cells * 37, dy: 0)),
+                withVelocity: .slow, thenHoldForDuration: 0.2
+            )
+            return String(typed().dropFirst(before.count))
+        }
+
+        // The iPhone's English keyboard (the first letter is a capital on both).
+        let letters = ["e", "a", "o", "n", "s"]
+        var native: [String: String] = [:]
+        if pickFromGlobeMenu(["English (US)"], exact: true, in: app) {
+            dismissKeyboardIntro(in: app)
+            dismissSwitchKeyboardsTip(in: app)
+        }
+        settle()
+        for letter in letters {
+            let nativeKey = [letter, letter.uppercased()].map { app.keys[$0] }.first(where: \.exists)
+            guard let nativeKey else { continue }
+            native[letter] = hold(nativeKey, shot: "233-native-\(letter)")
+            print("HELD native english \(letter): '\(native[letter] ?? "")'")
+        }
+        clearNative(field, in: app)
+        XCTAssertEqual(native.count, letters.count, "The iPhone's English keyboard was not compared")
+
+        XCTAssertTrue(showNeuralKeyLanguage("en", in: app), "Neural Key in English did not show")
+        settle()
+        for letter in letters {
+            let result = hold(key(letter, in: app), shot: "233-neuralkey-\(letter)")
+            print("HELD neuralkey english \(letter): '\(result)'")
+            XCTAssertEqual(result.lowercased(), letter, "Holding \(letter)")
+            XCTAssertEqual(result.lowercased(), native[letter]?.lowercased(), "Holding \(letter): not what the iPhone types")
+        }
+        XCTAssertEqual(slide("e", cells: 1), "è", "Sliding on e")
+        XCTAssertEqual(slide("o", cells: -1), "ô", "Sliding on o")
+        XCTAssertEqual(slide("o", cells: -8), "õ", "Sliding to the end of o's accents")
+        keyElement("key.shift", in: app).tap()
+        settle()
+        XCTAssertEqual(hold(key("e", in: app), shot: "233-neuralkey-shift-e"), "E", "Holding E")
+        keyElement("key.shift", in: app).tap()
+        settle()
+        XCTAssertEqual(slide("e", cells: 1), "È", "Sliding on E")
+        keyElement("key.layer.123", in: app).tap()
+        settle()
+        XCTAssertEqual(hold(key("0", in: app), shot: nil), "0", "Holding 0")
+        XCTAssertEqual(slide("0", cells: -1), "°", "Sliding on 0")
+        keyElement("key.layer.ABC", in: app).tap()
+        settle()
+
+        // The other Latin keyboards: one held, the others slid to.
+        let others: [(code: String, held: String, slides: [(String, CGFloat, String)])] = [
+            ("fr", "e", [("e", 1, "è"), ("u", -1, "û")]),
+            ("de", "s", [("s", 1, "ß")]),
+            ("es", "n", [("n", -1, "ñ")]),
+            ("pt", "c", [("c", 1, "ç")])
+        ]
+        for item in others {
+            clearNeuralKey(in: app)
+            guard showNeuralKeyLanguage(item.code, in: app) else {
+                XCTFail("Neural Key in \(item.code) did not show")
+                continue
+            }
+            settle()
+            XCTAssertEqual(hold(key(item.held, in: app), shot: nil).lowercased(), item.held, "Holding \(item.held) (\(item.code))")
+            for (letter, cells, expected) in item.slides {
+                XCTAssertEqual(slide(letter, cells: cells), expected, "Sliding on \(letter) (\(item.code))")
+            }
+        }
+    }
+
+    /// Empties the field with Neural Key's delete key.
+    @MainActor
+    private func clearNeuralKey(in app: XCUIApplication) {
+        let field = app.textFields[Identifier.testField]
+        for _ in 0..<4 {
+            let value = field.value as? String ?? ""
+            if value.isEmpty || value == field.placeholderValue { return }
+            keyElement("key.delete", in: app).press(forDuration: 4)
         }
     }
 
@@ -4106,6 +4488,7 @@ final class ScreenCaptureTests: XCTestCase {
         let getMore = app.buttons["home.getMore"]
         XCTAssertTrue(getMore.waitForExistence(timeout: Timing.transitionTimeout), "Get More is missing")
         getMore.tap()
+        watchAdFromOffer(in: app)
         let loading = app.descendants(matching: .any)["ad.loading"]
         if loading.waitForExistence(timeout: 3) {
             capture("90-ad-loading")
@@ -4131,6 +4514,7 @@ final class ScreenCaptureTests: XCTestCase {
         let getMore = app.buttons["home.getMore"]
         XCTAssertTrue(getMore.waitForExistence(timeout: Timing.transitionTimeout), "Get More is missing")
         getMore.tap()
+        watchAdFromOffer(in: app)
         Thread.sleep(forTimeInterval: 6)
         capture("91-rewarded-ad")
         // Google's test rewarded unit sometimes has no ad to give (AdMob waits about a minute,

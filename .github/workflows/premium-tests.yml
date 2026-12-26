@@ -17,24 +17,20 @@ permissions:
 
 jobs:
   test:
-    name: Buy weekly, monthly and yearly (${{ matrix.mac }})
-    # Several kinds of Mac, because GitHub often has none free (premium-tests-retry.yml asks again).
-    # The first four have Xcode 26.3 and iOS 26.2; xcode-27 only has newer ones.
+    name: Emoji panel (${{ matrix.mac }}, iOS ${{ matrix.ios }})
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15-intel, macos-26-intel, macos-15, macos-26]
-        xcode: ["26.3"]
-        ios: ["26.2"]
         include:
-          - mac: xcode-27
-            xcode: "27.0"
-            ios: "27.0"
+          - { mac: macos-15-intel, ios: "26.2", xcode: "26.3", extra: "iPhone SE (3rd generation)" }
+          - { mac: macos-26-intel, ios: "26.2", xcode: "26.3", extra: "" }
+          - { mac: macos-15-intel, ios: "18", xcode: "26.3", extra: "" }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
       OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
-      CAPTURE_TESTS: NeuralKeyUITests/PremiumPurchaseTests
+      CAPTURE_TESTS: ${{ matrix.ios == '18' && 'NeuralKeyUITests/ScreenCaptureTests/test43EmojiPanel' || matrix.mac == 'macos-26-intel' && 'NeuralKeyUITests/ScreenCaptureTests/test88EmojiPanelLandscape,NeuralKeyUITests/ScreenCaptureTests/test44EmojiEveryKeyboard' || 'NeuralKeyUITests/ScreenCaptureTests/test43EmojiPanel' }}
+      EXTRA_DEVICES: ${{ matrix.extra }}
       # StoreKit's local test store is reported broken on the iOS 26.5 simulator.
       SIM_RUNTIME: ${{ matrix.ios }}
     steps:
@@ -52,6 +48,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: premium-tests-${{ matrix.mac }}
-          path: simulator-captures/logs
+          name: emoji-${{ matrix.mac }}-ios${{ matrix.ios }}
+          path: |
+            simulator-captures/logs
+            simulator-captures/screenshots
           if-no-files-found: warn
