@@ -5,7 +5,12 @@ name: TestFlight
 
 on:
   workflow_dispatch:
-  push:
+    inputs:
+      intel:
+        description: Go straight to an Intel Mac (Xcode 26.6) instead of waiting for one with Xcode 27.2
+        type: boolean
+        default: false
+  push: # With [intel] in the commit message: straight to an Intel Mac.
     branches: ["claude/**"]
     paths: [.github/testflight-upload.txt]
 
@@ -18,6 +23,7 @@ permissions:
 jobs:
   upload:
     name: Upload (Xcode 27.2)
+    if: ${{ !inputs.intel && !contains(github.event.head_commit.message, '[intel]') }}
     runs-on: xcode-27
     timeout-minutes: 60
     outputs:
