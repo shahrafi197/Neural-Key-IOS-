@@ -4593,19 +4593,61 @@ final class ScreenCaptureTests: XCTestCase {
         }
     }
 
+    /// The keyboard's Refill, the first time: the calculator video starts downloading as the splash
+    /// opens. When it isn't ready after it (a slow connection), a bar shows how far it has come,
+    /// then it plays and gives the rewrites.
+    @MainActor
+    func test93CalculatorVideoAfterRefill() {
+        continueAfterFailure = true
+        for (language, folder, name) in [("english", "en", "English"), ("arabic", "ar", "Arabic")] {
+            // 150 rewrites left: nothing loads before Refill.
+            let app = makeCalculatorVideoApp(
+                links: "{calculator = {enabled = true; \(folder) = \"\(Self.calculatorVideo(name))\";};}",
+                language: language, rewrites: 150, extra: ["-NKGuideVideoSlowLoad", "YES"]
+            )
+            app.launch()
+            XCTAssertTrue(app.buttons["home.getMore"].waitForExistence(timeout: Timing.launchTimeout), "\(language): Get More is missing")
+            Thread.sleep(forTimeInterval: 3)
+            XCTAssertFalse(debugLog(app).contains("video_type=calculator"), "\(language): the video loaded with rewrites to spare")
+            app.open(URL(string: "neuralkey://rewrites")!)
+
+            let loader = app.descendants(matching: .any)["guide.loading"]
+            XCTAssertTrue(loader.waitForExistence(timeout: 30), "\(language): the loading screen did not show")
+            Thread.sleep(forTimeInterval: 2)
+            print("Calculator video loading, \(language): \(loader.exists ? "\(loader.label) \(loader.value ?? "-")" : "gone")")
+            capture("253-calculator-video-loading-\(folder)")
+            XCTAssertTrue(waitForVideoToPlay(app), "\(language): the video did not play after loading")
+            let log = debugLog(app)
+            let refill = log.components(separatedBy: "URL: neuralkey://rewrites").last ?? ""
+            let started = refill.range(of: "video_preload_started language=\(folder) video_type=calculator")
+            let home = refill.range(of: "Route: splash → home")
+            XCTAssertNotNil(started, "\(language): the video did not start downloading after Refill. Log: \(log)")
+            if let started, let home {
+                XCTAssertTrue(started.lowerBound < home.lowerBound, "\(language): the download started after the splash")
+            } else {
+                XCTFail("\(language): Refill did not go through the splash. Log: \(log)")
+            }
+            closeVideoAtEnd(app, language)
+            XCTAssertTrue(app.buttons["reward.done"].waitForExistence(timeout: Timing.transitionTimeout), "\(language): no rewrites after the video")
+            app.terminate()
+        }
+    }
+
     /// The calculator videos in Remote Config (about 17 seconds each).
     private static func calculatorVideo(_ language: String) -> String {
         "https://firebasestorage.googleapis.com/v0/b/find-my-phone-46f77.firebasestorage.app/o/calculator%2FAdobe%20Express%20-%20NeuralKey-Calculator-\(language)-1080p.mp4?alt=media"
     }
 
-    /// Home with 90 rewrites left (running low), the ad counted as watched at once, and the
+    /// Home with 90 rewrites left (running low) unless given, the ad counted as watched at once, and the
     /// rating dialog on.
     @MainActor
-    private func makeCalculatorVideoApp(links: String, language: String) -> XCUIApplication {
+    private func makeCalculatorVideoApp(
+        links: String, language: String, rewrites: Int = 90, extra: [String] = []
+    ) -> XCUIApplication {
         makeVideoApp(language: language, extra: [
-            "-NKInitialRoute", "home", "-NKStartRewrites", "90", "-NKSkipRewarded", "YES",
+            "-NKInitialRoute", "home", "-NKStartRewrites", "\(rewrites)", "-NKSkipRewarded", "YES",
             "-NKReviewPrompt", "YES", "-NKRemote.guide_videos", links,
-        ], fastClock: false)
+        ] + extra, fastClock: false)
     }
 
     /// "Not Now" on Apple's rating dialog, in the app or over it (in the simulator's language).

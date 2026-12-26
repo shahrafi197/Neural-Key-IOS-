@@ -24,10 +24,12 @@ jobs:
         mac: [macos-26-intel]
         xcode: ["26.3"]
         ios: ["26.2"]
-        part: [video, ad-and-tones, offer-and-emoji]
+        part: [video, refill, ad-and-tones, offer-and-emoji]
         include:
           - part: video
             tests: NeuralKeyUITests/ScreenCaptureTests/test91CalculatorVideoBeforeFirstAd
+          - part: refill
+            tests: NeuralKeyUITests/ScreenCaptureTests/test93CalculatorVideoAfterRefill
           - part: ad-and-tones
             tests: NeuralKeyUITests/ScreenCaptureTests/test92CalculatorVideoFallsBackToAd,NeuralKeyUITests/ScreenCaptureTests/test86RatingAfterReward,NeuralKeyUITests/ScreenCaptureTests/test87CelebrateTone
           - part: offer-and-emoji

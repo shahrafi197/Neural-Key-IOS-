@@ -60,6 +60,11 @@ final class AppRouter {
             // A new user: the onboarding video starts loading while the splash is up.
             if !OnboardingProgress.isSetupDone() {
                 GuideVideoPlayer.shared.preloadAtLaunch(language: LanguageStore().selectedLanguage)
+            } else {
+                // Few rewrites left: the video for the first Get More loads from the splash, with
+                // the saved links (again after Remote Config's answer, if they changed). Not while
+                // SwiftUI is building the views: right after.
+                Task { @MainActor in GuideVideoPlayer.shared.preloadCalculatorIfRunningLow() }
             }
         }
         if case .onboarding = initialRoute, let resumed = OnboardingProgress.resumeRoute() {
@@ -100,14 +105,16 @@ final class AppRouter {
     /// A `neuralkey://` link from the keyboard. Refill (`rewrites`) comes in through the splash
     /// screen, even when the app was already open; the others open their place at once.
     func openFromKeyboard(_ link: AppDeepLink) {
+        if link == .rewrites {
+            // The video for the first refill is needed right after the splash: it loads from now.
+            GuideVideoPlayer.shared.preload(.calculator, language: LanguageStore().selectedLanguage)
+        }
         guard link == .rewrites, route == .home else {
             open(link)
             return
         }
         // Already watching the video that gives the rewrites: it goes on.
         guard presentedVideo != .calculator else { return }
-        // It may be needed right after the splash.
-        GuideVideoPlayer.shared.preloadCalculatorIfRunningLow()
         isSettingsPresented = false
         settingsPage = nil
         isPremiumPresented = false
