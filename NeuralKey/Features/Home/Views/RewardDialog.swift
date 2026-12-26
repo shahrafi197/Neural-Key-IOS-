@@ -9,6 +9,7 @@ struct RewardDialog: View {
     let onGetMore: @MainActor () -> Void
     let onClose: @MainActor () -> Void
 
+    @Environment(\.locale) private var locale
     @State private var isBadgeShown = false
 
     var body: some View {
@@ -29,11 +30,13 @@ struct RewardDialog: View {
                 .padding(.bottom, Layout.badgeToTitle)
 
             Text("Congratulations!")
+                .tallScriptRoom(for: .rewardTitle, locale: locale)
                 .textStyle(.rewardTitle)
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
 
             Text("\(amount) rewrites have been added to your account.")
+                .tallScriptRoom(for: .rewardBody, locale: locale)
                 .textStyle(.rewardBody)
                 .foregroundStyle(AppColor.homeTextSecondary)
                 .multilineTextAlignment(.center)
@@ -47,6 +50,7 @@ struct RewardDialog: View {
                 // While the next ad loads, Home's "Loading Ad.." box covers the dialog.
                 HStack(spacing: Layout.buttonIconSpacing) {
                     Text("Get \(RemoteSettings.current.rewardedAdWords) More Rewrites")
+                        .tallScriptRoom(for: .rewardButton, locale: locale)
                         .textStyle(.rewardButton)
                         .singleLineLabel()
                     Text("AD")
@@ -73,6 +77,7 @@ struct RewardDialog: View {
 
             Button(action: onClose) {
                 Text("Done")
+                    .tallScriptRoom(for: .rewardBalance, locale: locale)
                     .textStyle(.rewardBalance)
                     .foregroundStyle(AppColor.homeTextSecondary)
                     .frame(maxWidth: .infinity)
@@ -166,6 +171,7 @@ struct RewardDialog: View {
                 .frame(width: 14, height: 14)
                 .foregroundStyle(AppColor.royal)
             Text("Rewrites left")
+                .tallScriptRoom(for: .rewardBalance, locale: locale)
                 .textStyle(.rewardBalance)
                 .foregroundStyle(AppColor.homeTextSecondary)
             Text(total, format: .number)

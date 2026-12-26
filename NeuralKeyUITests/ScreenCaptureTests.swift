@@ -4510,7 +4510,7 @@ final class ScreenCaptureTests: XCTestCase {
             XCTAssertNil(ratingDialogButton(in: app, within: 2), "The rating dialog came before Done, round \(round)")
             capture("240-reward-\(round)")
             done.tap()
-            let button = ratingDialogButton(in: app, within: Timing.transitionTimeout)
+            let button = ratingDialogButton(in: app, within: 25)
             settle()
             capture("241-rating-after-reward-\(round)")
             guard let button else {
@@ -4529,7 +4529,7 @@ final class ScreenCaptureTests: XCTestCase {
     @MainActor
     func test91CalculatorVideoBeforeFirstAd() {
         continueAfterFailure = true
-        for (language, folder) in [("english", "en"), ("arabic", "ar")] {
+        for (language, folder) in [("english", "en"), ("arabic", "ar"), ("urdu", "en")] {
             let links = "{calculator = {enabled = true; en = \"\(Self.calculatorVideo("English"))\"; ar = \"\(Self.calculatorVideo("Arabic"))\";};}"
             let app = makeCalculatorVideoApp(links: links, language: language)
             app.launch()
@@ -4543,18 +4543,18 @@ final class ScreenCaptureTests: XCTestCase {
             watchAdFromOffer(in: app)
             XCTAssertTrue(waitForVideoToPlay(app), "\(language): the calculator video did not play")
             XCTAssertEqual(app.descendants(matching: .any)["guide.video"].value as? String, "calculator \(folder)")
-            closeVideoAtEnd(app, shot: "250-calculator-video-end-\(folder)", language)
+            closeVideoAtEnd(app, shot: "250-calculator-video-end-\(language)", language)
             let done = app.buttons["reward.done"]
             XCTAssertTrue(done.waitForExistence(timeout: Timing.transitionTimeout), "\(language): no rewrites after the video")
             settle()
-            capture("251-calculator-video-reward-\(folder)")
+            capture("251-calculator-video-reward-\(language)")
             XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '190' OR label CONTAINS '١٩٠'")).firstMatch.exists,
                           "\(language): 90 rewrites and 100 more should be 190")
             done.tap()
-            let notNow = ratingDialogButton(in: app, within: Timing.transitionTimeout)
+            let notNow = ratingDialogButton(in: app, within: 25)
             XCTAssertNotNil(notNow, "\(language): the rating dialog did not follow the video")
             settle()
-            capture("252-calculator-video-rating-\(folder)")
+            capture("252-calculator-video-rating-\(language)")
             notNow?.tap()
             settle()
 
