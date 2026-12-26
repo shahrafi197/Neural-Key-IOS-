@@ -2740,8 +2740,12 @@ final class ScreenCaptureTests: XCTestCase {
             XCTAssertTrue(focusSafariAddressBar(safari), "Could not open the keyboard after Safari's first-launch sheet")
         }
         let ourQ = key("q", in: safari)
-        for _ in 0..<3 where !ourQ.exists {
-            guard pickFromGlobeMenu(["Neural Key"], exact: true, in: safari) else { continue }
+        for _ in 0..<4 where !ourQ.exists {
+            // iOS's keyboard tips cover the globe until Continue is tapped.
+            dismissKeyboardIntro(in: safari)
+            dismissSwitchKeyboardsTip(in: safari)
+            if ourQ.exists { break }
+            _ = pickFromGlobeMenu(["Neural Key"], exact: true, in: safari)
             dismissKeyboardIntro(in: safari)
             dismissSwitchKeyboardsTip(in: safari)
             _ = ourQ.waitForExistence(timeout: 10)
