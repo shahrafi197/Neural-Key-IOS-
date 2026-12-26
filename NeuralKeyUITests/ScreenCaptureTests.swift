@@ -2722,12 +2722,23 @@ final class ScreenCaptureTests: XCTestCase {
     func test88EmojiPanelLandscape() {
         continueAfterFailure = true
         defer { XCUIDevice.shared.orientation = .portrait }
+        // Open the app once, so the phone lists its keyboard.
+        let app = makeApp()
+        app.launchArguments += ["-NKInitialRoute", "home", "-NKDisableAds", "YES", "-NKNoUpdatePrompt", "YES"]
+        app.launch()
+        XCTAssertTrue(app.textFields[Identifier.testField].waitForExistence(timeout: Timing.launchTimeout), "Home did not open")
+        app.terminate()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         safari.launch()
         Thread.sleep(forTimeInterval: 3)
         // Upright first: on its side, Safari's first-launch sheet can't be closed and the globe's
         // menu is hard to reach.
         XCTAssertTrue(focusSafariAddressBar(safari), "Could not open the keyboard in Safari")
+        if safari.buttons["Continue"].waitForExistence(timeout: 3) {
+            safari.buttons["Continue"].tap()
+            settle()
+            XCTAssertTrue(focusSafariAddressBar(safari), "Could not open the keyboard after Safari's first-launch sheet")
+        }
         let ourQ = key("q", in: safari)
         for _ in 0..<3 where !ourQ.exists {
             guard pickFromGlobeMenu(["Neural Key"], exact: true, in: safari) else { continue }

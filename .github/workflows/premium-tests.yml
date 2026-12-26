@@ -22,7 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mac: macos-26-intel, ios: "26.2", xcode: "26.3", device: "iPhone SE (3rd generation)", tests: test43EmojiPanel }
+          - { mac: macos-26-intel, ios: "26.2", xcode: "26.3", device: "iPhone 17 Pro", tests: test88EmojiPanelLandscape }
+          - { mac: macos-15, ios: "18", xcode: "26.3", device: "iPhone 16 Pro", tests: test43EmojiPanel }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
