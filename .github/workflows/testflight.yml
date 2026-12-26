@@ -20,6 +20,8 @@ jobs:
     name: Upload (Xcode 27.2)
     runs-on: xcode-27
     timeout-minutes: 60
+    outputs:
+      started: ${{ steps.started.outputs.started }}
     env: &secrets
       APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
       APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
@@ -27,6 +29,8 @@ jobs:
       CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
       GOOGLE_SERVICE_INFO: ${{ secrets.GOOGLE_SERVICE_INFO }}
     steps:
+      - id: started
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
       - &checkout
         uses: actions/checkout@v7
       - name: Build and upload
@@ -39,7 +43,7 @@ jobs:
   upload-intel:
     name: Upload (Intel Mac, Xcode 26.6)
     needs: upload
-    if: ${{ !cancelled() && needs.upload.result == 'cancelled' }}
+    if: ${{ always() && needs.upload.outputs.started != 'true' }}
     runs-on: macos-26-intel
     timeout-minutes: 90
     env: *secrets
