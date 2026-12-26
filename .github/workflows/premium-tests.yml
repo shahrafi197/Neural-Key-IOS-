@@ -17,13 +17,14 @@ permissions:
 
 jobs:
   test:
-    name: ${{ matrix.tests }} (${{ matrix.device }}, iOS ${{ matrix.ios }})
+    name: ${{ matrix.tests }} (${{ matrix.mac }}, iOS ${{ matrix.ios }})
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { mac: macos-26-intel, ios: "26.2", xcode: "26.3", device: "iPhone 17 Pro", tests: test88EmojiPanelLandscape }
+          - { mac: macos-15-intel, ios: "18", xcode: "26.3", device: "iPhone 16 Pro", tests: test43EmojiPanel }
           - { mac: macos-15, ios: "18", xcode: "26.3", device: "iPhone 16 Pro", tests: test43EmojiPanel }
+          - { mac: macos-26, ios: "18", xcode: "26.3", device: "iPhone 16 Pro", tests: test43EmojiPanel }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
@@ -49,7 +50,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.tests }}-${{ matrix.device }}-ios${{ matrix.ios }}
+          name: ${{ matrix.tests }}-${{ matrix.mac }}-ios${{ matrix.ios }}
           path: |
             simulator-captures/logs
             simulator-captures/screenshots
