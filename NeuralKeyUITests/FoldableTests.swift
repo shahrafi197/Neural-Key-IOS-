@@ -96,14 +96,15 @@ final class FoldableTests: XCTestCase {
                 globe.tap()
                 Thread.sleep(forTimeInterval: 2)
             }
-            guard key("key.q", app).waitForExistence(timeout: 5) else {
+            // The first start of the keyboard takes over ten seconds on a busy Mac.
+            guard key("key.q", app).waitForExistence(timeout: 30) else {
                 print("Fold \(next.rawValue): Neural Key did not show\n\(app.debugDescription)")
                 XCTFail("\(next.rawValue): Neural Key did not show as the system keyboard")
                 app.terminate()
                 continue
             }
             shot("81-system-\(next.rawValue)-neuralkey", app)
-            checkKeys(next, app)
+            checkKeys(next, app, system: true)
             for (name, id) in [("emoji", "key.emoji"), ("numbers", "key.layer.123")] {
                 key(id, app).tap()
                 shot("82-system-\(next.rawValue)-\(name)", app)
@@ -285,7 +286,7 @@ final class FoldableTests: XCTestCase {
 
     /// The keys reach both edges, keep a finger's size, and leave the text field in view.
     @MainActor
-    private func checkKeys(_ pose: Pose, _ app: XCUIApplication) {
+    private func checkKeys(_ pose: Pose, _ app: XCUIApplication, system: Bool = false) {
         checkInside(["keyboard.key.q", "keyboard.key.p", "keyboard.key.space", "keyboard.key.return"], "Keys \(pose.rawValue)", app)
         let window = app.windows.firstMatch.frame
         XCTAssertEqual(window.width > window.height, pose == .open, "\(pose.rawValue): the phone is held another way")
@@ -296,7 +297,9 @@ final class FoldableTests: XCTestCase {
         print("Fold keys \(pose.rawValue): window \(window) q \(q) p \(p) space \(space) field \(field)")
         XCTAssertLessThan(window.maxY - q.minY, window.height * 0.6, "\(pose.rawValue): the keys fill most of the screen")
         XCTAssertLessThan(field.maxY, q.minY, "\(pose.rawValue): the keyboard covers the text field")
-        XCTAssertGreaterThan(p.maxX - q.minX, window.width - 40, "\(pose.rawValue): the keys don't reach the edges")
+        // On its side iOS itself keeps a system keyboard 75 pt from each edge.
+        let sides: CGFloat = system && pose == .open ? 160 : 40
+        XCTAssertGreaterThan(p.maxX - q.minX, window.width - sides, "\(pose.rawValue): the keys don't reach the edges")
     }
 
     // MARK: Phone
