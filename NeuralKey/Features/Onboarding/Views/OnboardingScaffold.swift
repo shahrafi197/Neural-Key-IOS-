@@ -49,6 +49,7 @@ struct OnboardingScaffold<Content: View, Footnote: View>: View {
                 .padding(.horizontal, AppSpacing.screenHorizontal)
                 .padding(.bottom, proxy.safeAreaInsets.bottom > 0 ? 0 : AppSpacing.s16)
             }
+            .pageColumn()
         }
         .background { RadialGlowBackground(glow: .onboarding) }
     }

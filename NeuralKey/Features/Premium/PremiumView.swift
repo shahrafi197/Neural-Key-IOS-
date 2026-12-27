@@ -20,16 +20,19 @@ struct PremiumView: View {
         GeometryReader { proxy in
             let safeAreaTop = proxy.safeAreaInsets.top
             let heightBelowSafeTop = proxy.size.height + proxy.safeAreaInsets.bottom
+            // iPhone Duo's screens are short: the art above the title gives up the height that is missing.
+            let missing = max(Layout.minimumScreenHeight - heightBelowSafeTop - safeAreaTop, 0)
+            let lift = AppScale.isFoldable ? min(missing, Layout.maximumLift) : 0
 
             ZStack(alignment: .topTrailing) {
                 PremiumBackground()
 
-                if heightBelowSafeTop + safeAreaTop >= Layout.minimumScreenHeight {
-                    screen(safeAreaTop: safeAreaTop)
+                if missing <= lift {
+                    screen(safeAreaTop: safeAreaTop, lift: lift)
                         .frame(height: heightBelowSafeTop, alignment: .top)
                 } else {
                     ScrollView {
-                        screen(safeAreaTop: safeAreaTop)
+                        screen(safeAreaTop: safeAreaTop, lift: lift)
                     }
                     .scrollIndicators(.hidden)
                 }
@@ -52,12 +55,12 @@ struct PremiumView: View {
         }
     }
 
-    private func screen(safeAreaTop: CGFloat) -> some View {
+    private func screen(safeAreaTop: CGFloat, lift: CGFloat) -> some View {
         VStack(spacing: 0) {
             header
                 .padding(
                     .top,
-                    AppScale.safeAreaAlignedTop(Layout.titleDesignTop, safeAreaTop: safeAreaTop, reference: .compact)
+                    max(AppScale.safeAreaAlignedTop(Layout.titleDesignTop, safeAreaTop: safeAreaTop, reference: .compact) - lift, 0)
                 )
 
             PremiumRewardedAdButton(title: content.rewardedAdTitle, subtitle: content.rewardedAdSubtitle)
@@ -117,7 +120,7 @@ struct PremiumView: View {
             .padding(.top, Layout.subscribeToLinks)
             .padding(.bottom, Layout.linksBottom)
         }
-        .frame(maxWidth: .infinity)
+        .pageColumn()
     }
 
     private var header: some View {
@@ -260,6 +263,7 @@ struct PremiumView: View {
 
     private enum Layout {
         static let minimumScreenHeight: CGFloat = 805.compactScaled
+        static let maximumLift: CGFloat = 170.compactScaled
 
         static let closeDesignTop: CGFloat = 50
         static let closeMinimumTop: CGFloat = 6.compactScaled

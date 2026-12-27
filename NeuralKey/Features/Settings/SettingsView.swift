@@ -90,6 +90,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, Layout.horizontalMargin)
             .padding(.bottom, Layout.bottomPadding)
+            .pageColumn()
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)

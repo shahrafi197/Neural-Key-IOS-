@@ -436,6 +436,7 @@ private struct PremiumOfferPresenter: ViewModifier {
                                 onPurchased: { isPresented = false },
                                 onClose: { isPresented = false }
                             )
+                            .pageColumn()
                             // Moves as one piece: without it the links stood in place over Home
                             // while the rest slid up.
                             .geometryGroup()

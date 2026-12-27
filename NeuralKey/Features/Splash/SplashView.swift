@@ -23,7 +23,7 @@ struct SplashView: View {
                     .padding(.horizontal, AppSpacing.s32)
                     .padding(.bottom, AppSpacing.s32)
             }
-            .frame(maxWidth: .infinity)
+            .pageColumn()
         }
         .background { SplashBackground() }
         .ignoresSafeArea()

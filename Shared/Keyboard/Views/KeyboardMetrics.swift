@@ -39,7 +39,8 @@ enum KeyboardMetrics {
     static let goIconSize: CGFloat = 18.keyboardScaled
     static let systemIconSize: CGFloat = 28.5.keyboardScaled
 
-    static let micCenterX: CGFloat = 360.keyboardScaled
+    /// From the keyboard's right edge.
+    static let micCenterInset: CGFloat = 42.keyboardScaled
 
     static let suggestionFontSize: CGFloat = 17.5.keyboardScaled
     static let suggestionDividerHeight: CGFloat = 24.keyboardScaled

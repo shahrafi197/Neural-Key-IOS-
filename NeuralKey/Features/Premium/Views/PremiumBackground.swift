@@ -21,7 +21,8 @@ struct PremiumBackground: View {
                 Image(AppImage.premiumNetwork)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: Layout.networkSide, height: Layout.networkSide)
+                    // As wide as the screen: on iPhone Duo wider than the design.
+                    .frame(width: max(Layout.networkSide, proxy.size.width), height: Layout.networkSide)
                     .clipped()
                     .offset(x: Layout.networkOrigin.x, y: Layout.networkOrigin.y)
 

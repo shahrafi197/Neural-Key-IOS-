@@ -19,6 +19,7 @@ struct LanguageSelectionView: View {
 
             VStack(spacing: 0) {
                 header
+                    .pageColumn()
                     .padding(
                         .top,
                         AppScale.safeAreaAlignedTop(Layout.headerDesignTop, safeAreaTop: safeAreaTop, reference: .compact)
@@ -37,6 +38,7 @@ struct LanguageSelectionView: View {
                     .padding(.horizontal, Layout.horizontalMargin)
                     .padding(.top, Layout.subtitleToList)
                     .padding(.bottom, Layout.listBottom)
+                    .pageColumn()
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)

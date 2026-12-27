@@ -27,6 +27,7 @@ struct KeyboardsSelectionView: View {
         GeometryReader { proxy in
             VStack(spacing: 0) {
                 header
+                    .pageColumn()
                     .padding(
                         .top,
                         AppScale.safeAreaAlignedTop(Layout.headerDesignTop, safeAreaTop: proxy.safeAreaInsets.top, reference: .compact)
@@ -44,6 +45,7 @@ struct KeyboardsSelectionView: View {
                     .padding(.horizontal, Layout.horizontalMargin)
                     .padding(.top, Layout.subtitleToList)
                     .padding(.bottom, Layout.listBottom)
+                    .pageColumn()
                 }
                 .scrollIndicators(.hidden)
             }

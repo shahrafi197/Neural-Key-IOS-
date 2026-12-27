@@ -147,12 +147,14 @@ struct HomeView: View {
                     .padding(.top, Layout.setupLabelToCard)
             }
             .padding(.bottom, Layout.bottomPadding)
+            .pageColumn()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             HomeNativeAd(manager: nativeAd)
                 .padding(.horizontal, Layout.adHorizontal)
                 .padding(.top, Layout.adVertical)
                 .padding(.bottom, Layout.adVertical)
+                .pageColumn()
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)

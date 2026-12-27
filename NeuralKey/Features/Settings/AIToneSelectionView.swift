@@ -62,6 +62,7 @@ struct AIToneSelectionView: View {
             }
         }
         .padding(.horizontal, Layout.horizontalMargin)
+        .pageColumn()
     }
 
     private var backButton: some View {
@@ -132,6 +133,7 @@ struct AIToneSelectionView: View {
         .animation(AppAnimation.selection, value: canUpdate)
         .accessibilityIdentifier(AccessibilityID.tonesUpdate)
         .padding(.horizontal, Layout.updateHorizontal)
+        .pageColumn()
         .padding(.bottom, Layout.updateBottom - safeAreaBottom)
         .background(alignment: .top) {
             AppColor.tonesBackground

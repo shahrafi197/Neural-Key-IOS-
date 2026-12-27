@@ -5,13 +5,26 @@ import SwiftUI
 @Observable
 final class InAppKeyboardPresenter {
     private(set) var controller: KeyboardController?
+    /// The page's width, which the keys fill. It changes when iPhone Duo is opened or closed.
+    @ObservationIgnored private var width: CGFloat?
 
     var isVisible: Bool {
         controller != nil
     }
 
     func show(_ controller: KeyboardController) {
+        if let width {
+            controller.keyboardWidth = width
+        }
         self.controller = controller
+    }
+
+    func setWidth(_ width: CGFloat) {
+        guard width > 0 else { return }
+        self.width = width
+        if let controller, abs(controller.keyboardWidth - width) > 0.5 {
+            controller.keyboardWidth = width
+        }
     }
 
     func hide(_ controller: KeyboardController) {
@@ -30,6 +43,7 @@ private struct InAppKeyboardHost: ViewModifier {
                 ZStack(alignment: .bottom) {
                     Color.clear
                         .allowsHitTesting(false)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { presenter.setWidth($0) }
                     if let controller = presenter.controller {
                         KeyboardView(controller: controller)
                             .transition(.move(edge: .bottom))

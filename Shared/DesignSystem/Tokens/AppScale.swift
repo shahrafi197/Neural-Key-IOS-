@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 
 enum AppScale {
@@ -21,10 +22,22 @@ enum AppScale {
 
     static let designStatusBarHeight: CGFloat = 47
 
-    static let screenWidth: CGFloat = MainActor.assumeIsolated {
-        let bounds = UIScreen.main.bounds
-        return min(bounds.width, bounds.height)
-    }
+    /// The width sizes are scaled to: the phone's, or `foldableWidth` on iPhone Duo.
+    static let screenWidth: CGFloat = isFoldable ? foldableWidth : min(screenSize.width, screenSize.height)
+
+    /// iPhone Duo (466 x 678 pt closed, 951 x 669 pt open): both its screens are nearly square,
+    /// while every other iPhone is at least 1.77 times as tall as it is wide.
+    static let isFoldable: Bool = max(screenSize.width, screenSize.height) < 1.6 * min(screenSize.width, screenSize.height)
+
+    /// One size for both of iPhone Duo's screens, so opening or closing it with the app running
+    /// changes only the room around things. Its screens are wide but short: sizes scaled to
+    /// their width would not fit their height.
+    private static let foldableWidth: CGFloat = 390
+
+    private static let screenSize: CGSize = MainActor.assumeIsolated { UIScreen.main.bounds.size }
+
+    /// Pages are never wider than this (see `pageColumn`); every other iPhone is narrower.
+    static let pageWidth: CGFloat = 560
 
     static let factor = scaleFactor(for: .standard)
     static let compactFactor = scaleFactor(for: .compact)
@@ -55,4 +68,13 @@ extension BinaryFloatingPoint {
     var narrowScaled: CGFloat { CGFloat(self) * AppScale.narrowFactor }
     var keyboardScaled: CGFloat { CGFloat(self) * AppScale.keyboardFactor }
     var largeScaled: CGFloat { CGFloat(self) * AppScale.largeFactor }
+}
+
+extension View {
+    /// On a screen much wider than a phone (iPhone Duo open) a page's content stays a column in
+    /// the middle, instead of buttons and cards stretched from edge to edge.
+    func pageColumn() -> some View {
+        frame(maxWidth: AppScale.pageWidth)
+            .frame(maxWidth: .infinity)
+    }
 }

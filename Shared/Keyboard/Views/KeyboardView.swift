@@ -201,7 +201,7 @@ struct KeyboardView: View {
             ZStack(alignment: .topLeading) {
                 Color.clear
                 if controller.configuration.showsSystemRow {
-                    systemIcon(.keyboardMic, label: "dictation", identifier: "keyboard.dictation", centerX: KeyboardMetrics.micCenterX, action: .dictation)
+                    systemIcon(.keyboardMic, label: "dictation", identifier: "keyboard.dictation", centerX: controller.keyboardWidth - KeyboardMetrics.micCenterInset, action: .dictation)
                 }
             }
             .frame(height: KeyboardMetrics.bottomHeight(for: controller.configuration) - KeyboardMetrics.rowSpacing / 2)
