@@ -40,16 +40,20 @@ private struct InAppKeyboardHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay {
-                ZStack(alignment: .bottom) {
-                    Color.clear
-                        .allowsHitTesting(false)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { presenter.setWidth($0) }
-                    if let controller = presenter.controller {
-                        KeyboardView(controller: controller)
-                            .transition(.move(edge: .bottom))
+                // The reader is always as wide as the screen, also while the keys still have the
+                // width of the screen the phone was just folded from.
+                GeometryReader { proxy in
+                    ZStack(alignment: .bottom) {
+                        if let controller = presenter.controller {
+                            KeyboardView(controller: controller)
+                                .transition(.move(edge: .bottom))
+                        }
                     }
+                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
+                    .onChange(of: proxy.size.width, initial: true) { _, width in presenter.setWidth(width) }
                 }
-                .ignoresSafeArea(edges: .bottom)
+                // Edge to edge, as the iPhone's keyboard: also under iPhone Duo's clock column.
+                .ignoresSafeArea(edges: [.bottom, .horizontal])
             }
             .animation(.spring(response: 0.38, dampingFraction: 1), value: presenter.isVisible)
             .environment(presenter)

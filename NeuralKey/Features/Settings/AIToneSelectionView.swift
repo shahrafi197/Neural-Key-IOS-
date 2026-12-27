@@ -30,6 +30,7 @@ struct AIToneSelectionView: View {
                 updateBar(safeAreaBottom: proxy.safeAreaInsets.bottom)
             }
         }
+        .topEdgeRoom()
         .background { TonesBackground() }
         .onAppear { hasAppeared = true }
     }
@@ -137,7 +138,7 @@ struct AIToneSelectionView: View {
         .padding(.bottom, Layout.updateBottom - safeAreaBottom)
         .background(alignment: .top) {
             AppColor.tonesBackground
-                .ignoresSafeArea(edges: .bottom)
+                .ignoresSafeArea(edges: [.bottom, .horizontal])
         }
     }
 

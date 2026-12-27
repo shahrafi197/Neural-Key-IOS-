@@ -77,4 +77,20 @@ extension View {
         frame(maxWidth: AppScale.pageWidth)
             .frame(maxWidth: .infinity)
     }
+
+    /// iPhone Duo keeps its clock beside the page, so a page can start at the very top of the
+    /// screen. This keeps a page's first line off that edge; other iPhones are left as they are.
+    func topEdgeRoom() -> some View {
+        modifier(TopEdgeRoom())
+    }
+}
+
+private struct TopEdgeRoom: ViewModifier {
+    @State private var safeAreaTop: CGFloat?
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaPadding(.top, AppScale.isFoldable && (safeAreaTop ?? 1) < 1 ? 12 : 0)
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { safeAreaTop = $0 }
+    }
 }

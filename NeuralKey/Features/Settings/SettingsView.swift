@@ -94,6 +94,7 @@ struct SettingsView: View {
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
+        .topEdgeRoom()
         .background(AppColor.homeBackground.ignoresSafeArea())
         .webPageSheet($webPage)
         .sheet(isPresented: $isSharing) {

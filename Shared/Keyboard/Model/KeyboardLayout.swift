@@ -263,11 +263,15 @@ enum KeyboardLayout {
         // The number pad key takes its room (and its gap) from the space bar.
         let padRoom: CGFloat = showsNumberPadKey ? 48 : 0
         let padKey = showsNumberPadKey ? [numberPadKey] : []
-        if configuration.showsGlobeKey {
+        // iPhone Duo is wide enough for the globe beside the emoji key and the field's own keys;
+        // on the small iPhones that need a globe it takes their place.
+        let globeKey = KeyboardKey(id: "key.globe", action: .nextKeyboard, width: 41, gapAfter: 6, style: .function)
+        let extraGlobeKey = configuration.showsGlobeKey && AppScale.isFoldable ? [globeKey] : []
+        if configuration.showsGlobeKey, !AppScale.isFoldable {
             return KeyboardRow(id: 3, leadingInset: edgeInset, keys: [
                 KeyboardKey(id: "key.layer.\(label)", action: .layer(layer), width: 44, gapAfter: 6, style: .function, subtitle: label)
             ] + padKey + [
-                KeyboardKey(id: "key.globe", action: .nextKeyboard, width: 41, gapAfter: 6, style: .function),
+                globeKey,
                 KeyboardKey(id: "key.space", action: .space, width: 200 - padRoom, gapAfter: 6, style: .function),
                 KeyboardKey(id: "key.return", action: .returnKey, width: 91, gapAfter: 0, style: .function)
             ])
@@ -335,9 +339,9 @@ enum KeyboardLayout {
                     subtitle: label == "123" ? configuration.language.numbersLabel
                         : label == "ABC" ? configuration.language.lettersLabel : label
                 )
-            ] + fieldPadKey + emojiKey + middleKeys + [returnKey])
+            ] + extraGlobeKey + fieldPadKey + emojiKey + middleKeys + [returnKey])
         case .go:
-            return KeyboardRow(id: 3, leadingInset: edgeInset, keys: [layerKey] + padKey + [
+            return KeyboardRow(id: 3, leadingInset: edgeInset, keys: [layerKey] + extraGlobeKey + padKey + [
                 KeyboardKey(id: "key.space", action: .space, width: 177 - padRoom, gapAfter: 6, style: .function),
                 KeyboardKey.character(".", width: 44, gapAfter: 6),
                 KeyboardKey(id: "key.return", action: .returnKey, width: 64, gapAfter: 0, style: .primary)

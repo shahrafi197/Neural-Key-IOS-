@@ -7,6 +7,8 @@ private struct PremiumOfferSheet: View {
     let offer: PremiumOffer?
     /// The home indicator's space, under the links.
     let bottomInset: CGFloat
+    /// The room beside the sheet that only its surface fills: iPhone Duo's clock column.
+    let sideInsets: EdgeInsets
     let onWatchAd: @MainActor () -> Void
     let onPurchased: @MainActor () -> Void
     let onClose: @MainActor () -> Void
@@ -37,7 +39,11 @@ private struct PremiumOfferSheet: View {
         .padding(.horizontal, Layout.horizontal)
         .padding(.top, Layout.top)
         .padding(.bottom, bottomInset + Layout.bottom)
-        .background { background }
+        .background {
+            background
+                .padding(.leading, -sideInsets.leading)
+                .padding(.trailing, -sideInsets.trailing)
+        }
         .overlay(alignment: .top) {
             Capsule()
                 .fill(AppColor.offerGrabber)
@@ -422,6 +428,7 @@ private struct PremiumOfferPresenter: ViewModifier {
                     ZStack(alignment: .bottom) {
                         if isPresented {
                             Color.black.opacity(0.6)
+                                .ignoresSafeArea()
                                 .contentShape(Rectangle())
                                 .onTapGesture { if !store.isPurchasing { isPresented = false } }
                                 .accessibilityHidden(true)
@@ -429,6 +436,7 @@ private struct PremiumOfferPresenter: ViewModifier {
                             PremiumOfferSheet(
                                 offer: offer,
                                 bottomInset: proxy.safeAreaInsets.bottom,
+                                sideInsets: proxy.size.width < AppScale.pageWidth ? proxy.safeAreaInsets : EdgeInsets(),
                                 onWatchAd: {
                                     isPresented = false
                                     onWatchAd()
@@ -444,7 +452,7 @@ private struct PremiumOfferPresenter: ViewModifier {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .ignoresSafeArea()
+                    .ignoresSafeArea(edges: .vertical)
                 }
             }
             .animation(AppAnimation.drawer, value: isPresented)

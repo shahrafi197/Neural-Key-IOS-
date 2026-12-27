@@ -15,7 +15,7 @@ final class FoldableTests: XCTestCase {
         /// Radians: 0 is closed, a straight line is fully open.
         var angle: Double { self == .closed ? 0 : .pi }
 
-        var orientation: UIDeviceOrientation { self == .open ? .landscapeLeft : .portrait }
+        var orientation: UIDeviceOrientation { self == .openUpright ? .landscapeLeft : .portrait }
     }
 
     private static let timeout: TimeInterval = 20
@@ -263,6 +263,10 @@ final class FoldableTests: XCTestCase {
             let frame = part.frame
             let isInside = window.insetBy(dx: -1, dy: -1).contains(frame)
             print("Fold \(place): \(id) \(frame) in \(window.size) \(isInside ? "ok" : "CUT OFF")")
+            // Closed, the clock and the camera take the right side (70 pt) of the outer screen.
+            if window.width < 500, !id.hasPrefix("keyboard.") {
+                XCTAssertLessThanOrEqual(frame.maxX, window.maxX - 69, "\(place): \(id) \(frame) is under the clock")
+            }
             XCTAssertTrue(isInside, "\(place): \(id) \(frame) is cut off by \(window)")
         }
     }
@@ -272,6 +276,7 @@ final class FoldableTests: XCTestCase {
     private func checkKeys(_ pose: Pose, _ app: XCUIApplication) {
         checkInside(["keyboard.key.q", "keyboard.key.p", "keyboard.key.space", "keyboard.key.return"], "Keys \(pose.rawValue)", app)
         let window = app.windows.firstMatch.frame
+        XCTAssertEqual(window.width > window.height, pose == .open, "\(pose.rawValue): the phone is held another way")
         let q = key("key.q", app).frame
         let p = key("key.p", app).frame
         let space = key("key.space", app).frame
@@ -279,7 +284,7 @@ final class FoldableTests: XCTestCase {
         print("Fold keys \(pose.rawValue): window \(window) q \(q) p \(p) space \(space) field \(field)")
         XCTAssertLessThan(window.maxY - q.minY, window.height * 0.6, "\(pose.rawValue): the keys fill most of the screen")
         XCTAssertLessThan(field.maxY, q.minY, "\(pose.rawValue): the keyboard covers the text field")
-        XCTAssertGreaterThan(p.maxX - q.minX, window.width * 0.75, "\(pose.rawValue): the keys don't reach the edges")
+        XCTAssertGreaterThan(p.maxX - q.minX, window.width - 40, "\(pose.rawValue): the keys don't reach the edges")
     }
 
     // MARK: Phone
