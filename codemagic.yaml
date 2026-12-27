@@ -32,6 +32,31 @@ workflows:
       - simulator-captures/logs/**
       - simulator-captures/screenshots/**
 
+  iphone-duo:
+    name: iPhone Duo tests
+    instance_type: mac_mini_m2
+    max_build_duration: 50 # The free plan has 250 minutes a month.
+    environment:
+      xcode: 27.3 # Its UI tests can open and close the phone.
+      vars:
+        CAPTURE_TESTS: NeuralKeyUITests/FoldableTests
+        PREFERRED_DEVICES: iPhone Duo
+        SIM_KEYBOARDS: "en_US@sw=QWERTY;hw=Automatic,com.neuralkey.app.ai.keyboard.keyboard"
+    scripts:
+      - name: Every page and keyboard, closed and open
+        script: |
+          export OUTPUT_DIR="$CM_BUILD_DIR/simulator-captures"
+          xcrun simctl list runtimes
+          status=0
+          bash scripts/ci/run_simulator_capture.sh || status=$?
+          echo "================ RESULT ================"
+          grep -hE "error:|\*\* (BUILD|TEST)[A-Z -]* FAILED|Test Case .* (passed|failed|skipped)|Executed [0-9]+ test" \
+            "$OUTPUT_DIR"/logs/*.log | sort -u | head -80 || true
+          exit "$status"
+    artifacts:
+      - simulator-captures/logs/**
+      - simulator-captures/screenshots/**
+
   testflight:
     name: TestFlight
     instance_type: mac_mini_m2 # The Mac the free plan of a personal account covers.
