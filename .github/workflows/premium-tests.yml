@@ -17,34 +17,27 @@ permissions:
 
 jobs:
   test:
-    name: All together, ${{ matrix.part }}
+    name: iPhone Duo, ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26-intel]
-        xcode: ["26.3"]
-        ios: ["26.2"]
-        part: [video, refill, ad-and-tones, offer-and-emoji]
         include:
-          - part: video
-            tests: NeuralKeyUITests/ScreenCaptureTests/test91CalculatorVideoBeforeFirstAd
-          - part: refill
-            tests: NeuralKeyUITests/ScreenCaptureTests/test93CalculatorVideoAfterRefill
-          - part: ad-and-tones
-            tests: NeuralKeyUITests/ScreenCaptureTests/test92CalculatorVideoFallsBackToAd,NeuralKeyUITests/ScreenCaptureTests/test86RatingAfterReward,NeuralKeyUITests/ScreenCaptureTests/test87CelebrateTone
-          - part: offer-and-emoji
-            tests: NeuralKeyUITests/PremiumPurchaseTests/testGetMoreOffer,NeuralKeyUITests/ScreenCaptureTests/test43EmojiPanel
-    runs-on: ${{ matrix.mac }}
+          - { name: pages, tests: "NeuralKeyUITests/FoldableTests/test01PagesClosed,NeuralKeyUITests/FoldableTests/test02PagesOpen,NeuralKeyUITests/FoldableTests/test03PagesOpenUpright,NeuralKeyUITests/FoldableTests/test07FoldWhileOpen" }
+          - { name: keyboard, tests: "NeuralKeyUITests/FoldableTests/test04KeyboardClosed,NeuralKeyUITests/FoldableTests/test05KeyboardOpen,NeuralKeyUITests/FoldableTests/test06KeyboardOpenUpright,NeuralKeyUITests/FoldableTests/test08SystemKeyboard" }
+    runs-on: xcode-27
     timeout-minutes: 90
     env:
       OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
       CAPTURE_TESTS: ${{ matrix.tests }}
-      # StoreKit's local test store is reported broken on the iOS 26.5 simulator.
-      SIM_RUNTIME: ${{ matrix.ios }}
+      PREFERRED_DEVICES: iPhone Duo
+      # A short globe menu: the iPhone's English keyboard and Neural Key.
+      SIM_KEYBOARDS: "en_US@sw=QWERTY;hw=Automatic,com.neuralkey.app.ai.keyboard.keyboard"
+      # The newest iPhone Duo simulator on the Mac.
+      SIM_RUNTIME: "27.2"
     steps:
       - uses: actions/checkout@v7
-      - name: Select Xcode ${{ matrix.xcode }}
-        run: sudo xcode-select --switch /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+      - name: Select Xcode 27.3
+        run: sudo xcode-select --switch /Applications/Xcode_27.3.app/Contents/Developer
       - name: Build and test
         run: bash scripts/ci/run_simulator_capture.sh
       - name: Report failures as annotations
@@ -56,7 +49,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: together-${{ matrix.part }}
+          name: duo-${{ matrix.name }}
           path: |
             simulator-captures/logs
             simulator-captures/screenshots
