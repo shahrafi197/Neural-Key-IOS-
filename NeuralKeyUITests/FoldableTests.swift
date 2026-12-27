@@ -88,7 +88,8 @@ final class FoldableTests: XCTestCase {
             let intro = app.descendants(matching: .any)["UIContinuousPathIntroductionView"].buttons["Continue"]
             if intro.exists { intro.tap() }
             shot("80-system-\(next.rawValue)-first", app)
-            print("Fold \(next.rawValue) keyboard: \(app.keyboards.firstMatch.frame) keys \(app.keyboards.keys.allElementsBoundByIndex.prefix(40).map { "\($0.label) \($0.frame)" })")
+            // Neural Key may show at once; it is not one of the app's own keyboards.
+            if app.keyboards.firstMatch.exists { print("Fold \(next.rawValue) keyboard: \(app.keyboards.firstMatch.frame) keys \(app.keyboards.keys.allElementsBoundByIndex.prefix(40).map { "\($0.label) \($0.frame)" })") }
             for _ in 0..<3 where !key("key.q", app).exists {
                 let globe = app.buttons.matching(NSPredicate(format: "label ==[c] 'Next keyboard'")).firstMatch
                 guard globe.waitForExistence(timeout: 5) else { break }
@@ -113,6 +114,17 @@ final class FoldableTests: XCTestCase {
             }
             app.terminate()
         }
+    }
+
+    /// Premium on the outer screen, its shortest, with the App Store's prices in.
+    @MainActor
+    func test09PremiumClosed() throws {
+        pose(.closed)
+        let app = launch()
+        any("home.premiumButton", app).tap()
+        XCTAssertTrue(any("premium.title", app).waitForExistence(timeout: Self.timeout), "Premium did not open")
+        shot("90-premium-closed", app)
+        checkInside(["premium.close", "premium.title", "premium.subscribe"], "Premium closed", app)
     }
 
     // MARK: Pages
