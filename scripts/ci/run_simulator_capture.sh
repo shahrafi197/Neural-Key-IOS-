@@ -84,6 +84,23 @@ UDID="$(xcrun simctl create "NeuralKey Capture" "$DEVICE_TYPE_ID" "$RUNTIME_ID")
 echo "$DEVICE_NAME ($RUNTIME_NAME)" > "$OUTPUT_DIR/logs/device.txt"
 echo "Simulator: $DEVICE_NAME, $RUNTIME_NAME, $UDID"
 
+# The simulator service sometimes restarts on a Mac that has just started, and shuts the phone
+# down again: boot until it stays up.
+boot_simulator() {
+  local udid="$1" attempt
+  for attempt in 1 2 3 4 5; do
+    xcrun simctl bootstatus "$udid" -b || true
+    sleep 10
+    if xcrun simctl list devices booted | grep -q "$udid" && xcrun simctl spawn "$udid" launchctl print system >/dev/null 2>&1; then
+      echo "Booted (attempt $attempt)"
+      return 0
+    fi
+    echo "The simulator went down (attempt $attempt)"
+  done
+  tail -60 "$HOME/Library/Logs/CoreSimulator/CoreSimulator.log" || true
+  return 1
+}
+
 prepare_simulator() {
   local udid="$1"
   # Show the on-screen keyboard so system keyboards (NeuralKey) can be tested.
@@ -99,8 +116,7 @@ prepare_simulator() {
     defaults write "$prefs/.GlobalPreferences" AppleKeyboardsExpanded -int 1
     echo "Keyboards: ${keyboards[*]}"
   fi
-  xcrun simctl boot "$udid"
-  xcrun simctl bootstatus "$udid" -b
+  boot_simulator "$udid"
   if [[ -n "${SIM_KEYBOARDS:-}" ]]; then
     # iOS rewrites its keyboard list on first boot, so set it again in the running phone.
     local active=()
