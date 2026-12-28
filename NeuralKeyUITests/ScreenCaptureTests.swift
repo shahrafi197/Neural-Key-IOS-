@@ -1748,6 +1748,13 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertEqual(funnel, funnel.sorted(), "The funnel steps should arrive in order")
         XCTAssertEqual(Set(funnel).count, funnel.count, "Each funnel step should be sent once")
 
+        // The welcome notification's banner covers the top of Home: let it come and go.
+        let banner = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            .descendants(matching: .any)["NotificationShortLookView"].firstMatch
+        if banner.waitForExistence(timeout: 5) {
+            _ = waitForDisappearance(of: banner, timeout: 15)
+        }
+
         // Premium: where it opened from, a plan picked, closed.
         element(Identifier.premiumButton, in: app).tap()
         let yearly = app.descendants(matching: .any)["premium.plan.yearly"]
@@ -4610,7 +4617,8 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about tracking on the first screen")
         XCTAssertFalse(debugLog(app).contains("Meta: started"), "Meta's SDK should wait for the answer")
         capture("230-tracking-question")
-        question.buttons["Allow"].tap()
+        // On iOS 27 the button is there twice (one inside the other).
+        question.buttons["Allow"].firstMatch.tap()
         XCTAssertTrue(waitForLog("Analytics: tracking_permission granted=1", in: app), "The answer was not recorded")
         let hasToken = !waitForLog("Meta: off, no client token", in: app, timeout: 3)
         if hasToken {
