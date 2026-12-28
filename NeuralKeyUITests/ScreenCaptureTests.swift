@@ -4638,6 +4638,8 @@ final class ScreenCaptureTests: XCTestCase {
         )
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         XCTAssertTrue(openSettings(from: app, settings: settings), "Open Settings did not open the Settings app")
+        // Settings' first start on a slow Mac: its page can't be read right away.
+        Thread.sleep(forTimeInterval: 10)
         openKeyboardSettings(in: settings)
         let keyboardSwitch = settings.switches["Neural Key"]
         XCTAssertTrue(keyboardSwitch.waitForExistence(timeout: Timing.transitionTimeout), "NeuralKey keyboard switch is missing")
