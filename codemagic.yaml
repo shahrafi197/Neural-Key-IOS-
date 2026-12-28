@@ -7,7 +7,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60 # The free plan has 250 minutes a month.
     environment:
-      xcode: 26.3
+      xcode: 27.2 # The Facebook SDK (19.1.0) does not compile with 26.3.
       vars:
         CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test87CelebrateTone,NeuralKeyUITests/ScreenCaptureTests/test05SettingsAndAITones
         # StoreKit's local test store is reported broken on the iOS 26.5 simulator.
