@@ -4593,6 +4593,69 @@ final class ScreenCaptureTests: XCTestCase {
         }
     }
 
+    /// Ads on Facebook and Instagram: a new user's first screen asks iOS's tracking question, then
+    /// Meta's SDK starts and Meta takes the install (Debug builds send it only in this test).
+    /// Adding the keyboard with Full Access sends "setup complete". A second launch asks nothing.
+    /// Without a Meta client token in the build, only the question is tested.
+    @MainActor
+    func test94MetaAdsTracking() {
+        continueAfterFailure = true
+        let app = makeApp()
+        app.launchArguments += ["-NKResetPreferences", "YES", "-NKAsksTracking", "YES", "-NKMetaEvents", "YES"]
+        app.launch()
+        let done = element(Identifier.languageDone, in: app)
+        XCTAssertTrue(done.waitForExistence(timeout: 20), "Language screen did not appear")
+
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about tracking on the first screen")
+        XCTAssertFalse(debugLog(app).contains("Meta: started"), "Meta's SDK should wait for the answer")
+        capture("230-tracking-question")
+        question.buttons["Allow"].tap()
+        XCTAssertTrue(waitForLog("Analytics: tracking_permission granted=1", in: app), "The answer was not recorded")
+        let hasToken = !waitForLog("Meta: off, no client token", in: app, timeout: 3)
+        if hasToken {
+            XCTAssertTrue(waitForLog("Meta: started, tracking allowed", in: app), "Meta's SDK did not start")
+            XCTAssertTrue(waitForLog("Meta: install accepted", in: app, timeout: 60), "Meta did not take the install")
+        }
+        print("Log after the question:\n\(debugLog(app))")
+
+        done.tap()
+        let primaryAction = element(Identifier.primaryAction, in: app)
+        XCTAssertTrue(primaryAction.waitForExistence(timeout: Timing.launchTimeout), "Welcome did not appear")
+        settle()
+        primaryAction.tap()
+        XCTAssertTrue(
+            element(Identifier.pageIndicator, label: "Page 2 of 3", in: app).waitForExistence(timeout: Timing.transitionTimeout),
+            "Add Keyboard step did not appear"
+        )
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        XCTAssertTrue(openSettings(from: app, settings: settings), "Open Settings did not open the Settings app")
+        openKeyboardSettings(in: settings)
+        let keyboardSwitch = settings.switches["Neural Key"]
+        XCTAssertTrue(keyboardSwitch.waitForExistence(timeout: Timing.transitionTimeout), "NeuralKey keyboard switch is missing")
+        turnOn(keyboardSwitch)
+        let fullAccessSwitch = settings.switches["Allow Full Access"]
+        XCTAssertTrue(fullAccessSwitch.waitForExistence(timeout: Timing.transitionTimeout), "Allow Full Access switch is missing")
+        turnOn(fullAccessSwitch)
+        let allow = settings.alerts.buttons["Allow"]
+        if allow.waitForExistence(timeout: Timing.transitionTimeout) {
+            allow.tap()
+        }
+        XCTAssertTrue(waitUntilOn(fullAccessSwitch), "Full Access did not turn on")
+
+        relaunch(app)
+        XCTAssertTrue(element(Identifier.homeTitle, in: app).waitForExistence(timeout: Timing.launchTimeout), "Home did not open after setup")
+        XCTAssertFalse(question.waitForExistence(timeout: 4), "The tracking question should come only once")
+        if hasToken {
+            XCTAssertTrue(waitForLog("Meta: setup complete", in: app), "Setup complete was not sent")
+        }
+        XCTAssertTrue(waitForLog("Analytics: setup_10_full_access_on", in: app), "The funnel should count Full Access")
+        capture("231-home-after-tracking")
+        // Time for the SDK to send it.
+        Thread.sleep(forTimeInterval: 20)
+        print("Log at the end:\n\(debugLog(app))")
+    }
+
     /// The keyboard's Refill, the first time: the calculator video starts downloading as the splash
     /// opens. When it isn't ready after it (a slow connection), a bar shows how far it has come,
     /// then it plays and gives the rewrites.

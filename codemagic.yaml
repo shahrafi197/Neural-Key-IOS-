@@ -44,7 +44,7 @@ workflows:
         - neural_key
       vars:
         BUNDLE_ID: com.neuralkey.app.ai.keyboard
-        APP_VERSION: "2.3"
+        APP_VERSION: "2.4"
     scripts:
       # This repository is public, so its GoogleService-Info.plist is a placeholder. The app's own
       # comes from the secure variable GOOGLE_SERVICE_INFO (base64), and is never printed.
@@ -56,6 +56,13 @@ workflows:
           plutil -lint "$PLIST" > /dev/null
           [ "$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' "$PLIST")" = "$BUNDLE_ID" ] || { echo "Not this app's Firebase settings."; exit 1; }
           if git diff --quiet -- "$PLIST"; then echo "The placeholder is still there."; exit 1; fi
+      # Meta's Client Token (META_CLIENT_TOKEN, a variable of the build): every build carries it, but
+      # it is not kept in this public repository.
+      - name: Meta settings
+        script: |
+          set -euo pipefail
+          [[ "${META_CLIENT_TOKEN:-}" =~ ^[0-9a-f]{32}$ ]] || { echo "META_CLIENT_TOKEN is missing or not a client token."; exit 1; }
+          echo "META_CLIENT_TOKEN = $META_CLIENT_TOKEN" >> Config/Secrets.xcconfig
       - name: Check Apple setup
         script: |
           echo "Apps in App Store Connect (name, bundle ID):"
@@ -131,6 +138,8 @@ workflows:
           echo "$(read_plist CFBundleIdentifier "$APP") $(read_plist CFBundleShortVersionString "$APP") ($(read_plist CFBundleVersion "$APP"))"
           [ "$(read_plist CFBundleIdentifier "$APP")" = "$BUNDLE_ID" ]
           [ "$(read_plist CFBundleShortVersionString "$APP")" = "$APP_VERSION" ]
+          [ "$(read_plist FacebookClientToken "$APP")" = "$META_CLIENT_TOKEN" ] || { echo "The ipa has no Meta client token."; exit 1; }
+          ls "$APP/Frameworks"
           # Building turns the file into a binary property list, so compare what is in it.
           python3 - "$APP/GoogleService-Info.plist" NeuralKey/GoogleService-Info.plist <<'EOF'
           import plistlib, sys

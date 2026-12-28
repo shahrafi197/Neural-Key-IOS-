@@ -22,7 +22,27 @@
 				<string>neuralkey</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>fb1785706002927734</string>
+			</array>
+		</dict>
 	</array>
+	<key>FacebookAppID</key>
+	<string>1785706002927734</string>
+	<key>FacebookClientToken</key>
+	<string>$(META_CLIENT_TOKEN)</string>
+	<key>FacebookDisplayName</key>
+	<string>Neural Key</string>
+	<key>FBSDKAutoLogMetaDataEnabled</key>
+	<false/>
+	<key>FBSDKAutoLogProductImprovementEnabled</key>
+	<false/>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>This lets us measure our ads and show you more relevant ones. What you type is never used for this.</string>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-6846092735508386~4029397732</string>
 	<key>GADNativeAdValidatorEnabled</key>

@@ -61,6 +61,11 @@ enum AppAnalytics {
         Analytics.setUserProperty(granted ? "yes" : "no", forName: "notifications")
     }
 
+    /// The answer to iOS's tracking question.
+    static func trackingPermission(_ granted: Bool) {
+        log("tracking_permission", ["granted": granted ? 1 : 0])
+    }
+
     static func screen(_ name: String) {
         log(AnalyticsEventScreenView, [AnalyticsParameterScreenName: name, AnalyticsParameterScreenClass: name])
     }
@@ -309,6 +314,9 @@ enum SetupFunnel {
         AppAnalytics.log(step.eventName)
         // The same step counted in Firestore (user_funnel_ios).
         Task { await FunnelCounter.shared.count(step.eventName) }
+        if step == .fullAccessOn {
+            MetaEvents.setupComplete()
+        }
     }
 
     /// A new screen: its step, and the keyboard steps done on the way (in Settings).

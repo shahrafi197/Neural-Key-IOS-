@@ -1,0 +1,71 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSUserTrackingUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This lets us measure our ads and show you more relevant ones. What you type is never used for this."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto nos permite medir nuestros anuncios y mostrarte otros más relevantes. Lo que escribes nunca se usa para esto."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isso nos permite medir nossos anúncios e mostrar outros mais relevantes para você. O que você digita nunca é usado para isso."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это помогает нам оценивать нашу рекламу и показывать вам более подходящую. То, что вы печатаете, для этого никогда не используется."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتيح لنا هذا قياس أداء إعلاناتنا وعرض إعلانات أنسب لك. لا يُستخدم ما تكتبه لهذا الغرض أبدًا."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这有助于我们衡量广告效果，并向你展示更相关的广告。你输入的内容绝不会用于此目的。"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इससे हम अपने विज्ञापनों का असर माप पाते हैं और आपको ज़्यादा काम के विज्ञापन दिखा पाते हैं। आप जो टाइप करते हैं, उसका इस्तेमाल इसके लिए कभी नहीं होता।"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So können wir unsere Werbung messen und dir relevantere Anzeigen zeigen. Was du tippst, wird dafür nie verwendet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela nous permet de mesurer nos publicités et de vous en montrer de plus pertinentes. Ce que vous tapez n’est jamais utilisé pour cela."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس سے ہم اپنے اشتہارات کی کارکردگی جانچتے ہیں اور آپ کو زیادہ متعلقہ اشتہارات دکھاتے ہیں۔ آپ جو ٹائپ کرتے ہیں وہ اس کے لیے کبھی استعمال نہیں ہوتا۔"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
