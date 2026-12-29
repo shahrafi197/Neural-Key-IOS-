@@ -4627,7 +4627,7 @@ final class ScreenCaptureTests: XCTestCase {
         let app = makeApp(showsAds: true)
         // iOS asks once per install: as if this were a new one.
         app.resetAuthorizationStatus(for: .userTracking)
-        app.launchArguments += ["-NKResetPreferences", "YES", "-NKAsksTracking", "YES"]
+        app.launchArguments += ["-NKResetPreferences", "YES", "-NKAsksTracking", "YES", "-NKMetaEvents", "YES"]
         app.launch()
         XCTAssertTrue(element(Identifier.languageDone, in: app).waitForExistence(timeout: 20), "Language screen did not appear")
         XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about tracking on the first screen")
@@ -4640,6 +4640,7 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertTrue(waitForLog("SDK: Meta adapter linked", in: app), "Google's Meta adapter is not in the build")
         XCTAssertTrue(waitForLog("SDK: ready", in: app, timeout: 60), "The ad networks did not start")
         XCTAssertTrue(waitForLog("Native: loading ca-app-pub", in: app), "No ad was requested after the answer")
+        XCTAssertFalse(debugLog(app).contains("Meta: started"), "Meta's app events should not start after a refusal")
         print("Log after the question:\n\(debugLog(app))")
         app.terminate()
 
@@ -4655,14 +4656,14 @@ final class ScreenCaptureTests: XCTestCase {
     }
 
     /// Someone who updates from a version without the question: the splash goes straight to Home, which
-    /// asks. "Allow" is recorded, then the ad networks start and Home's ad loads.
+    /// asks. "Allow" is recorded, then the ad networks and Meta's app events start and Home's ad loads.
     @MainActor
     func test96TrackingQuestionAfterUpdate() {
         continueAfterFailure = true
         let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
         let app = makeApp(showsAds: true)
         app.resetAuthorizationStatus(for: .userTracking)
-        app.launchArguments += ["-NKAsksTracking", "YES", "-NKOnboardingDone", "YES", "-NKDisableInterstitial", "YES"]
+        app.launchArguments += ["-NKAsksTracking", "YES", "-NKOnboardingDone", "YES", "-NKDisableInterstitial", "YES", "-NKMetaEvents", "YES"]
         app.launch()
         XCTAssertTrue(element(Identifier.homeTitle, in: app).waitForExistence(timeout: Timing.launchTimeout), "Home did not open")
         XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about tracking on Home")
@@ -4673,6 +4674,11 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertTrue(waitForLog("Analytics: tracking_permission granted=1", in: app), "The answer was not recorded")
         XCTAssertTrue(waitForLog("SDK: ready", in: app, timeout: 60), "The ad networks did not start")
         XCTAssertTrue(waitForLog("Native: loaded", in: app, timeout: 60), "No test ad on Home")
+        // Without Meta's client token in the build (the public copy), its app events stay off.
+        if !waitForLog("Meta: off, no client token", in: app, timeout: 3) {
+            XCTAssertTrue(waitForLog("Meta: started, tracking allowed", in: app), "Meta's app events did not start")
+            XCTAssertTrue(waitForLog("Meta: install accepted", in: app, timeout: 60), "Meta did not take the install")
+        }
         capture("235-home-ad-after-allow")
         print("Log after Allow:\n\(debugLog(app))")
     }

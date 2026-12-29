@@ -5,8 +5,9 @@ import UIKit
 /// asked once: on the first screen after the splash (a new user's language screen, or Home for
 /// someone who already set up an earlier version). The app works the same whatever the answer.
 ///
-/// It is there for the ads: Meta Audience Network needs it (`AdsSDK` starts after the answer). So
-/// Premium users, who see no ads, aren't asked.
+/// It is there for the ads in the app (Meta Audience Network needs it: `AdsSDK` starts after the answer)
+/// and for our own ads on Facebook and Instagram (`MetaEvents` starts only after "Allow"). Premium
+/// users, who see no ads, aren't asked.
 @MainActor
 enum TrackingPermission {
     /// Asked since the app started. iOS can leave the question unanswered (when it could not show it):
@@ -37,6 +38,7 @@ enum TrackingPermission {
                 AppAnalytics.trackingPermission(status == .authorized)
             }
             AdsSDK.startIfAnswered()
+            MetaEvents.startIfAllowed()
             // The question leaves the app inactive for a moment: what follows needs it active.
             await waitUntilActive()
             try? await Task.sleep(for: .milliseconds(300))

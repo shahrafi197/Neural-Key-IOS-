@@ -7,7 +7,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60 # The free plan has 250 minutes a month.
     environment:
-      xcode: 26.3
+      xcode: 27.2 # The Facebook SDK (19.1.0) does not compile with 26.3.
       vars:
         CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test87CelebrateTone,NeuralKeyUITests/ScreenCaptureTests/test05SettingsAndAITones
         # StoreKit's local test store is reported broken on the iOS 26.5 simulator.
@@ -56,6 +56,13 @@ workflows:
           plutil -lint "$PLIST" > /dev/null
           [ "$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' "$PLIST")" = "$BUNDLE_ID" ] || { echo "Not this app's Firebase settings."; exit 1; }
           if git diff --quiet -- "$PLIST"; then echo "The placeholder is still there."; exit 1; fi
+      # Meta's Client Token (META_CLIENT_TOKEN, a variable of the build): every build carries it, but
+      # it is not kept in this public repository.
+      - name: Meta settings
+        script: |
+          set -euo pipefail
+          [[ "${META_CLIENT_TOKEN:-}" =~ ^[0-9a-f]{32}$ ]] || { echo "META_CLIENT_TOKEN is missing or not a client token."; exit 1; }
+          echo "META_CLIENT_TOKEN = $META_CLIENT_TOKEN" >> Config/Secrets.xcconfig
       - name: Check Apple setup
         script: |
           echo "Apps in App Store Connect (name, bundle ID):"
@@ -131,6 +138,8 @@ workflows:
           echo "$(read_plist CFBundleIdentifier "$APP") $(read_plist CFBundleShortVersionString "$APP") ($(read_plist CFBundleVersion "$APP"))"
           [ "$(read_plist CFBundleIdentifier "$APP")" = "$BUNDLE_ID" ]
           [ "$(read_plist CFBundleShortVersionString "$APP")" = "$APP_VERSION" ]
+          [ "$(read_plist FacebookClientToken "$APP")" = "$META_CLIENT_TOKEN" ] || { echo "The ipa has no Meta client token."; exit 1; }
+          ls "$APP/Frameworks"
           # Building turns the file into a binary property list, so compare what is in it.
           python3 - "$APP/GoogleService-Info.plist" NeuralKey/GoogleService-Info.plist <<'EOF'
           import plistlib, sys

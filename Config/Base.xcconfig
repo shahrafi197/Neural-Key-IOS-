@@ -9,4 +9,10 @@
 
 GEMINI_API_KEY =
 
+// Meta's Client Token for app events (Meta app dashboard › Settings › Advanced › Client Token; the
+// app ID is in NeuralKey/Info.plist). Not a secret, as every build carries it, but the public copy of
+// this repository gets it at build time. Without one, the app sends nothing to Meta. Never put
+// the App Secret here.
+META_CLIENT_TOKEN =
+
 #include? "Secrets.xcconfig"

@@ -48,8 +48,17 @@ final class PushMessaging: NSObject, MessagingDelegate, @unchecked Sendable {
     }
 }
 
-/// The app's delegate, for the push address iOS gives the app.
+/// The app's delegate, for the push address iOS gives the app, and to start Meta's SDK (which
+/// needs `UIApplication`, not there yet in the app's `init`).
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        MetaEvents.startIfAllowed()
+        return true
+    }
+
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Messaging.messaging().apnsToken = deviceToken
         AdDebugLog.note("Push", "APNs registered")

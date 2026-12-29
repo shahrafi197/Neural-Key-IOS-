@@ -314,6 +314,9 @@ enum SetupFunnel {
         AppAnalytics.log(step.eventName)
         // The same step counted in Firestore (user_funnel_ios).
         Task { await FunnelCounter.shared.count(step.eventName) }
+        if step == .fullAccessOn {
+            MetaEvents.setupComplete()
+        }
     }
 
     /// A new screen: its step, and the keyboard steps done on the way (in Settings).
