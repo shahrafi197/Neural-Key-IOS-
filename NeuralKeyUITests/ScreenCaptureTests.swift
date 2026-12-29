@@ -4619,12 +4619,14 @@ final class ScreenCaptureTests: XCTestCase {
 
     /// Ads from Google and Meta (AdMob mediation): a new user's first screen asks iOS's tracking question,
     /// and the ad networks start only after the answer. "Ask App Not to Track" gets ads too. A
-    /// second launch asks nothing. A new simulator each time: iOS asks once per install.
+    /// second launch asks nothing.
     @MainActor
     func test95TrackingQuestionBeforeAds() {
         continueAfterFailure = true
         let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
         let app = makeApp(showsAds: true)
+        // iOS asks once per install: as if this were a new one.
+        app.resetAuthorizationStatus(for: .userTracking)
         app.launchArguments += ["-NKResetPreferences", "YES", "-NKAsksTracking", "YES"]
         app.launch()
         XCTAssertTrue(element(Identifier.languageDone, in: app).waitForExistence(timeout: 20), "Language screen did not appear")
@@ -4641,15 +4643,38 @@ final class ScreenCaptureTests: XCTestCase {
         print("Log after the question:\n\(debugLog(app))")
         app.terminate()
 
-        // Someone who already set up the app: straight to Home, and never asked again.
+        // The next launch, with setup done: Home shows an ad, and nothing is asked again.
         let again = makeApp(showsAds: true)
-        again.launchArguments += ["-NKAsksTracking", "YES", "-NKSkipKeyboardSetup", "YES", "-NKInitialRoute", "home"]
+        again.launchArguments += ["-NKAsksTracking", "YES", "-NKOnboardingDone", "YES", "-NKDisableInterstitial", "YES"]
         again.launch()
         XCTAssertTrue(element(Identifier.homeTitle, in: again).waitForExistence(timeout: Timing.launchTimeout), "Home did not open")
         XCTAssertFalse(question.waitForExistence(timeout: 5), "The tracking question should come only once")
         XCTAssertTrue(waitForLog("Native: loaded", in: again, timeout: 60), "No test ad on Home")
         capture("233-home-ad-after-question")
         print("Log at Home:\n\(debugLog(again))")
+    }
+
+    /// Someone who updates from a version without the question: the splash goes straight to Home, which
+    /// asks. "Allow" is recorded, then the ad networks start and Home's ad loads.
+    @MainActor
+    func test96TrackingQuestionAfterUpdate() {
+        continueAfterFailure = true
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        let app = makeApp(showsAds: true)
+        app.resetAuthorizationStatus(for: .userTracking)
+        app.launchArguments += ["-NKAsksTracking", "YES", "-NKOnboardingDone", "YES", "-NKDisableInterstitial", "YES"]
+        app.launch()
+        XCTAssertTrue(element(Identifier.homeTitle, in: app).waitForExistence(timeout: Timing.launchTimeout), "Home did not open")
+        XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about tracking on Home")
+        XCTAssertFalse(debugLog(app).contains("SDK: started"), "The ad networks should wait for the answer")
+        XCTAssertFalse(debugLog(app).contains(": loading ca-app-pub"), "No ad should be requested before the answer")
+        capture("234-tracking-question-on-home")
+        question.buttons["Allow"].firstMatch.tap()
+        XCTAssertTrue(waitForLog("Analytics: tracking_permission granted=1", in: app), "The answer was not recorded")
+        XCTAssertTrue(waitForLog("SDK: ready", in: app, timeout: 60), "The ad networks did not start")
+        XCTAssertTrue(waitForLog("Native: loaded", in: app, timeout: 60), "No test ad on Home")
+        capture("235-home-ad-after-allow")
+        print("Log after Allow:\n\(debugLog(app))")
     }
 
     /// The keyboard's Refill, the first time: the calculator video starts downloading as the splash
