@@ -4642,15 +4642,19 @@ final class ScreenCaptureTests: XCTestCase {
         let app = launchToPermissionSheet(extra: ["-NKAsksNotifications", "YES"])
         let title = app.staticTexts["permission.title"]
         // Notifications first (iOS asks once per install, so only on a fresh one).
+        let step = app.staticTexts["permission.step"]
         if title.label.hasPrefix("Never miss") {
+            XCTAssertEqual(step.label, "Permission 1 of 2")
             capture("231-notifications-sheet")
             app.buttons["permission.continue"].tap()
             XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about notifications after Continue")
             capture("231-notifications-question")
             question.buttons.element(boundBy: 0).tap()
             XCTAssertTrue(waitForLog("Analytics: notification_permission", in: app), "The notifications answer was not recorded")
+            XCTAssertTrue(waitForLabel(step, prefix: "Permission 2 of 2"), "The second sheet does not say that it is the second")
         } else {
             print("Notifications: answered in an earlier test, no sheet")
+            XCTAssertFalse(step.exists, "One question only: nothing to count")
         }
         XCTAssertTrue(waitForLabel(title, prefix: "Help keep"), "The sheet about ads did not come up")
         Thread.sleep(forTimeInterval: 1)

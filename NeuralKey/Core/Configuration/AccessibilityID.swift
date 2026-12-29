@@ -52,6 +52,7 @@ enum AccessibilityID {
 
     static let permissionSheet = "permission.sheet"
     static let permissionTitle = "permission.title"
+    static let permissionStep = "permission.step"
     static let permissionContinue = "permission.continue"
     static let homeRewritesUnlimited = "home.rewrites.unlimited"
 
