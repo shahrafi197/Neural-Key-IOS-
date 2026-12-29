@@ -124,7 +124,7 @@ private struct PermissionSheet: View {
         .padding(.top, Layout.top)
         .padding(.bottom, bottomInset + Layout.bottom)
         .background { background }
-        .overlay(alignment: .top) {
+        .overlay(alignment: .topTrailing) {
             if content.isOneOfTwo { steps }
         }
         .accessibilityElement(children: .contain)
@@ -132,7 +132,7 @@ private struct PermissionSheet: View {
         .accessibilityIdentifier(AccessibilityID.permissionSheet)
     }
 
-    /// A bar for each question, the current one lit.
+    /// A bar for each question, the current one lit, in the sheet's top corner.
     private var steps: some View {
         HStack(spacing: Layout.stepSpacing) {
             ForEach(PermissionTopic.allCases, id: \.self) { topic in
@@ -142,6 +142,7 @@ private struct PermissionSheet: View {
             }
         }
         .padding(.top, Layout.stepTop)
+        .padding(.trailing, Layout.stepSide)
         // "Permission 1 of 2" says it.
         .accessibilityHidden(true)
     }
@@ -221,13 +222,14 @@ private struct PermissionSheet: View {
     /// The design's points (440 wide), scaled to the phone's width.
     private enum Layout {
         static let horizontal: CGFloat = 20.largeScaled
-        static let top: CGFloat = 52.largeScaled
+        static let top: CGFloat = 40.largeScaled
         static let bottom: CGFloat = 8.largeScaled
         static let cornerRadius: CGFloat = 30.largeScaled
         static let spacing: CGFloat = 24.largeScaled
         static let stepSize = CGSize(width: 22.largeScaled, height: 4.largeScaled)
         static let stepSpacing: CGFloat = 6.largeScaled
-        static let stepTop: CGFloat = 18.largeScaled
+        static let stepTop: CGFloat = 26.largeScaled
+        static let stepSide: CGFloat = 24.largeScaled
 
         static let logoSize: CGFloat = 104.largeScaled
         static let logoInset: CGFloat = 6.largeScaled
