@@ -90,7 +90,7 @@ private struct PermissionSheet: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(spacing: 0) {
             if content.isOneOfTwo {
                 steps
                     .padding(.bottom, Layout.stepsToLogo)
@@ -129,9 +129,9 @@ private struct PermissionSheet: View {
                 .foregroundStyle(AppColor.homeTextSecondary)
                 .padding(.top, Layout.buttonToNote)
         }
-        .multilineTextAlignment(.leading)
+        .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, Layout.horizontal)
         .padding(.top, Layout.top)
         .padding(.bottom, bottomInset + Layout.bottom)
@@ -225,7 +225,7 @@ private struct PermissionSheet: View {
         }
         .padding(.horizontal, Layout.cardHorizontal)
         .padding(.vertical, Layout.cardVertical)
-        .frame(maxWidth: .infinity, minHeight: Layout.cardHeight, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: Layout.cardHeight)
         .background(RoundedRectangle(cornerRadius: Layout.cardCornerRadius).fill(AppColor.offerCard))
         .overlay(
             RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
