@@ -12,41 +12,36 @@ concurrency:
 permissions:
   contents: read
 
+# GitHub cancels a job that found no free Mac for 15 minutes: the next round then queues again,
+# up to two hours. A round where a Mac started is the last one, passed or not.
 jobs:
-  test:
-    name: Tracking question and ads (${{ matrix.mac }})
-    # Two kinds of Mac, because GitHub often has none free.
-    strategy:
-      fail-fast: false
-      matrix:
-        mac: [macos-26-intel, macos-26, xcode-27]
-    runs-on: ${{ matrix.mac }}
-    timeout-minutes: 90
-    env:
-      OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
-      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test94AdInstallReport,NeuralKeyUITests/ScreenCaptureTests/test94PermissionsThenVideoThenAd,NeuralKeyUITests/ScreenCaptureTests/test95TrackingQuestionBeforeAds,NeuralKeyUITests/ScreenCaptureTests/test96TrackingAllowed,NeuralKeyUITests/ScreenCaptureTests/test97PermissionSheetLanguages
-    steps:
-      - uses: actions/checkout@v7
-      - name: Newest Xcode
-        run: |
-          ls -d /Applications/Xcode*.app
-          APP=$(ls -d /Applications/Xcode_*.app | grep -viE "beta|_rc" | sort -V | tail -1)
-          sudo xcode-select --switch "$APP/Contents/Developer"
-          xcodebuild -version
-          xcrun simctl list runtimes | grep iOS
-      - name: Build and test
-        run: bash scripts/ci/run_simulator_capture.sh
-      - name: Failures and the ad log
-        if: always()
-        run: |
-          grep -hE "error:|\*\* (BUILD|TEST)[A-Z -]* FAILED|Test Case .* (failed|passed)" "$OUTPUT_DIR"/logs/*.log | sort -u | head -30 || true
-          grep -hE "SDK: |tracking_permission|: load|Undefined symbol|duplicate" "$OUTPUT_DIR"/logs/*.log | sort -u | head -40 || true
-      - name: Upload results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: meta-ads-${{ matrix.mac }}
-          path: |
-            simulator-captures/logs
-            simulator-captures/screenshots
-          if-no-files-found: warn
+  round1:
+    uses: ./.github/workflows/meta-ads-mac.yml
+  round2:
+    needs: [round1]
+    if: ${{ always() && needs.round1.outputs.started != 'yes' }}
+    uses: ./.github/workflows/meta-ads-mac.yml
+  round3:
+    needs: [round1, round2]
+    if: ${{ always() && needs.round1.outputs.started != 'yes' && needs.round2.outputs.started != 'yes' }}
+    uses: ./.github/workflows/meta-ads-mac.yml
+  round4:
+    needs: [round1, round2, round3]
+    if: ${{ always() && needs.round1.outputs.started != 'yes' && needs.round2.outputs.started != 'yes' && needs.round3.outputs.started != 'yes' }}
+    uses: ./.github/workflows/meta-ads-mac.yml
+  round5:
+    needs: [round1, round2, round3, round4]
+    if: ${{ always() && needs.round1.outputs.started != 'yes' && needs.round2.outputs.started != 'yes' && needs.round3.outputs.started != 'yes' && needs.round4.outputs.started != 'yes' }}
+    uses: ./.github/workflows/meta-ads-mac.yml
+  round6:
+    needs: [round1, round2, round3, round4, round5]
+    if: ${{ always() && needs.round1.outputs.started != 'yes' && needs.round2.outputs.started != 'yes' && needs.round3.outputs.started != 'yes' && needs.round4.outputs.started != 'yes' && needs.round5.outputs.started != 'yes' }}
+    uses: ./.github/workflows/meta-ads-mac.yml
+  round7:
+    needs: [round1, round2, round3, round4, round5, round6]
+    if: ${{ always() && needs.round1.outputs.started != 'yes' && needs.round2.outputs.started != 'yes' && needs.round3.outputs.started != 'yes' && needs.round4.outputs.started != 'yes' && needs.round5.outputs.started != 'yes' && needs.round6.outputs.started != 'yes' }}
+    uses: ./.github/workflows/meta-ads-mac.yml
+  round8:
+    needs: [round1, round2, round3, round4, round5, round6, round7]
+    if: ${{ always() && needs.round1.outputs.started != 'yes' && needs.round2.outputs.started != 'yes' && needs.round3.outputs.started != 'yes' && needs.round4.outputs.started != 'yes' && needs.round5.outputs.started != 'yes' && needs.round6.outputs.started != 'yes' && needs.round7.outputs.started != 'yes' }}
+    uses: ./.github/workflows/meta-ads-mac.yml

@@ -1,0 +1,56 @@
+# One round of meta-ads-tests.yml.
+name: Meta Ads Tests (one round)
+
+on:
+  workflow_call:
+    outputs:
+      started:
+        description: "yes when a Mac took a job"
+        value: ${{ jobs.test.outputs.started }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tracking question and ads (${{ matrix.mac }})
+    # Two kinds of Mac, because GitHub often has none free.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26-intel, macos-26, xcode-27]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 90
+    outputs:
+      started: ${{ steps.started.outputs.started }}
+    env:
+      OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
+      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test94AdInstallReport,NeuralKeyUITests/ScreenCaptureTests/test94PermissionsThenVideoThenAd,NeuralKeyUITests/ScreenCaptureTests/test95TrackingQuestionBeforeAds,NeuralKeyUITests/ScreenCaptureTests/test96TrackingAllowed,NeuralKeyUITests/ScreenCaptureTests/test97PermissionSheetLanguages
+    steps:
+      - name: A Mac was free
+        id: started
+        run: echo "started=yes" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+      - name: Newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          APP=$(ls -d /Applications/Xcode_*.app | grep -viE "beta|_rc" | sort -V | tail -1)
+          sudo xcode-select --switch "$APP/Contents/Developer"
+          xcodebuild -version
+          xcrun simctl list runtimes | grep iOS
+      - name: Build and test
+        run: bash scripts/ci/run_simulator_capture.sh
+      - name: Failures and the ad log
+        if: always()
+        run: |
+          grep -hE "error:|\*\* (BUILD|TEST)[A-Z -]* FAILED|Test Case .* (failed|passed)" "$OUTPUT_DIR"/logs/*.log | sort -u | head -30 || true
+          grep -hE "SDK: |tracking_permission|: load|Undefined symbol|duplicate" "$OUTPUT_DIR"/logs/*.log | sort -u | head -40 || true
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: meta-ads-${{ matrix.mac }}-${{ github.run_attempt }}
+          path: |
+            simulator-captures/logs
+            simulator-captures/screenshots
+          if-no-files-found: warn
