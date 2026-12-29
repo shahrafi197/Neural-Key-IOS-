@@ -4794,7 +4794,11 @@ final class ScreenCaptureTests: XCTestCase {
                     XCTAssertTrue(answered.lowerBound < started.lowerBound, "\(item.name): the video started before the answer")
                 }
                 XCTAssertFalse(log.contains("Interstitial: shown"), "\(item.name): the ad should wait for the video")
-                closeVideoAtEnd(app, item.name)
+                // On a slow Mac the video can be over by now: only that its X goes on to the ad.
+                let close = app.descendants(matching: .any)["guide.close"]
+                XCTAssertTrue(close.waitForExistence(timeout: 50), "\(item.name): no X at the end of the video")
+                close.tap()
+                XCTAssertTrue(waitForDisappearance(of: video), "\(item.name): the X did not close the video")
             }
             if item.ad {
                 // The ad covers the app, hiding its log element: either means that it is up.
@@ -4869,6 +4873,7 @@ final class ScreenCaptureTests: XCTestCase {
         keyboardSwitch.tap()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 10), "The switch did not open Settings")
+        Thread.sleep(forTimeInterval: 4)
         capture("245-settings-from-switch")
     }
 

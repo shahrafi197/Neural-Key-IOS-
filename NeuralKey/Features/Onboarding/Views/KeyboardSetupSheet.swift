@@ -10,6 +10,8 @@ struct KeyboardSetupSheet<Footnote: View>: View {
     let onAction: @MainActor () -> Void
     @ViewBuilder let footnote: Footnote
 
+    @Environment(\.locale) private var locale
+
     var body: some View {
         VStack(spacing: 0) {
             Text("Keyboards")
@@ -22,8 +24,10 @@ struct KeyboardSetupSheet<Footnote: View>: View {
             ZStack(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: Layout.detailToNote) {
                     Text(content.detail)
+                        .tallScriptRoom(for: .body, locale: locale)
                     if let note = content.note {
                         Text(note)
+                            .tallScriptRoom(for: .body, locale: locale)
                     }
                 }
                 .textStyle(.body)

@@ -15,7 +15,8 @@ struct PrimaryButton: View {
             height: AppSize.primaryButtonHeight,
             cornerRadius: AppRadius.lg,
             textStyle: .button,
-            titleBaselineNudge: 1
+            titleBaselineNudge: 1,
+            hasTallScriptRoom: true
         )
 
         static let premium = Style(

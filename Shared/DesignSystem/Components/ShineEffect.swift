@@ -13,15 +13,13 @@ private struct ShineEffect<S: Shape>: ViewModifier {
         content.overlay {
             if isOn, !reduceMotion {
                 GeometryReader { proxy in
-                    let band = proxy.size.width * 0.35
+                    // The light moves inside the gradient: a moving view would stretch the button's
+                    // frame for VoiceOver.
                     LinearGradient(
                         colors: [.clear, .white.opacity(strength), .clear],
-                        startPoint: .leading,
-                        endPoint: .trailing
+                        startPoint: edge(-0.5, in: proxy.size),
+                        endPoint: edge(0.5, in: proxy.size)
                     )
-                    .frame(width: band, height: proxy.size.height * 2)
-                    .rotationEffect(.degrees(20))
-                    .position(x: isAcross ? proxy.size.width + band : -band, y: proxy.size.height / 2)
                     .animation(.easeInOut(duration: 1).delay(1.4).repeatForever(autoreverses: false), value: isAcross)
                 }
                 .clipShape(shape)
@@ -31,6 +29,18 @@ private struct ShineEffect<S: Shape>: ViewModifier {
                 .onDisappear { isAcross = false }
             }
         }
+    }
+
+    /// The band's edge (-0.5 is where it starts, 0.5 where it ends), leaning 20 degrees; the band starts
+    /// left of the view and ends right of it.
+    private func edge(_ side: CGFloat, in size: CGSize) -> UnitPoint {
+        let band = size.width * 0.35
+        let center = isAcross ? size.width + band : -band
+        let lean = tan(20 * CGFloat.pi / 180)
+        return UnitPoint(
+            x: (center + side * band) / max(size.width, 1),
+            y: 0.5 + side * band * lean / max(size.height, 1)
+        )
     }
 }
 

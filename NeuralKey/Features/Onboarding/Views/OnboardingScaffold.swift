@@ -63,6 +63,7 @@ struct OnboardingScaffold<Content: View, Footnote: View>: View {
                 .textStyle(.caption)
                 .foregroundStyle(AppColor.textSecondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
                 .id(pageIndex)
                 .transition(.opacity)
@@ -84,6 +85,8 @@ private enum Layout {
 struct OnboardingFootnoteView: View {
     let footnote: OnboardingFootnote
 
+    @Environment(\.locale) private var locale
+
     var body: some View {
         content.tint(AppColor.pale)
     }
@@ -92,8 +95,10 @@ struct OnboardingFootnoteView: View {
         switch footnote {
         case .message(let message):
             Text(message)
+                .tallScriptRoom(for: .caption, locale: locale)
         case .legalConsent:
             Text("By enabling, you agree to our ")
+                .tallScriptRoom(for: .caption, locale: locale)
                 + Text(link("Terms", to: RemoteSettings.current.termsURL))
                 + Text(" & ").foregroundStyle(AppColor.pale)
                 + Text(link("legal.consent.privacyPolicy", to: RemoteSettings.current.privacyPolicyURL))
