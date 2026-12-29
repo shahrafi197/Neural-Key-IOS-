@@ -15,14 +15,6 @@ enum PermissionTopic: String, CaseIterable {
         }
     }
 
-    /// Its name in the steps.
-    fileprivate var name: LocalizedStringKey {
-        switch self {
-        case .notifications: "Notifications"
-        case .ads: "Ads"
-        }
-    }
-
     fileprivate var symbol: String {
         switch self {
         case .notifications: "bell.fill"
@@ -91,10 +83,6 @@ private struct PermissionSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if content.isOneOfTwo {
-                steps
-                    .padding(.bottom, Layout.stepsToLogo)
-            }
             logo
                 .padding(.bottom, Layout.logoToTitle)
             if content.isOneOfTwo {
@@ -136,55 +124,26 @@ private struct PermissionSheet: View {
         .padding(.top, Layout.top)
         .padding(.bottom, bottomInset + Layout.bottom)
         .background { background }
+        .overlay(alignment: .top) {
+            if content.isOneOfTwo { steps }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier(AccessibilityID.permissionSheet)
     }
 
-    /// Both questions by name, joined by a line: the current one lit, the answered one ticked.
+    /// A bar for each question, the current one lit.
     private var steps: some View {
-        HStack(spacing: Layout.stepToLine) {
-            step(.notifications)
-            Capsule()
-                .fill(content.topic == .ads ? AnyShapeStyle(AppGradient.brand) : AnyShapeStyle(AppColor.offerSeparator))
-                .frame(minWidth: Layout.stepToLine, maxWidth: .infinity)
-                .frame(height: Layout.stepLine)
-            step(.ads)
+        HStack(spacing: Layout.stepSpacing) {
+            ForEach(PermissionTopic.allCases, id: \.self) { topic in
+                Capsule()
+                    .fill(topic == content.topic ? AnyShapeStyle(AppGradient.brand) : AnyShapeStyle(AppColor.offerSeparator))
+                    .frame(width: Layout.stepSize.width, height: Layout.stepSize.height)
+            }
         }
+        .padding(.top, Layout.stepTop)
         // "Permission 1 of 2" says it.
         .accessibilityHidden(true)
-    }
-
-    private func step(_ topic: PermissionTopic) -> some View {
-        let isCurrent = topic == content.topic
-        let isDone = topic.step < content.topic.step
-        return HStack(spacing: Layout.stepToName) {
-            ZStack {
-                if isCurrent {
-                    Circle().fill(AppGradient.brandIcon)
-                } else if isDone {
-                    Circle().fill(AppColor.offerSeparator)
-                } else {
-                    Circle().strokeBorder(AppColor.offerSeparator, lineWidth: Layout.stepBorder)
-                }
-                if isDone {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: Layout.stepCheck, weight: .bold))
-                        .foregroundStyle(AppColor.textPrimary)
-                } else {
-                    Text(verbatim: "\(topic.step)")
-                        .textStyle(.permissionStepNumber)
-                        .foregroundStyle(isCurrent ? AppColor.textPrimary : AppColor.homeTextSecondary)
-                }
-            }
-            .frame(width: Layout.stepSize, height: Layout.stepSize)
-            Text(topic.name)
-                .tallScriptRoom(for: .permissionPromise, locale: locale)
-                .textStyle(.permissionPromise)
-                .foregroundStyle(isCurrent ? AppColor.textPrimary : AppColor.homeTextSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
     }
 
     /// The app's icon with the topic's symbol on its corner.
@@ -262,17 +221,13 @@ private struct PermissionSheet: View {
     /// The design's points (440 wide), scaled to the phone's width.
     private enum Layout {
         static let horizontal: CGFloat = 20.largeScaled
-        static let top: CGFloat = 28.largeScaled
+        static let top: CGFloat = 52.largeScaled
         static let bottom: CGFloat = 8.largeScaled
         static let cornerRadius: CGFloat = 30.largeScaled
         static let spacing: CGFloat = 24.largeScaled
-        static let stepSize: CGFloat = 26.largeScaled
-        static let stepBorder: CGFloat = 1.5.largeScaled
-        static let stepCheck: CGFloat = 11.largeScaled
-        static let stepToName: CGFloat = 8.largeScaled
-        static let stepToLine: CGFloat = 12.largeScaled
-        static let stepLine: CGFloat = 2.largeScaled
-        static let stepsToLogo: CGFloat = 22.largeScaled
+        static let stepSize = CGSize(width: 22.largeScaled, height: 4.largeScaled)
+        static let stepSpacing: CGFloat = 6.largeScaled
+        static let stepTop: CGFloat = 18.largeScaled
 
         static let logoSize: CGFloat = 104.largeScaled
         static let logoInset: CGFloat = 6.largeScaled
