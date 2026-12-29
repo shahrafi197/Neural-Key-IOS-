@@ -7,30 +7,23 @@ enum PermissionTopic: String {
     /// `TrackingPermission`: why ads matter to a free app, and that typing stays private.
     case ads
 
-    fileprivate var symbol: String {
-        switch self {
-        case .notifications: "bell.fill"
-        case .ads: "heart.fill"
-        }
-    }
-
     fileprivate var title: LocalizedStringKey {
         switch self {
-        case .notifications: "Never miss what's new"
-        case .ads: "Help keep Neural Key free"
+        case .notifications: "Never miss\nwhat's new"
+        case .ads: "Help keep\nNeural Key free"
         }
     }
 
     fileprivate var text: LocalizedStringKey {
         switch self {
-        case .notifications: "We'll let you know about new features and tips for writing better replies."
-        case .ads: "Ads pay for your free rewrites. When they are relevant to you, they support us more."
+        case .notifications: "New features and tips for writing better replies."
+        case .ads: "Ads pay for your free rewrites.\nRelevant ads support us more."
         }
     }
 
     fileprivate var promise: LocalizedStringKey {
         switch self {
-        case .notifications: "You can turn them off anytime in Settings."
+        case .notifications: "Turn them off anytime in Settings."
         case .ads: "What you type is never used for ads."
         }
     }
@@ -65,46 +58,55 @@ private struct PermissionSheet: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        VStack(spacing: 0) {
-            logo
-            Text(content.topic.title)
-                .tallScriptRoom(for: .offerTitle, locale: locale)
-                .textStyle(.offerTitle)
-                .foregroundStyle(AppColor.textPrimary)
-                .minimumScaleFactor(0.8)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier(AccessibilityID.permissionTitle)
-                .padding(.top, Layout.logoToTitle)
-            Text(content.topic.text)
-                .tallScriptRoom(for: .offerSubtitle, locale: locale)
-                .textStyle(.offerSubtitle)
-                .foregroundStyle(AppColor.homeTextSecondary)
-                .padding(.top, Layout.titleToText)
-            promise
-                .padding(.top, Layout.spacing)
+        VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if content.isOneOfTwo {
+                    steps
+                        .padding(.bottom, Layout.stepsToTitle)
+                }
+                // Smaller in the languages where its two lines don't fit.
+                ViewThatFits(in: .horizontal) {
+                    title(.permissionTitle)
+                    title(.permissionTitleSmall)
+                }
+                Text(content.topic.text)
+                    .tallScriptRoom(for: .offerSubtitle, locale: locale)
+                    .textStyle(.offerSubtitle)
+                    .foregroundStyle(AppColor.homeTextSecondary)
+                    .padding(.top, Layout.titleToText)
+                promise
+                    .padding(.top, Layout.textToPromise)
+            }
+            .padding(.horizontal, Layout.textInset)
             PrimaryButton(title: "Continue", style: .offer, action: onContinue)
                 .background { buttonGlow }
                 .accessibilityIdentifier(AccessibilityID.permissionContinue)
-                .padding(.top, Layout.spacing)
+                .padding(.vertical, Layout.buttonSpacing)
             Text("Next, iOS will ask for your choice.\nThe app works the same either way.")
                 .tallScriptRoom(for: .offerFeatureDetail, locale: locale)
                 .textStyle(.offerFeatureDetail)
                 .foregroundStyle(AppColor.homeTextSecondary)
-                .padding(.top, Layout.buttonToNote)
+                .padding(.horizontal, Layout.textInset)
         }
-        .multilineTextAlignment(.center)
+        .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Layout.horizontal)
         .padding(.top, Layout.top)
         .padding(.bottom, bottomInset + Layout.bottom)
         .background { background }
-        .overlay(alignment: .top) {
-            if content.isOneOfTwo { steps }
-        }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier(AccessibilityID.permissionSheet)
+    }
+
+    private func title(_ style: AppTextStyle) -> some View {
+        Text(content.topic.title)
+            .tallScriptRoom(for: style, locale: locale)
+            .textStyle(style)
+            .foregroundStyle(AppColor.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(AccessibilityID.permissionTitle)
     }
 
     private var steps: some View {
@@ -115,39 +117,14 @@ private struct PermissionSheet: View {
                     .frame(width: Layout.stepSize.width, height: Layout.stepSize.height)
             }
         }
-        .padding(.top, Layout.stepTop)
         .accessibilityHidden(true)
     }
 
-    /// The app's icon with the topic's symbol on its corner.
-    private var logo: some View {
-        Image(AppImage.logo)
-            .resizable()
-            .padding(Layout.logoInset)
-            .frame(width: Layout.logoSize, height: Layout.logoSize)
-            .background(RoundedRectangle(cornerRadius: Layout.logoCornerRadius).fill(AppColor.offerLogo))
-            .overlay(
-                RoundedRectangle(cornerRadius: Layout.logoCornerRadius)
-                    .strokeBorder(AppColor.offerSeparator, lineWidth: 1)
-            )
-            .overlay(alignment: .bottomTrailing) {
-                Image(systemName: content.topic.symbol)
-                    .font(.system(size: Layout.heartSize, weight: .semibold))
-                    .foregroundStyle(AppColor.textPrimary)
-                    .frame(width: Layout.badgeSize, height: Layout.badgeSize)
-                    .background(Circle().fill(AppGradient.brandIcon))
-                    .padding(Layout.badgeRing)
-                    .background(Circle().fill(AppColor.offerSurface))
-                    .offset(x: Layout.badgeOffset, y: Layout.badgeOffset)
-            }
-            .accessibilityHidden(true)
-    }
-
     private var promise: some View {
-        HStack(spacing: Layout.shieldToText) {
+        HStack(spacing: Layout.iconToText) {
             Image(content.topic.promiseIcon)
                 .resizable()
-                .frame(width: Layout.shieldSize, height: Layout.shieldSize)
+                .frame(width: Layout.iconSize, height: Layout.iconSize)
                 .foregroundStyle(AppGradient.brandIcon)
                 .accessibilityHidden(true)
             Text(content.topic.promise)
@@ -155,14 +132,6 @@ private struct PermissionSheet: View {
                 .textStyle(.permissionPromise)
                 .foregroundStyle(AppColor.textPrimary)
         }
-        .padding(.horizontal, Layout.cardHorizontal)
-        .padding(.vertical, Layout.cardVertical)
-        .frame(maxWidth: .infinity, minHeight: Layout.cardHeight)
-        .background(RoundedRectangle(cornerRadius: Layout.cardCornerRadius).fill(AppColor.offerCard))
-        .overlay(
-            RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
-                .strokeBorder(AppColor.offerCardBorder, lineWidth: 1)
-        )
     }
 
     /// A soft light behind the button.
@@ -194,34 +163,23 @@ private struct PermissionSheet: View {
     /// The design's points (440 wide), scaled to the phone's width.
     private enum Layout {
         static let horizontal: CGFloat = 20.largeScaled
-        static let top: CGFloat = 52.largeScaled
+        /// The text stands in a little from the button's round corners.
+        static let textInset: CGFloat = 6.largeScaled
+        static let top: CGFloat = 38.largeScaled
         static let bottom: CGFloat = 8.largeScaled
         static let cornerRadius: CGFloat = 30.largeScaled
-        static let spacing: CGFloat = 24.largeScaled
+
         static let stepSize = CGSize(width: 22.largeScaled, height: 4.largeScaled)
         static let stepSpacing: CGFloat = 6.largeScaled
-        static let stepTop: CGFloat = 18.largeScaled
-
-        static let logoSize: CGFloat = 104.largeScaled
-        static let logoInset: CGFloat = 6.largeScaled
-        static let logoCornerRadius: CGFloat = 26.largeScaled
-        static let badgeSize: CGFloat = 48.largeScaled
-        static let badgeRing: CGFloat = 5.largeScaled
-        static let badgeOffset: CGFloat = 16.largeScaled
-        static let heartSize: CGFloat = 21.largeScaled
-        static let logoToTitle: CGFloat = 32.largeScaled
+        static let stepsToTitle: CGFloat = 22.largeScaled
         static let titleToText: CGFloat = 10.largeScaled
+        static let textToPromise: CGFloat = 22.largeScaled
+        static let iconSize: CGFloat = 20.largeScaled
+        static let iconToText: CGFloat = 10.largeScaled
 
-        static let cardHeight: CGFloat = 52.largeScaled
-        static let cardHorizontal: CGFloat = 14.largeScaled
-        static let cardVertical: CGFloat = 10.largeScaled
-        static let cardCornerRadius: CGFloat = 16.largeScaled
-        static let shieldSize: CGFloat = 20.largeScaled
-        static let shieldToText: CGFloat = 10.largeScaled
-
+        static let buttonSpacing: CGFloat = 24.largeScaled
         static let glowInset: CGFloat = 8.largeScaled
         static let glowBlur: CGFloat = 12.largeScaled
-        static let buttonToNote: CGFloat = 16.largeScaled
     }
 }
 

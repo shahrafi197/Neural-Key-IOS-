@@ -4640,8 +4640,9 @@ final class ScreenCaptureTests: XCTestCase {
         new.terminate()
 
         let app = launchToPermissionSheet(extra: ["-NKAsksNotifications", "YES"])
+        let title = app.staticTexts["permission.title"]
         // Notifications first (iOS asks once per install, so only on a fresh one).
-        if app.staticTexts["Never miss what's new"].exists {
+        if title.label.hasPrefix("Never miss") {
             capture("231-notifications-sheet")
             app.buttons["permission.continue"].tap()
             XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about notifications after Continue")
@@ -4651,7 +4652,7 @@ final class ScreenCaptureTests: XCTestCase {
         } else {
             print("Notifications: answered in an earlier test, no sheet")
         }
-        XCTAssertTrue(app.staticTexts["Help keep Neural Key free"].waitForExistence(timeout: 10), "The sheet about ads did not come up")
+        XCTAssertTrue(waitForLabel(title, prefix: "Help keep"), "The sheet about ads did not come up")
         Thread.sleep(forTimeInterval: 1)
         capture("232-ads-sheet")
         // Only Continue takes it away.
@@ -4714,6 +4715,16 @@ final class ScreenCaptureTests: XCTestCase {
             capture("236-ad-support-sheet-\(language)")
             app.terminate()
         }
+    }
+
+    @MainActor
+    private func waitForLabel(_ element: XCUIElement, prefix: String, timeout: TimeInterval = 10) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if element.exists, element.label.hasPrefix(prefix) { return true }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return false
     }
 
     /// Our sheet before one of iOS's questions, when it comes up (not when iOS already has the answer).
