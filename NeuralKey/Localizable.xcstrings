@@ -12014,6 +12014,122 @@
         }
       }
     },
+    "Help keep Neural Key free": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuda a que Neural Key siga siendo gratis"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajude o Neural Key a continuar grátis"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помогите Neural Key остаться бесплатным"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ساعدنا في إبقاء Neural Key مجانيًا"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帮助 Neural Key 保持免费"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neural Key को मुफ़्त रखने में मदद करें"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilf mit, Neural Key kostenlos zu halten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aidez Neural Key à rester gratuit"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neural Key کو مفت رکھنے میں مدد کریں"
+          }
+        }
+      }
+    },
+    "Ads pay for your free rewrites. When they are relevant to you, they support us more.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los anuncios pagan tus reescrituras gratis. Cuando son relevantes para ti, nos ayudan más."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os anúncios pagam suas reescritas grátis. Quando são relevantes para você, eles nos ajudam mais."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Реклама оплачивает ваши бесплатные правки. Когда она вам подходит, она помогает нам больше."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإعلانات تموّل عمليات إعادة الكتابة المجانية. وعندما تكون مناسبة لك، فإنها تدعمنا أكثر."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "广告支撑着你的免费改写。广告与你越相关，对我们的支持就越大。"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके मुफ़्त रीराइट का ख़र्च विज्ञापनों से निकलता है। जब वे आपके काम के होते हैं, तो हमें ज़्यादा मदद मिलती है।"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werbung bezahlt deine kostenlosen Umschreibungen. Wenn sie für dich relevant ist, hilft sie uns mehr."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les pubs financent vos réécritures gratuites. Quand elles sont pertinentes pour vous, elles nous aident davantage."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کی مفت ری رائٹس کا خرچ اشتہارات سے پورا ہوتا ہے۔ جب وہ آپ سے متعلق ہوں تو ہمیں زیادہ مدد ملتی ہے۔"
+          }
+        }
+      }
+    },
     "What you type is never used for ads.": {
       "localizations": {
         "es": {
@@ -12188,292 +12304,176 @@
         }
       }
     },
-    "Never miss\nwhat's new": {
+    "We'll let you know about new features and tips for writing better replies.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No te pierdas\nlas novedades"
+            "value": "Te avisaremos de las novedades y te daremos consejos para escribir mejores respuestas."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não perca\nas novidades"
+            "value": "Avisaremos sobre novidades e daremos dicas para escrever respostas melhores."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не пропустите\nновинки"
+            "value": "Мы расскажем о новых функциях и дадим советы, как писать ответы лучше."
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لا تفوّت\nالجديد"
+            "value": "سنخبرك بالميزات الجديدة ونقدّم لك نصائح لكتابة ردود أفضل."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不错过\n任何新功能"
+            "value": "我们会告诉你新功能，以及写出更好回复的技巧。"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "नई चीज़ों से\nअपडेट रहें"
+            "value": "हम आपको नए फ़ीचर और बेहतर जवाब लिखने के टिप्स के बारे में बताएँगे।"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verpasse\nnichts Neues"
+            "value": "Wir informieren dich über neue Funktionen und geben dir Tipps für bessere Antworten."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ne manquez\naucune nouveauté"
+            "value": "Nous vous parlerons des nouveautés et vous donnerons des conseils pour mieux répondre."
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "نئی چیزوں سے\nباخبر رہیں"
+            "value": "ہم آپ کو نئے فیچرز اور بہتر جواب لکھنے کے مشوروں کے بارے میں بتائیں گے۔"
           }
         }
       }
     },
-    "Help keep\nNeural Key free": {
+    "You can turn them off anytime in Settings.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ayuda a que Neural Key\nsiga siendo gratis"
+            "value": "Puedes desactivarlas cuando quieras en Ajustes."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajude o Neural Key\na continuar grátis"
+            "value": "Você pode desativá-las quando quiser nos Ajustes."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Помогите Neural Key\nостаться бесплатным"
+            "value": "Их можно отключить в любой момент в Настройках."
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "ساعدنا في إبقاء\nNeural Key مجانيًا"
+            "value": "يمكنك إيقافها في أي وقت من الإعدادات."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "帮助 Neural Key\n保持免费"
+            "value": "你可以随时在“设置”中关闭通知。"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neural Key को मुफ़्त\nरखने में मदद करें"
+            "value": "आप इन्हें सेटिंग्स में कभी भी बंद कर सकते हैं।"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hilf mit, Neural Key\nkostenlos zu halten"
+            "value": "Du kannst sie jederzeit in den Einstellungen ausschalten."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aidez Neural Key\nà rester gratuit"
+            "value": "Vous pouvez les désactiver à tout moment dans Réglages."
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neural Key کو مفت\nرکھنے میں مدد کریں"
+            "value": "آپ انہیں سیٹنگز میں کسی بھی وقت بند کر سکتے ہیں۔"
           }
         }
       }
     },
-    "New features and tips for writing better replies.": {
+    "Never miss what's new": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Novedades y consejos para escribir mejores respuestas."
+            "value": "No te pierdas las novedades"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Novidades e dicas para escrever respostas melhores."
+            "value": "Não perca as novidades"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Новые функции и советы, как писать ответы лучше."
+            "value": "Не пропустите новинки"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "ميزات جديدة ونصائح لكتابة ردود أفضل."
+            "value": "لا تفوّت الجديد"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新功能，以及写出更好回复的技巧。"
+            "value": "不错过任何新功能"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "नए फ़ीचर और बेहतर जवाब लिखने के टिप्स।"
+            "value": "नई चीज़ों से अपडेट रहें"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neue Funktionen und Tipps für bessere Antworten."
+            "value": "Verpasse nichts Neues"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des nouveautés et des conseils pour mieux répondre."
+            "value": "Ne manquez aucune nouveauté"
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "نئے فیچرز اور بہتر جواب لکھنے کے مشورے۔"
-          }
-        }
-      }
-    },
-    "Ads pay for your free rewrites.\nRelevant ads support us more.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los anuncios pagan tus reescrituras gratis.\nLos anuncios relevantes nos ayudan más."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Os anúncios pagam suas reescritas grátis.\nAnúncios relevantes nos ajudam mais."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Реклама оплачивает ваши бесплатные правки.\nПодходящая вам реклама помогает нам больше."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الإعلانات تموّل عمليات إعادة الكتابة المجانية.\nوالإعلانات المناسبة لك تدعمنا أكثر."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "广告支撑着你的免费改写。\n与你相关的广告对我们的支持更大。"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आपके मुफ़्त रीराइट का ख़र्च विज्ञापनों से निकलता है।\nआपके काम के विज्ञापनों से हमें ज़्यादा मदद मिलती है।"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Werbung bezahlt deine kostenlosen Umschreibungen.\nRelevante Werbung hilft uns mehr."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les pubs financent vos réécritures gratuites.\nLes pubs pertinentes nous aident davantage."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "آپ کی مفت ری رائٹس کا خرچ اشتہارات سے پورا ہوتا ہے۔\nمتعلقہ اشتہارات سے ہمیں زیادہ مدد ملتی ہے۔"
-          }
-        }
-      }
-    },
-    "Turn them off anytime in Settings.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desactívalas cuando quieras en Ajustes."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desative quando quiser nos Ajustes."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отключить можно в любой момент в Настройках."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أوقفها في أي وقت من الإعدادات."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可随时在“设置”中关闭。"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "सेटिंग्स में इन्हें कभी भी बंद करें।"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jederzeit in den Einstellungen ausschaltbar."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Désactivez-les à tout moment dans Réglages."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سیٹنگز میں انہیں کسی بھی وقت بند کریں۔"
+            "value": "نئی چیزوں سے باخبر رہیں"
           }
         }
       }
