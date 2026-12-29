@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 /// A page that opens over Settings, sliding in from the right.

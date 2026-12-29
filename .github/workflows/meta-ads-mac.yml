@@ -3,17 +3,31 @@ name: Meta Ads Tests (one round)
 
 on:
   workflow_call:
-    outputs:
-      started:
-        description: "yes when a Mac took a job"
-        value: ${{ jobs.took.outputs.started }}
 
 permissions:
   contents: read
   actions: read
 
 jobs:
+  # A job that found no Mac ends as cancelled; one that ran ends as success or failure. Then this round
+  # has nothing to do. (Asked here because GitHub drops a round's outputs when its test failed.)
+  before:
+    name: Did an earlier round run?
+    runs-on: ubuntu-latest
+    outputs:
+      ran: ${{ steps.look.outputs.ran }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ran=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.name | contains("Tracking question")) | select(.conclusion == "success" or .conclusion == "failure")] | length')
+          echo "ran=$ran" | tee -a "$GITHUB_OUTPUT"
+
   test:
+    needs: [before]
+    if: ${{ needs.before.outputs.ran == '0' }}
     name: Tracking question and ads (${{ matrix.mac }})
     # Two kinds of Mac, because GitHub often has none free.
     strategy:
@@ -69,21 +83,3 @@ jobs:
             simulator-captures/logs
             simulator-captures/screenshots
           if-no-files-found: warn
-
-  # A job that found no Mac ends as cancelled; one that ran ends as success or failure.
-  took:
-    name: Did a Mac take it?
-    needs: [test]
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    outputs:
-      started: ${{ steps.look.outputs.started }}
-    steps:
-      - id: look
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ran=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
-            --jq '[.jobs[] | select(.name | contains("Tracking question")) | select(.conclusion == "success" or .conclusion == "failure")] | length')
-          echo "Tests that ran on a Mac: $ran"
-          if [ "$ran" -gt 0 ]; then echo "started=yes" >> "$GITHUB_OUTPUT"; fi

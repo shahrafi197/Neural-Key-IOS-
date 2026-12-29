@@ -20,29 +20,29 @@ jobs:
     uses: ./.github/workflows/meta-ads-mac.yml
   round2:
     needs: [round1]
-    if: ${{ always() && needs.round1.outputs.started != 'yes' }}
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/meta-ads-mac.yml
   round3:
     needs: [round1, round2]
-    if: ${{ always() && needs.round1.outputs.started != 'yes' && needs.round2.outputs.started != 'yes' }}
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/meta-ads-mac.yml
   round4:
     needs: [round1, round2, round3]
-    if: ${{ always() && needs.round1.outputs.started != 'yes' && needs.round2.outputs.started != 'yes' && needs.round3.outputs.started != 'yes' }}
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/meta-ads-mac.yml
   round5:
     needs: [round1, round2, round3, round4]
-    if: ${{ always() && needs.round1.outputs.started != 'yes' && needs.round2.outputs.started != 'yes' && needs.round3.outputs.started != 'yes' && needs.round4.outputs.started != 'yes' }}
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/meta-ads-mac.yml
   round6:
     needs: [round1, round2, round3, round4, round5]
-    if: ${{ always() && needs.round1.outputs.started != 'yes' && needs.round2.outputs.started != 'yes' && needs.round3.outputs.started != 'yes' && needs.round4.outputs.started != 'yes' && needs.round5.outputs.started != 'yes' }}
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/meta-ads-mac.yml
   round7:
     needs: [round1, round2, round3, round4, round5, round6]
-    if: ${{ always() && needs.round1.outputs.started != 'yes' && needs.round2.outputs.started != 'yes' && needs.round3.outputs.started != 'yes' && needs.round4.outputs.started != 'yes' && needs.round5.outputs.started != 'yes' && needs.round6.outputs.started != 'yes' }}
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/meta-ads-mac.yml
   round8:
     needs: [round1, round2, round3, round4, round5, round6, round7]
-    if: ${{ always() && needs.round1.outputs.started != 'yes' && needs.round2.outputs.started != 'yes' && needs.round3.outputs.started != 'yes' && needs.round4.outputs.started != 'yes' && needs.round5.outputs.started != 'yes' && needs.round6.outputs.started != 'yes' && needs.round7.outputs.started != 'yes' }}
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/meta-ads-mac.yml
