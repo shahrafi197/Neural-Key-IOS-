@@ -4645,6 +4645,7 @@ final class ScreenCaptureTests: XCTestCase {
         let step = app.staticTexts["permission.step"]
         if title.label.hasPrefix("Never miss") {
             XCTAssertEqual(step.label, "Permission 1 of 2")
+            XCTAssertEqual(app.buttons["permission.continue"].label, "Allow")
             capture("231-notifications-sheet")
             app.buttons["permission.continue"].tap()
             XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about notifications after Continue")
@@ -4659,6 +4660,8 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertTrue(waitForLabel(title, prefix: "Help keep"), "The sheet about ads did not come up")
         Thread.sleep(forTimeInterval: 1)
         capture("232-ads-sheet")
+        // Apple rejects an "Allow" of our own before the tracking question.
+        XCTAssertEqual(app.buttons["permission.continue"].label, "Continue")
         // Only Continue takes it away.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
         app.otherElements["permission.sheet"].firstMatch.swipeDown()
