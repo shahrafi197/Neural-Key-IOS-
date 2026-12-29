@@ -27,7 +27,6 @@ final class NativeAdManager {
     @ObservationIgnored private var preloadedAd: NativeAd?
     @ObservationIgnored private var preloadedAt: Date?
     @ObservationIgnored private var wantsAd = false
-    @ObservationIgnored private var isSDKStarted = false
     @ObservationIgnored private let delegate = LoaderDelegate()
     @ObservationIgnored private let clickDelegate = NativeClickDelegate()
 
@@ -47,17 +46,9 @@ final class NativeAdManager {
         return RemoteSettings.current.adsEnabled && !PremiumStatus.isActive
     }
 
-    /// Starts the Google Mobile Ads SDK once, at launch.
-    func startSDK() {
-        guard !isSDKStarted else { return }
-        isSDKStarted = true
-        MobileAds.shared.start()
-        AdDebugLog.note("SDK", "started, app id \(Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") as? String ?? "missing")")
-    }
-
     /// Loads the next ad in the background, unless one is ready or already on its way.
     func preload() {
-        guard adsEnabled else { return }
+        guard adsEnabled, AdsSDK.isReady else { return }
         dropStalePreloadedAd()
         guard preloadedAd == nil, adLoader == nil else { return }
         request()
@@ -98,6 +89,8 @@ final class NativeAdManager {
     }
 
     private func request() {
+        // Not started yet (iOS's tracking question comes first): `preload` asks once it is.
+        guard AdsSDK.isReady else { return }
         let unitID = RemoteSettings.current.nativeAdID
         let loader = AdLoader(adUnitID: unitID, rootViewController: nil, adTypes: [.native], options: nil)
         loader.delegate = delegate

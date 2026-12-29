@@ -13,7 +13,7 @@ struct NeuralKeyApp: App {
         AdInstallReport.sendIfNeeded()
         // Started from scratch: if the app had just sent the user to Settings, Full Access changed.
         FullAccessTrip.resolveAtLaunch()
-        NativeAdManager.shared.startSDK()
+        AdsSDK.startIfAnswered()
         RemoteConfigSync.start()
         FontRegistrar.registerBundledFonts()
         AppLocalization.configureLayoutDirection()

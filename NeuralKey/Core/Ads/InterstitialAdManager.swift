@@ -64,7 +64,7 @@ final class InterstitialAdManager {
 
     /// Loads the next ad in the background, unless one is ready or already on its way.
     func preload() {
-        guard adsEnabled else { return }
+        guard adsEnabled, AdsSDK.isReady else { return }
         dropStaleAd()
         guard ad == nil, !isLoading else { return }
         isLoading = true
@@ -104,7 +104,7 @@ final class InterstitialAdManager {
         preload()
         Task { @MainActor in
             let deadline = Date().addingTimeInterval(timeout)
-            while ad == nil, isLoading, Date() < deadline {
+            while ad == nil, isLoading || AdsSDK.isStarting, Date() < deadline {
                 try? await Task.sleep(for: .milliseconds(200))
             }
             show(at: placement, underClosingAd: underClosingAd, then: action)

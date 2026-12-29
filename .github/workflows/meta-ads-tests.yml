@@ -1,0 +1,52 @@
+# Builds the app with Meta's ad SDK and runs the test of iOS's tracking question before the ads.
+name: Meta Ads Tests
+
+on:
+  push:
+    branches: [claude/project-thread-l1vw8p]
+
+concurrency:
+  group: meta-ads-tests
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tracking question and ads (${{ matrix.mac }})
+    # Two kinds of Mac, because GitHub often has none free.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26-intel, xcode-27]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 90
+    env:
+      OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
+      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test95TrackingQuestionBeforeAds,NeuralKeyUITests/ScreenCaptureTests/test94AdInstallReport
+    steps:
+      - uses: actions/checkout@v7
+      - name: Newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          APP=$(ls -d /Applications/Xcode_*.app | grep -viE "beta|_rc" | sort -V | tail -1)
+          sudo xcode-select --switch "$APP/Contents/Developer"
+          xcodebuild -version
+          xcrun simctl list runtimes | grep iOS
+      - name: Build and test
+        run: bash scripts/ci/run_simulator_capture.sh
+      - name: Failures and the ad log
+        if: always()
+        run: |
+          grep -hE "error:|\*\* (BUILD|TEST)[A-Z -]* FAILED|Test Case .* (failed|passed)" "$OUTPUT_DIR"/logs/*.log | sort -u | head -30 || true
+          grep -hE "SDK: |tracking_permission|: load|Undefined symbol|duplicate" "$OUTPUT_DIR"/logs/*.log | sort -u | head -40 || true
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: meta-ads-${{ matrix.mac }}
+          path: |
+            simulator-captures/logs
+            simulator-captures/screenshots
+          if-no-files-found: warn

@@ -23,6 +23,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>This lets us measure our ads and show you more relevant ones. What you type is never used for this.</string>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-6846092735508386~4029397732</string>
 	<key>GADNativeAdValidatorEnabled</key>
@@ -32,6 +34,14 @@
 		<dict>
 			<key>SKAdNetworkIdentifier</key>
 			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>v9wttpbfk9.skadnetwork</string>
+		</dict>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>n38lu8286q.skadnetwork</string>
 		</dict>
 	</array>
 	<key>UILaunchScreen</key>

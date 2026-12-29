@@ -4600,8 +4600,8 @@ final class ScreenCaptureTests: XCTestCase {
         }
     }
 
-    /// Ads on Facebook and Instagram: the first launch registers the install with Apple, once, and a new
-    /// user never sees iOS's tracking question.
+    /// Ads on Facebook and Instagram: the first launch registers the install with Apple, once, without
+    /// waiting for iOS's tracking question (left out of this test).
     @MainActor
     func test94AdInstallReport() {
         continueAfterFailure = true
@@ -4614,6 +4614,41 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertFalse(question.waitForExistence(timeout: 5), "iOS asked something on the first screen")
         capture("230-first-screen-no-question")
         print("Log:\n\(debugLog(app))")
+    }
+
+    /// Ads from Google and Meta (AdMob mediation): a new user's first screen asks iOS's tracking question,
+    /// and the ad networks start only after the answer. "Ask App Not to Track" gets ads too. A
+    /// second launch asks nothing. A new simulator each time: iOS asks once per install.
+    @MainActor
+    func test95TrackingQuestionBeforeAds() {
+        continueAfterFailure = true
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        let app = makeApp(showsAds: true)
+        app.launchArguments += ["-NKResetPreferences", "YES", "-NKAsksTracking", "YES"]
+        app.launch()
+        XCTAssertTrue(element(Identifier.languageDone, in: app).waitForExistence(timeout: 20), "Language screen did not appear")
+        XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about tracking on the first screen")
+        XCTAssertFalse(debugLog(app).contains("SDK: started"), "The ad networks should wait for the answer")
+        XCTAssertFalse(debugLog(app).contains(": loading ca-app-pub"), "No ad should be requested before the answer")
+        capture("232-tracking-question")
+        // On iOS 27 the button is there twice (one inside the other).
+        question.buttons["Ask App Not to Track"].firstMatch.tap()
+        XCTAssertTrue(waitForLog("Analytics: tracking_permission granted=0", in: app), "The answer was not recorded")
+        XCTAssertTrue(waitForLog("SDK: Meta adapter linked", in: app), "Google's Meta adapter is not in the build")
+        XCTAssertTrue(waitForLog("SDK: ready", in: app, timeout: 60), "The ad networks did not start")
+        XCTAssertTrue(waitForLog("Native: loading ca-app-pub", in: app), "No ad was requested after the answer")
+        print("Log after the question:\n\(debugLog(app))")
+        app.terminate()
+
+        // Someone who already set up the app: straight to Home, and never asked again.
+        let again = makeApp(showsAds: true)
+        again.launchArguments += ["-NKAsksTracking", "YES", "-NKSkipKeyboardSetup", "YES", "-NKInitialRoute", "home"]
+        again.launch()
+        XCTAssertTrue(element(Identifier.homeTitle, in: again).waitForExistence(timeout: Timing.launchTimeout), "Home did not open")
+        XCTAssertFalse(question.waitForExistence(timeout: 5), "The tracking question should come only once")
+        XCTAssertTrue(waitForLog("Native: loaded", in: again, timeout: 60), "No test ad on Home")
+        capture("233-home-ad-after-question")
+        print("Log at Home:\n\(debugLog(again))")
     }
 
     /// The keyboard's Refill, the first time: the calculator video starts downloading as the splash

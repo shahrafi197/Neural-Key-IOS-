@@ -61,6 +61,11 @@ enum AppAnalytics {
         Analytics.setUserProperty(granted ? "yes" : "no", forName: "notifications")
     }
 
+    /// The answer to iOS's tracking question.
+    static func trackingPermission(_ granted: Bool) {
+        log("tracking_permission", ["granted": granted ? 1 : 0])
+    }
+
     static func screen(_ name: String) {
         log(AnalyticsEventScreenView, [AnalyticsParameterScreenName: name, AnalyticsParameterScreenClass: name])
     }
