@@ -12013,6 +12013,470 @@
           }
         }
       }
+    },
+    "Help keep Neural Key free": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuda a que Neural Key siga siendo gratis"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajude o Neural Key a continuar grátis"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помогите Neural Key остаться бесплатным"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ساعدنا في إبقاء Neural Key مجانيًا"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帮助 Neural Key 保持免费"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neural Key को मुफ़्त रखने में मदद करें"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilf mit, Neural Key kostenlos zu halten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aidez Neural Key à rester gratuit"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neural Key کو مفت رکھنے میں مدد کریں"
+          }
+        }
+      }
+    },
+    "Ads pay for your free rewrites. When they are relevant to you, they support us more.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los anuncios pagan tus reescrituras gratis. Cuando son relevantes para ti, nos ayudan más."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os anúncios pagam suas reescritas grátis. Quando são relevantes para você, eles nos ajudam mais."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Реклама оплачивает ваши бесплатные правки. Когда она вам подходит, она помогает нам больше."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإعلانات تموّل عمليات إعادة الكتابة المجانية. وعندما تكون مناسبة لك، فإنها تدعمنا أكثر."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "广告支撑着你的免费改写。广告与你越相关，对我们的支持就越大。"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके मुफ़्त रीराइट का ख़र्च विज्ञापनों से निकलता है। जब वे आपके काम के होते हैं, तो हमें ज़्यादा मदद मिलती है।"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werbung bezahlt deine kostenlosen Umschreibungen. Wenn sie für dich relevant ist, hilft sie uns mehr."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les pubs financent vos réécritures gratuites. Quand elles sont pertinentes pour vous, elles nous aident davantage."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کی مفت ری رائٹس کا خرچ اشتہارات سے پورا ہوتا ہے۔ جب وہ آپ سے متعلق ہوں تو ہمیں زیادہ مدد ملتی ہے۔"
+          }
+        }
+      }
+    },
+    "What you type is never used for ads.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que escribes nunca se usa para anuncios."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que você digita nunca é usado para anúncios."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "То, что вы печатаете, никогда не используется для рекламы."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يُستخدم ما تكتبه للإعلانات أبدًا."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你输入的内容绝不会用于广告。"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आप जो टाइप करते हैं, उसका इस्तेमाल विज्ञापनों के लिए कभी नहीं होता।"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was du tippst, wird nie für Werbung verwendet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que vous tapez n’est jamais utilisé pour la publicité."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ جو ٹائپ کرتے ہیں وہ اشتہارات کے لیے کبھی استعمال نہیں ہوتا۔"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متابعة"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जारी रखें"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جاری رکھیں"
+          }
+        }
+      }
+    },
+    "Next, iOS will ask for your choice.\nThe app works the same either way.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A continuación, iOS te pedirá que elijas.\nLa app funciona igual en ambos casos."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A seguir, o iOS vai pedir sua escolha.\nO app funciona igual de qualquer forma."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Далее iOS попросит вас сделать выбор.\nПриложение работает одинаково в любом случае."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعد ذلك، سيسألك iOS عن اختيارك.\nيعمل التطبيق بالطريقة نفسها في الحالتين."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接下来，iOS 会请你做出选择。\n无论怎么选，App 的功能都一样。"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसके बाद iOS आपसे आपकी पसंद पूछेगा।\nदोनों ही सूरत में ऐप एक जैसा काम करता है।"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Nächstes fragt iOS nach deiner Wahl.\nDie App funktioniert in beiden Fällen gleich."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS va ensuite vous demander votre choix.\nL’app fonctionne de la même façon dans les deux cas."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس کے بعد iOS آپ سے آپ کا انتخاب پوچھے گا۔\nدونوں صورتوں میں ایپ ایک جیسا کام کرتی ہے۔"
+          }
+        }
+      }
+    },
+    "We'll let you know about new features and tips for writing better replies.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te avisaremos de las novedades y te daremos consejos para escribir mejores respuestas."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisaremos sobre novidades e daremos dicas para escrever respostas melhores."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы расскажем о новых функциях и дадим советы, как писать ответы лучше."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سنخبرك بالميزات الجديدة ونقدّم لك نصائح لكتابة ردود أفضل."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我们会告诉你新功能，以及写出更好回复的技巧。"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हम आपको नए फ़ीचर और बेहतर जवाब लिखने के टिप्स के बारे में बताएँगे।"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wir informieren dich über neue Funktionen und geben dir Tipps für bessere Antworten."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nous vous parlerons des nouveautés et vous donnerons des conseils pour mieux répondre."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہم آپ کو نئے فیچرز اور بہتر جواب لکھنے کے مشوروں کے بارے میں بتائیں گے۔"
+          }
+        }
+      }
+    },
+    "You can turn them off anytime in Settings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes desactivarlas cuando quieras en Ajustes."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você pode desativá-las quando quiser nos Ajustes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Их можно отключить в любой момент в Настройках."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمكنك إيقافها في أي وقت من الإعدادات."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你可以随时在“设置”中关闭通知。"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आप इन्हें सेटिंग्स में कभी भी बंद कर सकते हैं।"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst sie jederzeit in den Einstellungen ausschalten."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez les désactiver à tout moment dans Réglages."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ انہیں سیٹنگز میں کسی بھی وقت بند کر سکتے ہیں۔"
+          }
+        }
+      }
+    },
+    "Never miss what's new": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No te pierdas las novedades"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não perca as novidades"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не пропустите новинки"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تفوّت الجديد"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不错过任何新功能"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नई चीज़ों से अपडेट रहें"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verpasse nichts Neues"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne manquez aucune nouveauté"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نئی چیزوں سے باخبر رہیں"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

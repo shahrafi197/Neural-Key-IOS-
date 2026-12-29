@@ -2,8 +2,8 @@ import AppTrackingTransparency
 import UIKit
 
 /// iOS's question whether the app may track the user across other companies' apps and websites,
-/// asked once: on the first screen after the splash (a new user's language screen, or Home for
-/// someone who already set up an earlier version). The app works the same whatever the answer.
+/// asked once, on Home, after our own sheet that says why (`PermissionSheet`, shown by `AppRouter`).
+/// The app works the same whatever the answer.
 ///
 /// It is there for the ads in the app (Meta Audience Network needs it: `AdsSDK` starts after the answer)
 /// and for our own ads on Facebook and Instagram (`MetaEvents` starts only after "Allow"). Premium
@@ -23,9 +23,12 @@ enum TrackingPermission {
         return !wasAsked && ATTrackingManager.trackingAuthorizationStatus == .notDetermined
     }
 
+    /// This user is to be asked now.
+    static var isDue: Bool { isPending && !PremiumStatus.isActive }
+
     /// Asks (when not answered before), then runs `action`.
-    static func ask(then action: @escaping @MainActor () -> Void = {}) {
-        guard isPending, !PremiumStatus.isActive else {
+    static func ask(then action: @escaping @MainActor () -> Void) {
+        guard isDue else {
             action()
             return
         }

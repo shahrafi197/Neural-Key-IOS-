@@ -49,6 +49,10 @@ enum AccessibilityID {
     static let offerSubscribe = "offer.subscribe"
     static let offerWatchAd = "offer.watchAd"
     static let offerClose = "offer.close"
+
+    static let permissionSheet = "permission.sheet"
+    static let permissionTitle = "permission.title"
+    static let permissionContinue = "permission.continue"
     static let homeRewritesUnlimited = "home.rewrites.unlimited"
 
     static func premiumPlan(_ plan: PremiumPlan) -> String {

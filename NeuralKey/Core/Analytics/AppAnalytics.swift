@@ -61,6 +61,11 @@ enum AppAnalytics {
         Analytics.setUserProperty(granted ? "yes" : "no", forName: "notifications")
     }
 
+    /// The sheet that comes before one of iOS's questions (notifications or tracking) is on screen.
+    static func permissionExplained(_ topic: PermissionTopic) {
+        log("permission_explained", ["topic": topic.rawValue])
+    }
+
     /// The answer to iOS's tracking question.
     static func trackingPermission(_ granted: Bool) {
         log("tracking_permission", ["granted": granted ? 1 : 0])

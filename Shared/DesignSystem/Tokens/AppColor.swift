@@ -86,6 +86,7 @@ enum AppColor {
     static let offerSeparator = Color(hex: 0x24272D)
     static let offerTile = Color(hex: 0x1C2331)
     static let offerAdButton = Color(hex: 0x1B2029)
+    static let offerLogo = Color(hex: 0x09090A)
     static let offerLink = Color(hex: 0xB7BECA)
     static let offerLinkSeparator = Color(hex: 0x6C6D70)
 

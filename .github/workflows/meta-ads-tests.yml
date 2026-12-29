@@ -1,4 +1,4 @@
-# Builds the app with Meta's ad SDK and runs the test of iOS's tracking question before the ads.
+# Builds the app with both of Meta's SDKs and runs the tests of the sheets and questions on Home.
 name: Meta Ads Tests
 
 on:
@@ -19,12 +19,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26-intel, xcode-27]
+        mac: [macos-26-intel, macos-26, xcode-27]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
       OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
-      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test94AdInstallReport,NeuralKeyUITests/ScreenCaptureTests/test95TrackingQuestionBeforeAds,NeuralKeyUITests/ScreenCaptureTests/test96TrackingQuestionAfterUpdate
+      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test94AdInstallReport,NeuralKeyUITests/ScreenCaptureTests/test95TrackingQuestionBeforeAds,NeuralKeyUITests/ScreenCaptureTests/test96TrackingAllowed,NeuralKeyUITests/ScreenCaptureTests/test97PermissionSheetLanguages
     steps:
       - uses: actions/checkout@v7
       - name: Newest Xcode

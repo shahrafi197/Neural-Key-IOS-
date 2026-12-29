@@ -1671,6 +1671,7 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertTrue(element(Identifier.homeTitle, in: app).waitForExistence(timeout: Timing.launchTimeout), "Home did not open after setup")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.alerts.buttons["Allow"]
+        continueFromPermissionSheet(app)
         XCTAssertTrue(allow.waitForExistence(timeout: 10), "iOS did not ask about notifications on Home")
         capture("183-notification-prompt")
         allow.tap()
@@ -1731,6 +1732,7 @@ final class ScreenCaptureTests: XCTestCase {
         }
         XCTAssertTrue(element(Identifier.homeTitle, in: app).waitForExistence(timeout: Timing.launchTimeout), "Home did not open after setup")
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
+        continueFromPermissionSheet(app)
         if allow.waitForExistence(timeout: 10) {
             allow.tap()
             expect(["Analytics: notification_prompt_shown", "Analytics: notification_permission granted=1"], "Notifications")
@@ -1972,6 +1974,7 @@ final class ScreenCaptureTests: XCTestCase {
         let alerts = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts
         let video = app.descendants(matching: .any)["guide.video"]
         let answer = ProcessInfo.processInfo.environment["NK_NOTIFICATION_ANSWER"] == "allow" ? "Allow" : "Don’t Allow"
+        continueFromPermissionSheet(app)
         if alerts.firstMatch.waitForExistence(timeout: 10) {
             XCTAssertFalse(video.exists, "The video should wait for the notifications answer")
             capture("193-prompt-before-video")
@@ -2124,6 +2127,7 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertTrue(element(Identifier.homeTitle, in: app).waitForExistence(timeout: Timing.launchTimeout), "Home did not open")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.alerts.buttons["Allow"]
+        continueFromPermissionSheet(app)
         XCTAssertTrue(allow.waitForExistence(timeout: 10), "Back from Settings, iOS did not ask about notifications on Home")
         capture("185-trip-notification-prompt")
         guard allow.exists else { return }
@@ -3773,6 +3777,7 @@ final class ScreenCaptureTests: XCTestCase {
             primaryAction.tap()
         }
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
+        continueFromPermissionSheet(app)
         XCTAssertTrue(allow.waitForExistence(timeout: 15), "iOS did not ask about notifications")
         allow.tap()
         XCTAssertTrue(waitForVideoToPlay(app, timeout: 30), "How-to-use video did not play")
@@ -4617,59 +4622,76 @@ final class ScreenCaptureTests: XCTestCase {
         print("Log:\n\(debugLog(app))")
     }
 
-    /// Ads from Google and Meta (AdMob mediation): a new user's first screen asks iOS's tracking question,
-    /// and the ad networks start only after the answer. "Ask App Not to Track" gets ads too. A
-    /// second launch asks nothing.
+    /// Ads from Google and Meta (AdMob mediation): a new user isn't asked anything before Home. There iOS asks
+    /// about notifications, then about tracking, each after our own sheet, and the ad networks start only after the answer.
+    /// "Ask App Not to Track" gets ads too. The next launch asks nothing.
     @MainActor
     func test95TrackingQuestionBeforeAds() {
         continueAfterFailure = true
         let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        let app = makeApp(showsAds: true)
+        let new = makeApp(showsAds: true)
         // iOS asks once per install: as if this were a new one.
-        app.resetAuthorizationStatus(for: .userTracking)
-        app.launchArguments += ["-NKResetPreferences", "YES", "-NKAsksTracking", "YES", "-NKMetaEvents", "YES"]
-        app.launch()
-        XCTAssertTrue(element(Identifier.languageDone, in: app).waitForExistence(timeout: 20), "Language screen did not appear")
-        XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about tracking on the first screen")
+        new.resetAuthorizationStatus(for: .userTracking)
+        new.launchArguments += ["-NKResetPreferences", "YES", "-NKAsksTracking", "YES"]
+        new.launch()
+        XCTAssertTrue(element(Identifier.languageDone, in: new).waitForExistence(timeout: 20), "Language screen did not appear")
+        XCTAssertFalse(question.waitForExistence(timeout: 5), "The tracking question should wait for Home")
+        XCTAssertFalse(debugLog(new).contains("SDK: started"), "The ad networks should wait for the answer")
+        new.terminate()
+
+        let app = launchToPermissionSheet(extra: ["-NKAsksNotifications", "YES"])
+        // Notifications first (iOS asks once per install, so only on a fresh one).
+        if app.staticTexts["Never miss what's new"].exists {
+            capture("231-notifications-sheet")
+            app.buttons["permission.continue"].tap()
+            XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about notifications after Continue")
+            capture("231-notifications-question")
+            question.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(waitForLog("Analytics: notification_permission", in: app), "The notifications answer was not recorded")
+        } else {
+            print("Notifications: answered in an earlier test, no sheet")
+        }
+        XCTAssertTrue(app.staticTexts["Help keep Neural Key free"].waitForExistence(timeout: 10), "The sheet about ads did not come up")
+        Thread.sleep(forTimeInterval: 1)
+        capture("232-ads-sheet")
+        // Only Continue takes it away.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        app.otherElements["permission.sheet"].firstMatch.swipeDown()
+        XCTAssertTrue(app.buttons["permission.continue"].isHittable, "The sheet closed without Continue")
+        XCTAssertFalse(question.exists, "iOS should ask only after Continue")
         XCTAssertFalse(debugLog(app).contains("SDK: started"), "The ad networks should wait for the answer")
         XCTAssertFalse(debugLog(app).contains(": loading ca-app-pub"), "No ad should be requested before the answer")
-        capture("232-tracking-question")
+        app.buttons["permission.continue"].tap()
+        XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about tracking after Continue")
+        capture("233-tracking-question")
         // On iOS 27 the button is there twice (one inside the other).
         question.buttons["Ask App Not to Track"].firstMatch.tap()
         XCTAssertTrue(waitForLog("Analytics: tracking_permission granted=0", in: app), "The answer was not recorded")
         XCTAssertTrue(waitForLog("SDK: Meta adapter linked", in: app), "Google's Meta adapter is not in the build")
         XCTAssertTrue(waitForLog("SDK: ready", in: app, timeout: 60), "The ad networks did not start")
-        XCTAssertTrue(waitForLog("Native: loading ca-app-pub", in: app), "No ad was requested after the answer")
+        XCTAssertTrue(waitForLog("Native: loaded", in: app, timeout: 60), "No test ad on Home")
+        XCTAssertFalse(app.buttons["permission.continue"].exists, "The sheet should be gone")
         XCTAssertFalse(debugLog(app).contains("Meta: started"), "Meta's app events should not start after a refusal")
+        capture("234-home-ad-after-refusal")
         print("Log after the question:\n\(debugLog(app))")
         app.terminate()
 
-        // The next launch, with setup done: Home shows an ad, and nothing is asked again.
-        let again = makeApp(showsAds: true)
-        again.launchArguments += ["-NKAsksTracking", "YES", "-NKOnboardingDone", "YES", "-NKDisableInterstitial", "YES"]
-        again.launch()
-        XCTAssertTrue(element(Identifier.homeTitle, in: again).waitForExistence(timeout: Timing.launchTimeout), "Home did not open")
-        XCTAssertFalse(question.waitForExistence(timeout: 5), "The tracking question should come only once")
-        XCTAssertTrue(waitForLog("Native: loaded", in: again, timeout: 60), "No test ad on Home")
-        capture("233-home-ad-after-question")
-        print("Log at Home:\n\(debugLog(again))")
-    }
-
-    /// Someone who updates from a version without the question: the splash goes straight to Home, which
-    /// asks. "Allow" is recorded, then the ad networks and Meta's app events start and Home's ad loads.
-    @MainActor
-    func test96TrackingQuestionAfterUpdate() {
-        continueAfterFailure = true
-        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        let app = makeApp(showsAds: true)
-        app.resetAuthorizationStatus(for: .userTracking)
-        app.launchArguments += ["-NKAsksTracking", "YES", "-NKOnboardingDone", "YES", "-NKDisableInterstitial", "YES", "-NKMetaEvents", "YES"]
+        // The next launch: nothing is asked again.
         app.launch()
         XCTAssertTrue(element(Identifier.homeTitle, in: app).waitForExistence(timeout: Timing.launchTimeout), "Home did not open")
-        XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about tracking on Home")
-        XCTAssertFalse(debugLog(app).contains("SDK: started"), "The ad networks should wait for the answer")
-        XCTAssertFalse(debugLog(app).contains(": loading ca-app-pub"), "No ad should be requested before the answer")
-        capture("234-tracking-question-on-home")
+        XCTAssertFalse(app.buttons["permission.continue"].waitForExistence(timeout: 5), "The sheet should come only once")
+        XCTAssertFalse(question.exists, "The tracking question should come only once")
+    }
+
+    /// "Allow" on iOS's question is recorded, then the ad networks and Meta's app events start and
+    /// Home's ad loads.
+    @MainActor
+    func test96TrackingAllowed() {
+        continueAfterFailure = true
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        let app = launchToPermissionSheet()
+        app.buttons["permission.continue"].tap()
+        XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about tracking after Continue")
         question.buttons["Allow"].firstMatch.tap()
         XCTAssertTrue(waitForLog("Analytics: tracking_permission granted=1", in: app), "The answer was not recorded")
         XCTAssertTrue(waitForLog("SDK: ready", in: app, timeout: 60), "The ad networks did not start")
@@ -4681,6 +4703,46 @@ final class ScreenCaptureTests: XCTestCase {
         }
         capture("235-home-ad-after-allow")
         print("Log after Allow:\n\(debugLog(app))")
+    }
+
+    /// The sheet before iOS's tracking question, in every language.
+    @MainActor
+    func test97PermissionSheetLanguages() {
+        continueAfterFailure = true
+        for language in Self.languages where language != "english" {
+            let app = launchToPermissionSheet(language: language)
+            capture("236-ad-support-sheet-\(language)")
+            app.terminate()
+        }
+    }
+
+    /// Our sheet before one of iOS's questions, when it comes up (not when iOS already has the answer).
+    @MainActor
+    private func continueFromPermissionSheet(_ app: XCUIApplication) {
+        let button = app.buttons["permission.continue"]
+        if button.waitForExistence(timeout: 10) {
+            Thread.sleep(forTimeInterval: 1)
+            button.tap()
+        }
+    }
+
+    /// Someone who set up an earlier version: the splash goes straight to Home, where the sheet comes up.
+    @MainActor
+    private func launchToPermissionSheet(language: String = "english", extra: [String] = []) -> XCUIApplication {
+        let app = makeApp(showsAds: true)
+        app.resetAuthorizationStatus(for: .userTracking)
+        app.launchArguments += [
+            "-NKSelectedLanguage", language, "-NKAsksTracking", "YES", "-NKOnboardingDone", "YES",
+            "-NKDisableInterstitial", "YES", "-NKMetaEvents", "YES",
+        ] + extra
+        app.launch()
+        XCTAssertTrue(
+            app.buttons["permission.continue"].waitForExistence(timeout: Timing.launchTimeout),
+            "\(language): the sheet did not come up on Home"
+        )
+        // It has slid up.
+        Thread.sleep(forTimeInterval: 1)
+        return app
     }
 
     /// The keyboard's Refill, the first time: the calculator video starts downloading as the splash

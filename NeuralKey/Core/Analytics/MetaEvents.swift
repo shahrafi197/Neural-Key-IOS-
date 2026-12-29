@@ -20,6 +20,7 @@ import UIKit
 @MainActor
 enum MetaEvents {
     private static var isStarted = false
+    private static let setupDueKey = "NKMetaSetupDue"
     /// A link that arrived before the SDK started.
     private static var pendingLink: URL?
 
@@ -47,15 +48,23 @@ enum MetaEvents {
             pendingLink = nil
             opened(link)
         }
+        if UserDefaults.standard.bool(forKey: setupDueKey) {
+            setupComplete()
+        }
         #if DEBUG
         noteInstallAnswer()
         #endif
     }
 
     /// The keyboard is added with Full Access: the new user is ready to use Neural Key.
-    /// Meta's "Complete tutorial", once per install.
+    /// Meta's "Complete tutorial", once per install. A new user gets here before the tracking question
+    /// (Home asks it): it is kept until then, and sent only after "Allow".
     static func setupComplete() {
-        guard isStarted else { return }
+        guard isStarted else {
+            UserDefaults.standard.set(true, forKey: setupDueKey)
+            return
+        }
+        UserDefaults.standard.removeObject(forKey: setupDueKey)
         AppEvents.shared.logEvent(.completedTutorial)
         AdDebugLog.note("Meta", "setup complete")
     }

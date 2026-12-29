@@ -150,6 +150,7 @@ extension AppTextStyle {
     static let offerSubtitle = AppTextStyle(weight: .regular, size: 16.5, tracking: -0.2, reference: .large)
     static let offerFeatureTitle = AppTextStyle(weight: .semibold, size: 18.5, tracking: -0.1, reference: .large)
     static let offerFeatureDetail = AppTextStyle(weight: .regular, size: 13.5, reference: .large)
+    static let permissionPromise = AppTextStyle(weight: .medium, size: 15, reference: .large)
     static let offerPrice = AppTextStyle(weight: .semibold, size: 20, reference: .large)
     static let offerTerms = AppTextStyle(weight: .regular, size: 14.25, tracking: -0.15, reference: .large)
     static let offerButton = AppTextStyle(weight: .semibold, size: 18.9, tracking: -0.6, reference: .large)

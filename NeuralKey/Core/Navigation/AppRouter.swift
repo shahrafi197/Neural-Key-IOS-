@@ -33,6 +33,10 @@ final class AppRouter {
     @ObservationIgnored private var afterCalculatorVideo: (@MainActor (Bool) -> Void)?
     /// It could not play: ads only, until the next launch.
     @ObservationIgnored private var didCalculatorVideoFail = false
+    /// The sheet on Home that says what iOS asks next, and why.
+    private(set) var permissionSheet: PermissionSheetContent?
+    /// What comes after its Continue: iOS's question.
+    @ObservationIgnored private var afterPermissionSheet: (@MainActor () -> Void)?
     var isSettingsPresented = false
     /// Goes up each time something asks Home to show the rewarded ad (the keyboard's Get More).
     private(set) var rewardRequests = 0
@@ -118,6 +122,9 @@ final class AppRouter {
         isSettingsPresented = false
         settingsPage = nil
         isPremiumPresented = false
+        // Home shows it again after the splash.
+        permissionSheet = nil
+        afterPermissionSheet = nil
         pendingLink = link
         isLeavingSplash = false
         AppAnalytics.log("refill_opened")
@@ -158,13 +165,6 @@ final class AppRouter {
         isLeavingSplash = false
         route = newRoute
         OnboardingProgress.record(newRoute)
-        if newRoute == .languageSelection {
-            // A new user's first screen: iOS's tracking question, over it.
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(600))
-                TrackingPermission.ask()
-            }
-        }
         if newRoute == .home, previous != .home {
             arrivedHome(fromSetup: previous != .splash)
         }
@@ -174,12 +174,58 @@ final class AppRouter {
         }
     }
 
-    /// The first time Home opens, iOS asks about notifications; after the answer, an ad (the
-    /// splash already showed one when Home came from it).
+    /// Our sheet about the topic, then `next` (iOS's question) once the user continues.
+    private func explain(_ content: PermissionSheetContent, then next: @escaping @MainActor () -> Void) {
+        guard route == .home else {
+            next()
+            return
+        }
+        afterPermissionSheet = next
+        permissionSheet = content
+        AppAnalytics.permissionExplained(content.topic)
+    }
+
+    /// The sheet's Continue: it slides away, then iOS asks.
+    func continueFromPermissionSheet() {
+        guard permissionSheet != nil else { return }
+        permissionSheet = nil
+        let next = afterPermissionSheet
+        afterPermissionSheet = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            next?()
+        }
+    }
+
+    /// iOS's two questions, each after our sheet about it: notifications, then tracking (the ads wait
+    /// for that answer). Then `next`. A question already answered is skipped, with its sheet.
+    private func askPermissions(then next: @escaping @MainActor () -> Void) async {
+        let asksNotifications = await NotificationPermission.isDue()
+        let isOneOfTwo = asksNotifications && TrackingPermission.isDue
+        let askTracking: @MainActor () -> Void = { [weak self] in
+            guard let self, TrackingPermission.isDue else {
+                next()
+                return
+            }
+            explain(PermissionSheetContent(topic: .ads, isOneOfTwo: isOneOfTwo)) {
+                TrackingPermission.ask(then: next)
+            }
+        }
+        guard asksNotifications else {
+            NotificationPermission.ask(then: askTracking)
+            return
+        }
+        explain(PermissionSheetContent(topic: .notifications, isOneOfTwo: isOneOfTwo)) {
+            NotificationPermission.ask(then: askTracking)
+        }
+    }
+
+    /// The first time Home opens, iOS asks about notifications and tracking (`askPermissions`); after the
+    /// answers, an ad (the splash already showed one when Home came from it).
     ///
-    /// After setup: the notifications prompt (unless answered before), then, once it is gone and
-    /// the app is active again, the after-setup video (whatever the answer), then the ad. Never
-    /// two at once: each waits for the one before.
+    /// After setup: the questions (unless answered before), then, once they are gone and the app is
+    /// active again, the after-setup video (whatever the answers), then the ad. Never two at once:
+    /// each waits for the one before.
     private func arrivedHome(fromSetup: Bool, after delay: Duration = .milliseconds(400)) {
         if fromSetup {
             AppAnalytics.onboardingComplete(KeyboardSetupStatus.current)
@@ -189,24 +235,21 @@ final class AppRouter {
         Task { @MainActor [weak self] in
             // Home first, then the prompt over it.
             try? await Task.sleep(for: delay)
-            // The tracking question first, for someone who set up a version without it.
-            TrackingPermission.ask {
-                NotificationPermission.ask {
-                    // The welcome notification comes once all of this is over (after the ad closes).
-                    guard fromSetup, let self else {
+            await self?.askPermissions {
+                // The welcome notification comes once all of this is over (after the ad closes).
+                guard fromSetup, let self else {
+                    NotificationPermission.sendWelcomeIfDue()
+                    return
+                }
+                self.presentAfterSetupVideo {
+                    // `isAdShown` in guide_videos' after_setup can switch this first-time ad off.
+                    guard RemoteSettings.current.afterSetupAdShown else {
+                        AdDebugLog.note("Interstitial", "after setup: off (isAdShown false)")
                         NotificationPermission.sendWelcomeIfDue()
                         return
                     }
-                    self.presentAfterSetupVideo {
-                        // `isAdShown` in guide_videos' after_setup can switch this first-time ad off.
-                        guard RemoteSettings.current.afterSetupAdShown else {
-                            AdDebugLog.note("Interstitial", "after setup: off (isAdShown false)")
-                            NotificationPermission.sendWelcomeIfDue()
-                            return
-                        }
-                        InterstitialAdManager.shared.showWhenReady(at: .afterSetup, timeout: 8) {
-                            NotificationPermission.sendWelcomeIfDue()
-                        }
+                    InterstitialAdManager.shared.showWhenReady(at: .afterSetup, timeout: 8) {
+                        NotificationPermission.sendWelcomeIfDue()
                     }
                 }
             }

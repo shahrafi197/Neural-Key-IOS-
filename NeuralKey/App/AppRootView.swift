@@ -25,7 +25,7 @@ struct AppRootView: View {
                         // The interstitial ad first (when one is due), then the menu.
                         onMenu: { InterstitialAdManager.shared.show(at: .menu, then: router.presentSettings) },
                         isCovered: router.isSettingsPresented || router.isPremiumPresented
-                            || router.presentedVideo != nil
+                            || router.presentedVideo != nil || router.permissionSheet != nil
                             || InterstitialAdManager.shared.isShowing
                             || RewardedAdManager.shared.isShowing,
                         rewardRequests: router.rewardRequests,
@@ -45,6 +45,7 @@ struct AppRootView: View {
                     }
                 }
                 .animation(AppAnimation.drawer, value: router.isSettingsPresented)
+                .permissionSheet(router.permissionSheet, onContinue: router.continueFromPermissionSheet)
                 .transition(.opacity)
                 .fullScreenCover(isPresented: $router.isPremiumPresented) {
                         PremiumView(onClose: router.dismissPremium)
