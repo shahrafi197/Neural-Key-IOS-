@@ -155,7 +155,6 @@ build_for_testing() {
     -destination "id=$UDID" \
     -derivedDataPath "$DERIVED_DATA" \
     GEMINI_API_KEY="${GEMINI_API_KEY:-}" \
-    ${META_CLIENT_TOKEN:+META_CLIENT_TOKEN="$META_CLIENT_TOKEN"} \
     "$@" \
     2>&1 | tee -a "$OUTPUT_DIR/logs/build-for-testing.log"
 }

@@ -10,6 +10,7 @@ struct NeuralKeyApp: App {
         CrashReporting.start()
         PushMessaging.shared.start()
         AppAnalytics.start()
+        AdInstallReport.sendIfNeeded()
         // Started from scratch: if the app had just sent the user to Settings, Full Access changed.
         FullAccessTrip.resolveAtLaunch()
         NativeAdManager.shared.startSDK()

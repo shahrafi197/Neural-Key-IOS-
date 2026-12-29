@@ -158,13 +158,6 @@ final class AppRouter {
         isLeavingSplash = false
         route = newRoute
         OnboardingProgress.record(newRoute)
-        if newRoute == .languageSelection {
-            // A new user's first screen: iOS's tracking question, over it.
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(600))
-                TrackingPermission.ask()
-            }
-        }
         if newRoute == .home, previous != .home {
             arrivedHome(fromSetup: previous != .splash)
         }
@@ -189,24 +182,21 @@ final class AppRouter {
         Task { @MainActor [weak self] in
             // Home first, then the prompt over it.
             try? await Task.sleep(for: delay)
-            // The tracking question first, for someone who set up a version without it.
-            TrackingPermission.ask {
-                NotificationPermission.ask {
-                    // The welcome notification comes once all of this is over (after the ad closes).
-                    guard fromSetup, let self else {
+            NotificationPermission.ask {
+                // The welcome notification comes once all of this is over (after the ad closes).
+                guard fromSetup, let self else {
+                    NotificationPermission.sendWelcomeIfDue()
+                    return
+                }
+                self.presentAfterSetupVideo {
+                    // `isAdShown` in guide_videos' after_setup can switch this first-time ad off.
+                    guard RemoteSettings.current.afterSetupAdShown else {
+                        AdDebugLog.note("Interstitial", "after setup: off (isAdShown false)")
                         NotificationPermission.sendWelcomeIfDue()
                         return
                     }
-                    self.presentAfterSetupVideo {
-                        // `isAdShown` in guide_videos' after_setup can switch this first-time ad off.
-                        guard RemoteSettings.current.afterSetupAdShown else {
-                            AdDebugLog.note("Interstitial", "after setup: off (isAdShown false)")
-                            NotificationPermission.sendWelcomeIfDue()
-                            return
-                        }
-                        InterstitialAdManager.shared.showWhenReady(at: .afterSetup, timeout: 8) {
-                            NotificationPermission.sendWelcomeIfDue()
-                        }
+                    InterstitialAdManager.shared.showWhenReady(at: .afterSetup, timeout: 8) {
+                        NotificationPermission.sendWelcomeIfDue()
                     }
                 }
             }

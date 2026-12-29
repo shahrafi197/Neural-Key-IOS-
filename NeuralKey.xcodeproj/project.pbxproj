@@ -17,7 +17,6 @@
 		18993BB430B0CC7100374253 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BB330B0CC7100374253 /* FirebaseMessaging */; };
 		18993BB630B0CC7100374253 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BB530B0CC7100374253 /* FirebaseCrashlytics */; };
 		18993BB230B0CC7100374253 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BB130B0CC7100374253 /* GoogleMobileAds */; };
-		18993BB830B0CC7100374253 /* FacebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BB730B0CC7100374253 /* FacebookCore */; };
 		4E4B00000000000000000030 /* NeuralKeyKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4E4B00000000000000000021 /* NeuralKeyKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -157,7 +156,6 @@
 				18993BB430B0CC7100374253 /* FirebaseMessaging in Frameworks */,
 				18993BB630B0CC7100374253 /* FirebaseCrashlytics in Frameworks */,
 				18993BB230B0CC7100374253 /* GoogleMobileAds in Frameworks */,
-				18993BB830B0CC7100374253 /* FacebookCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -267,7 +265,6 @@
 				18993BB330B0CC7100374253 /* FirebaseMessaging */,
 				18993BB530B0CC7100374253 /* FirebaseCrashlytics */,
 				18993BB130B0CC7100374253 /* GoogleMobileAds */,
-				18993BB730B0CC7100374253 /* FacebookCore */,
 			);
 			productName = NeuralKey;
 			productReference = 4E4B00000000000000000001 /* NeuralKey.app */;
@@ -365,7 +362,6 @@
 			packageReferences = (
 				18993BA530B0CC7100374253 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				18993BB030B0CC7100374253 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
-				18993BB930B0CC7100374253 /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4E4B00000000000000000005 /* Products */;
@@ -874,14 +870,6 @@
 				minimumVersion = 13.13.0;
 			};
 		};
-		18993BB930B0CC7100374253 /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/meta/facebook-ios-sdk";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 19.1.0;
-			};
-		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -924,11 +912,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 18993BA530B0CC7100374253 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCrashlytics;
-		};
-		18993BB730B0CC7100374253 /* FacebookCore */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 18993BB930B0CC7100374253 /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */;
-			productName = FacebookCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

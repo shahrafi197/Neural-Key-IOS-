@@ -101,7 +101,6 @@ struct AppRootView: View {
         })
         .onOpenURL { url in
             AdDebugLog.note("URL", url.absoluteString)
-            MetaEvents.opened(url)
             if let link = AppDeepLink(url: url) {
                 router.openFromKeyboard(link)
             }
