@@ -131,10 +131,11 @@ for runtime in json.load(sys.stdin)["runtimes"]:
 }
 
 LOG_PID=""
+PERMISSIONS_LOG_PID=""
 EXTRA_UDID=""
 cleanup() {
   if [[ -n "$LOG_PID" ]]; then
-    kill "$LOG_PID" 2>/dev/null || true
+    kill "$LOG_PID" "$PERMISSIONS_LOG_PID" 2>/dev/null || true
   fi
   xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
   xcrun simctl delete "$UDID" >/dev/null 2>&1 || true
@@ -185,6 +186,11 @@ fi
 xcrun simctl spawn "$UDID" log stream --level default --style compact \
   --predicate 'process == "NeuralKey" OR process BEGINSWITH "NeuralKeyKeyboard"' > "$OUTPUT_DIR/logs/app.log" 2>&1 &
 LOG_PID=$!
+# What iOS does with the app's permission requests (tccd decides, SpringBoard shows the question).
+xcrun simctl spawn "$UDID" log stream --level info --style compact \
+  --predicate 'process == "tccd" OR (process == "SpringBoard" AND (eventMessage CONTAINS[c] "alert" OR eventMessage CONTAINS[c] "tcc" OR eventMessage CONTAINS[c] "tracking"))' \
+  > "$OUTPUT_DIR/logs/permissions.log" 2>&1 &
+PERMISSIONS_LOG_PID=$!
 
 
 # Host capture helper: UI tests drop request files here to have the simulator

@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 # GitHub cancels a job that found no free Mac for 15 minutes: the next round then queues again,
 # up to two hours. A round where a Mac started is the last one, passed or not.

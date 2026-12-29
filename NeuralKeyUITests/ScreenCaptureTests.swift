@@ -4664,13 +4664,13 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertEqual(app.buttons["permission.continue"].label, "Continue")
         // Only Continue takes it away.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
-        app.otherElements["permission.sheet"].firstMatch.swipeDown()
+        title.swipeDown()
         XCTAssertTrue(app.buttons["permission.continue"].isHittable, "The sheet closed without Continue")
         XCTAssertFalse(question.exists, "iOS should ask only after Continue")
         XCTAssertFalse(debugLog(app).contains("SDK: started"), "The ad networks should wait for the answer")
         XCTAssertFalse(debugLog(app).contains(": loading ca-app-pub"), "No ad should be requested before the answer")
         app.buttons["permission.continue"].tap()
-        XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about tracking after Continue")
+        guard waitForTrackingQuestion(question, "refused") else { return }
         capture("233-tracking-question")
         // On iOS 27 the button is there twice (one inside the other).
         question.buttons["Ask App Not to Track"].firstMatch.tap()
@@ -4699,7 +4699,7 @@ final class ScreenCaptureTests: XCTestCase {
         let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
         let app = launchToPermissionSheet()
         app.buttons["permission.continue"].tap()
-        XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about tracking after Continue")
+        guard waitForTrackingQuestion(question, "allowed") else { return }
         question.buttons["Allow"].firstMatch.tap()
         XCTAssertTrue(waitForLog("Analytics: tracking_permission granted=1", in: app), "The answer was not recorded")
         XCTAssertTrue(waitForLog("SDK: ready", in: app, timeout: 60), "The ad networks did not start")
@@ -4769,7 +4769,10 @@ final class ScreenCaptureTests: XCTestCase {
             XCTAssertFalse(debugLog(app).contains("Interstitial: "), "\(item.name): the ad should wait for both answers")
             capture("239-second-sheet-\(item.name)")
             next.tap()
-            XCTAssertTrue(question.waitForExistence(timeout: 10), "\(item.name): iOS did not ask about tracking")
+            guard waitForTrackingQuestion(question, item.name) else {
+                app.terminate()
+                continue
+            }
             XCTAssertFalse(video.exists, "\(item.name): the video should wait for the tracking answer")
             question.buttons[item.answer].firstMatch.tap()
 
@@ -4823,6 +4826,19 @@ final class ScreenCaptureTests: XCTestCase {
             capture("236-ad-support-sheet-\(language)")
             app.terminate()
         }
+    }
+
+    /// iOS's tracking question after Continue. A simulator showed it two minutes late once, and then over the
+    /// next test: this waits for it, so that every case is tried, and fails when it took too long.
+    @MainActor
+    private func waitForTrackingQuestion(_ question: XCUIElement, _ name: String) -> Bool {
+        let start = Date()
+        let came = question.waitForExistence(timeout: 200)
+        let seconds = Date().timeIntervalSince(start)
+        print("Tracking question \(name): came=\(came) after \(String(format: "%.1f", seconds)) s")
+        XCTAssertTrue(came, "\(name): iOS did not ask about tracking")
+        XCTAssertLessThan(seconds, 20, "\(name): iOS asked about tracking late")
+        return came
     }
 
     @MainActor

@@ -6,10 +6,11 @@ on:
     outputs:
       started:
         description: "yes when a Mac took a job"
-        value: ${{ jobs.test.outputs.started }}
+        value: ${{ jobs.took.outputs.started }}
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   test:
@@ -21,15 +22,10 @@ jobs:
         mac: [macos-26-intel, macos-26, xcode-27, macos-15, macos-15-intel]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
-    outputs:
-      started: ${{ steps.started.outputs.started }}
     env:
       OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
       CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test94AdInstallReport,NeuralKeyUITests/ScreenCaptureTests/test94PermissionsThenVideoThenAd,NeuralKeyUITests/ScreenCaptureTests/test95TrackingQuestionBeforeAds,NeuralKeyUITests/ScreenCaptureTests/test96TrackingAllowed,NeuralKeyUITests/ScreenCaptureTests/test97PermissionSheetLanguages
     steps:
-      - name: A Mac was free
-        id: started
-        run: echo "started=yes" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
       - name: Newest Xcode
         run: |
@@ -73,3 +69,21 @@ jobs:
             simulator-captures/logs
             simulator-captures/screenshots
           if-no-files-found: warn
+
+  # A job that found no Mac ends as cancelled; one that ran ends as success or failure.
+  took:
+    name: Did a Mac take it?
+    needs: [test]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    outputs:
+      started: ${{ steps.look.outputs.started }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ran=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.name | contains("Tracking question")) | select(.conclusion == "success" or .conclusion == "failure")] | length')
+          echo "Tests that ran on a Mac: $ran"
+          if [ "$ran" -gt 0 ]; then echo "started=yes" >> "$GITHUB_OUTPUT"; fi
