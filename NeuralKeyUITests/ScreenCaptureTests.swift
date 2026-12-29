@@ -150,12 +150,15 @@ final class ScreenCaptureTests: XCTestCase {
             let primaryAction = element(Identifier.primaryAction, in: app)
             XCTAssertTrue(primaryAction.waitForExistence(timeout: Timing.transitionTimeout))
 
-            if let indicatorFrame, let actionFrame {
+            if let indicatorFrame {
                 assertFrame(indicator.frame, equals: indicatorFrame, "Page indicator moved on '\(page.indicator)'")
+            }
+            // The setup steps share a bottom sheet; the welcome page's button stands alone.
+            if let actionFrame {
                 assertFrame(primaryAction.frame, equals: actionFrame, "Primary action moved on '\(page.indicator)'")
             }
             indicatorFrame = indicator.frame
-            actionFrame = primaryAction.frame
+            actionFrame = page.indicator == Self.firstOnboardingPage ? nil : primaryAction.frame
 
             primaryAction.tap()
         }
@@ -4829,6 +4832,44 @@ final class ScreenCaptureTests: XCTestCase {
             capture("236-ad-support-sheet-\(language)")
             app.terminate()
         }
+    }
+
+    /// The setup steps' bottom sheet, like iOS's Keyboards page, in every language; tapping its switch
+    /// opens Settings, as the button does.
+    @MainActor
+    func test98KeyboardSetupSheet() {
+        continueAfterFailure = true
+        for language in Self.languages {
+            let app = makeApp()
+            app.launchArguments += [
+                "-NKInitialRoute", "onboarding", "-NKSelectedLanguage", language,
+                "-NKResetPreferences", "YES", "-NKSkipKeyboardSetup", "YES",
+            ]
+            app.launch()
+            let primaryAction = element(Identifier.primaryAction, in: app)
+            XCTAssertTrue(primaryAction.waitForExistence(timeout: Timing.launchTimeout), "\(language): welcome did not appear")
+            for page in 2...3 {
+                primaryAction.tap()
+                Thread.sleep(forTimeInterval: 1.5)
+                XCTAssertTrue(app.buttons["Neural Key"].exists || page == 3, "\(language): the keyboard's switch is missing")
+                capture("244-setup-\(page)-\(language)")
+            }
+            app.terminate()
+        }
+
+        let app = makeApp()
+        app.launchArguments += ["-NKInitialRoute", "onboarding", "-NKSelectedLanguage", "english", "-NKResetPreferences", "YES"]
+        app.launch()
+        let primaryAction = element(Identifier.primaryAction, in: app)
+        XCTAssertTrue(primaryAction.waitForExistence(timeout: Timing.launchTimeout), "Welcome did not appear")
+        primaryAction.tap()
+        let keyboardSwitch = app.buttons["Neural Key"]
+        XCTAssertTrue(keyboardSwitch.waitForExistence(timeout: 5), "The keyboard's switch is missing")
+        Thread.sleep(forTimeInterval: 1)
+        keyboardSwitch.tap()
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 10), "The switch did not open Settings")
+        capture("245-settings-from-switch")
     }
 
     /// iOS's tracking question after Continue. A simulator showed it two minutes late once, and then over the

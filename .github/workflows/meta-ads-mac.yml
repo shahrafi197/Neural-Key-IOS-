@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 90
     env:
       OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
-      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test94AdInstallReport,NeuralKeyUITests/ScreenCaptureTests/test94PermissionsThenVideoThenAd,NeuralKeyUITests/ScreenCaptureTests/test95TrackingQuestionBeforeAds,NeuralKeyUITests/ScreenCaptureTests/test96TrackingAllowed,NeuralKeyUITests/ScreenCaptureTests/test97PermissionSheetLanguages
+      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test94AdInstallReport,NeuralKeyUITests/ScreenCaptureTests/test94PermissionsThenVideoThenAd,NeuralKeyUITests/ScreenCaptureTests/test95TrackingQuestionBeforeAds,NeuralKeyUITests/ScreenCaptureTests/test96TrackingAllowed,NeuralKeyUITests/ScreenCaptureTests/test97PermissionSheetLanguages,NeuralKeyUITests/ScreenCaptureTests/test98KeyboardSetupSheet,NeuralKeyUITests/ScreenCaptureTests/test02LanguageSelection,NeuralKeyUITests/ScreenCaptureTests/test03OnboardingToHomeFlow
     steps:
       - uses: actions/checkout@v7
       - name: Newest Xcode

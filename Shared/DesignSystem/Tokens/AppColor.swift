@@ -37,7 +37,6 @@ enum AppColor {
     static let cardSurface = Color(hex: 0x121519)
     static let cardBorder = Color(hex: 0x23272E)
     static let iconTile = Color(hex: 0x1C2331)
-    static let selectedSurface = Color(hex: 0x131C2E)
     static let inputSurface = Color(hex: 0x1B1B1B)
     static let controlSurface = Color(hex: 0x1E1E24)
     static let groupedSurface = Color(hex: 0x15181E)
@@ -52,10 +51,6 @@ enum AppColor {
     // MARK: Indicators & Controls
 
     static let indicatorInactive = Color(hex: 0x2A3344)
-    static let stepConnector = Color(hex: 0x232C3B)
-    static let stepConnectorCompleted = Color(hex: 0x1F3F8A)
-    static let stepCompleted = Color(hex: 0x12244A)
-    static let stepPendingBorder = Color(hex: 0x2F394A)
     static let switchTrackOff = Color(hex: 0x282E39)
     static let switchKnob = Color.white
     static let switchKnobBorder = Color(hex: 0xD1D5DB)
@@ -84,6 +79,8 @@ enum AppColor {
     static let offerCard = Color(hex: 0x15181E)
     static let offerCardBorder = Color(hex: 0x212124)
     static let offerSeparator = Color(hex: 0x24272D)
+    /// iOS's grouped list, dark.
+    static let setupCard = Color(hex: 0x1C1C1E)
     static let offerTile = Color(hex: 0x1C2331)
     static let offerAdButton = Color(hex: 0x1B2029)
     static let offerLogo = Color(hex: 0x09090A)

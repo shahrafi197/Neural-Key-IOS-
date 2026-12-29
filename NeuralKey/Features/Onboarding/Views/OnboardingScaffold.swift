@@ -4,6 +4,8 @@ struct OnboardingScaffold<Content: View, Footnote: View>: View {
     let pageIndex: Int
     let pageCount: Int
     let action: OnboardingAction
+    /// The setup steps have a bottom sheet with iOS's switches; the welcome page only a button.
+    var setup: SetupContent?
     let onAction: @MainActor () -> Void
     @ViewBuilder let content: Content
     @ViewBuilder let footnote: Footnote
@@ -32,25 +34,44 @@ struct OnboardingScaffold<Content: View, Footnote: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .animation(AppAnimation.onboardingContent, value: pageIndex)
 
-                VStack(spacing: Layout.footnoteToButton) {
-                    ZStack {
-                        footnote
-                            .textStyle(.caption)
-                            .foregroundStyle(AppColor.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
-                            .id(pageIndex)
-                            .transition(.opacity)
+                ZStack(alignment: .bottom) {
+                    if let setup {
+                        KeyboardSetupSheet(content: setup, action: action, onAction: onAction) { pageFootnote }
+                            .padding(.bottom, bottomPadding(proxy))
+                            .geometryGroup()
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    } else {
+                        VStack(spacing: Layout.footnoteToButton) {
+                            pageFootnote
+                            PrimaryButton(title: action.title, trailingIcon: action.icon, action: onAction)
+                                .accessibilityIdentifier(AccessibilityID.onboardingPrimaryAction)
+                        }
+                        .padding(.horizontal, AppSpacing.screenHorizontal)
+                        .padding(.bottom, bottomPadding(proxy))
+                        .transition(.opacity)
                     }
-                    PrimaryButton(title: action.title, trailingIcon: action.icon, action: onAction)
-                        .accessibilityIdentifier(AccessibilityID.onboardingPrimaryAction)
                 }
                 .animation(AppAnimation.onboardingContent, value: pageIndex)
-                .padding(.horizontal, AppSpacing.screenHorizontal)
-                .padding(.bottom, proxy.safeAreaInsets.bottom > 0 ? 0 : AppSpacing.s16)
             }
         }
         .background { RadialGlowBackground(glow: .onboarding) }
+    }
+
+    private var pageFootnote: some View {
+        ZStack {
+            footnote
+                .textStyle(.caption)
+                .foregroundStyle(AppColor.textSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .id(pageIndex)
+                .transition(.opacity)
+        }
+    }
+
+    /// Without a home indicator the button needs its own space below.
+    private func bottomPadding(_ proxy: GeometryProxy) -> CGFloat {
+        proxy.safeAreaInsets.bottom > 0 ? 0 : AppSpacing.s16
     }
 }
 

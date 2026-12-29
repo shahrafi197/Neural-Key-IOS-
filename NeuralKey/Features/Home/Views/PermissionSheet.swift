@@ -107,7 +107,7 @@ private struct PermissionSheet: View {
                 .padding(.top, Layout.titleToText)
             promise
                 .padding(.top, Layout.spacing)
-            PrimaryButton(title: content.topic.buttonTitle, style: .offer, action: onContinue)
+            PrimaryButton(title: content.topic.buttonTitle, style: .offer, shines: true, action: onContinue)
                 .background { buttonGlow }
                 .accessibilityIdentifier(AccessibilityID.permissionContinue)
                 .padding(.top, Layout.spacing)

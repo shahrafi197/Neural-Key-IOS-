@@ -43,9 +43,6 @@ enum AppSize {
     static let settingIcon: CGFloat = 18.narrowScaled
     static let settingRowHeight: CGFloat = 55.5.narrowScaled
     static let rewritesFooterHeight: CGFloat = 52.5.narrowScaled
-    static let stepMarker: CGFloat = 30.scaled
-    static let stepConnectorWidth: CGFloat = 2.scaled
-    static let toggleCardHeight: CGFloat = 56.scaled
     static let inputHeight: CGFloat = 44.narrowScaled
     static let chipHeight: CGFloat = 21.narrowScaled
     static let progressBarHeight: CGFloat = 6.scaled

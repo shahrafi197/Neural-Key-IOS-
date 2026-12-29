@@ -97,9 +97,6 @@ extension AppTextStyle {
     static let bodyLarge = AppTextStyle(weight: .regular, size: 16, lineHeight: 24)
     static let body = AppTextStyle(weight: .regular, size: 14, lineHeight: 21)
     static let cardTitle = AppTextStyle(weight: .medium, size: 17)
-    static let stepTitle = AppTextStyle(weight: .medium, size: 18)
-    static let stepTitleInactive = AppTextStyle(weight: .medium, size: 17)
-    static let stepNumber = AppTextStyle(weight: .semibold, size: 14)
     static let controlLabel = AppTextStyle(weight: .semibold, size: 16)
     static let note = AppTextStyle(weight: .regular, size: 13, lineHeight: 18)
 

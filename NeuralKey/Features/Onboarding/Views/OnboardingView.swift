@@ -15,6 +15,7 @@ struct OnboardingView: View {
             pageIndex: step.pageIndex,
             pageCount: OnboardingStep.allCases.count,
             action: step.primaryAction,
+            setup: step.setup,
             onAction: performPrimaryAction
         ) {
             page
@@ -41,13 +42,10 @@ struct OnboardingView: View {
 
     @ViewBuilder
     private var page: some View {
-        switch step {
-        case .welcome:
+        if let setup = step.setup {
+            SetupPageView(content: setup)
+        } else {
             WelcomePageView(content: .standard)
-        case .addKeyboard:
-            SetupPageView(content: .addKeyboard)
-        case .allowFullAccess:
-            SetupPageView(content: .allowFullAccess)
         }
     }
 

@@ -17,6 +17,15 @@ enum OnboardingStep: Int, CaseIterable, Hashable {
         self != .welcome
     }
 
+    /// The bottom sheet with the keyboard's switches; none on the welcome page.
+    var setup: SetupContent? {
+        switch self {
+        case .welcome: nil
+        case .addKeyboard: .addKeyboard
+        case .allowFullAccess: .allowFullAccess
+        }
+    }
+
     var primaryAction: OnboardingAction {
         switch self {
         case .welcome: .setUpKeyboard
