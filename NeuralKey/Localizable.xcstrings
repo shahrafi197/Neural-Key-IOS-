@@ -7258,6 +7258,7 @@
       }
     },
     "Terms": {
+      "extractionState": "manual",
       "localizations": {
         "es": {
           "stringUnit": {
@@ -11898,6 +11899,7 @@
       }
     },
     "legal.consent.privacyPolicy": {
+      "extractionState": "manual",
       "comment": "The end of \"By enabling, you agree to our Terms & Privacy Policy\".",
       "localizations": {
         "en": {

@@ -106,8 +106,9 @@ struct OnboardingFootnoteView: View {
     }
 
     /// Tappable underlined words; the tap opens the page in Safari.
-    private func link(_ title: String.LocalizationValue, to url: URL?) -> AttributedString {
-        var text = AttributedString(localized: title)
+    private func link(_ title: String, to url: URL?) -> AttributedString {
+        // In the app's language, not the iPhone's.
+        var text = AttributedString(AppLocalization.string(title, locale: locale))
         text.link = url
         text.underlineStyle = .single
         text.foregroundColor = AppColor.pale
