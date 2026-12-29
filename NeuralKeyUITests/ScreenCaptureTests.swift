@@ -4756,6 +4756,7 @@ final class ScreenCaptureTests: XCTestCase {
                 capture("237-first-sheet-\(item.name)")
                 next.tap()
                 XCTAssertTrue(question.waitForExistence(timeout: 10), "iOS did not ask about notifications")
+                XCTAssertTrue(title.exists, "The sheet should stay under iOS's question")
                 capture("238-notifications-question-\(item.name)")
                 // Don't Allow: the second sheet still comes.
                 question.buttons.element(boundBy: 0).tap()
@@ -4773,7 +4774,9 @@ final class ScreenCaptureTests: XCTestCase {
                 app.terminate()
                 continue
             }
+            XCTAssertTrue(title.exists, "\(item.name): the sheet should stay under iOS's question")
             XCTAssertFalse(video.exists, "\(item.name): the video should wait for the tracking answer")
+            capture("243-tracking-question-\(item.name)")
             question.buttons[item.answer].firstMatch.tap()
 
             if item.video {
