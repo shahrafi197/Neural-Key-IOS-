@@ -4,6 +4,7 @@ name: Meta Ads Tests
 on:
   push:
     branches: [claude/project-thread-l1vw8p]
+    paths-ignore: ['.github/workflows/release-size.yml', '.github/workflows/meta-ads-tests.yml']
 
 concurrency:
   group: meta-ads-tests-${{ github.run_id }}
