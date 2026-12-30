@@ -69,8 +69,7 @@ final class RewardedAdManager {
     func preload() {
         guard adsEnabled else { return }
         dropStaleAd()
-        // Not ready yet: `AdsSDK` calls this again once it is.
-        guard ad == nil, !isLoading, AdsSDK.isReady else { return }
+        guard ad == nil, !isLoading else { return }
         isLoading = true
         #if DEBUG
         // A request AdMob never answers.

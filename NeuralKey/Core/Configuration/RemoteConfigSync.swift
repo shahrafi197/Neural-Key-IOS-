@@ -110,8 +110,10 @@ enum RemoteConfigSync {
                       files.joined(separator: " | "))
             }
             isRunning = false
-            // The ad units are known now: preload while the splash is up.
-            AdsSDK.adUnitsKnown()
+            // The ad unit is known now: preload Home's native ad while the splash is up.
+            NativeAdManager.shared.preload()
+            InterstitialAdManager.shared.preload()
+            RewardedAdManager.shared.preload()
             // A language's version raised in prediction_versions: its pack downloads again.
             LanguagePackSync.startIfVersionsRaised()
             // A new user: the onboarding video with the fresh link (nothing new when it is the same).
