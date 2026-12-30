@@ -5995,8 +5995,11 @@ final class ScreenCaptureTests: XCTestCase {
         guard apps.exists else { return }
         apps.tap()
         let appRow = labelled("Neural Key", in: settings)
-        for _ in 0..<8 where !(appRow.exists && appRow.isHittable) {
-            settings.swipeUp()
+        // iOS 26 floats a search field over the end of the list: a row under it counts as
+        // hittable, but the tap lands in the field.
+        let bottom = settings.frame.maxY - 140
+        for _ in 0..<8 where !(appRow.exists && appRow.isHittable && appRow.frame.maxY < bottom) {
+            settings.swipeUp(velocity: .slow)
         }
         if appRow.exists {
             appRow.tap()
