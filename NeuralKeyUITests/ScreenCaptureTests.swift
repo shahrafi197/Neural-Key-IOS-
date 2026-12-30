@@ -672,7 +672,15 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertTrue(globe.waitForExistence(timeout: 10), "The globe button is missing")
         XCTAssertEqual(globe.value as? String, "English")
 
-        XCTAssertTrue(tip.waitForExistence(timeout: 3), "The first time, a tip should point at the globe")
+        // The tip goes by itself after 8 seconds, and a slow Mac needs longer than that to switch to
+        // Neural Key above. Open the app again: the keyboard is Neural Key from the start.
+        if !tip.exists {
+            app.terminate()
+            app.launch()
+            XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+            field.tap()
+        }
+        XCTAssertTrue(tip.waitForExistence(timeout: 8), "The first time, a tip should point at the globe")
         capture("210-language-tip")
 
         // Tap: English → اردو → Español → English, each with its letters.
