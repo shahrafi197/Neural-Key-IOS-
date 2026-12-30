@@ -1,0 +1,68 @@
+name: Keyboard Tones Test
+
+on:
+  push:
+    branches: [claude/project-thread-bw27at]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Suggestions (${{ matrix.mac }})
+    # Two kinds of Mac, because GitHub often has none free.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel, xcode-27, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 60
+    env:
+      OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
+      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test100ToneNamesInKeyboardLanguage,NeuralKeyUITests/ScreenCaptureTests/test17ImproveFlow
+    steps:
+      - uses: actions/checkout@v7
+      - name: Newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          APP=$(ls -d /Applications/Xcode_*.app | grep -viE "beta|_rc" | sort -V | tail -1)
+          sudo xcode-select --switch "$APP/Contents/Developer"
+          xcodebuild -version
+          xcrun simctl list runtimes | grep iOS
+      # These Macs stop at Xcode 26.3, which can't compile the app's Facebook SDK (19.1.0): the one before it
+      # stands in, only here. The sheets, the questions and the ads don't depend on it.
+      - name: Older Facebook SDK for Xcode 26.3
+        if: startsWith(matrix.mac, 'macos-15')
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          p = "NeuralKey.xcodeproj/project.pbxproj"
+          s = open(p).read()
+          old = "kind = upToNextMajorVersion;\n\t\t\t\tminimumVersion = 19.1.0;"
+          assert s.count(old) == 1
+          open(p, "w").write(s.replace(old, "kind = exactVersion;\n\t\t\t\tversion = 18.1.1;"))
+          p = subprocess.check_output(["git", "ls-files", "*Package.resolved"], text=True).split()[0]
+          d = json.load(open(p))
+          for pin in d["pins"]:
+              if pin["identity"] == "facebook-ios-sdk":
+                  pin["state"] = {"revision": "80d0ee82f6370d1bace1431a80cb80575f98ee90", "version": "18.1.1"}
+          json.dump(d, open(p, "w"), indent=2)
+          PY
+      - name: Build and test
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/run_simulator_capture.sh
+      - name: Failures and the ad log
+        if: always()
+        run: |
+          grep -hE "error:|\*\* (BUILD|TEST)[A-Z -]* FAILED|Test Case .* (failed|passed)" "$OUTPUT_DIR"/logs/*.log | sort -u | head -30 || true
+          grep -hE "SDK: |tracking_permission|: load|Undefined symbol|duplicate" "$OUTPUT_DIR"/logs/*.log | sort -u | head -40 || true
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: suggestions-${{ matrix.mac }}-${{ github.run_attempt }}
+          path: |
+            simulator-captures/logs
+            simulator-captures/screenshots
+          if-no-files-found: warn
