@@ -33,12 +33,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26-intel, macos-26, xcode-27, macos-15, macos-15-intel]
+        mac: [macos-26-intel, macos-26, xcode-27] # The Facebook SDK needs Xcode 26.6 or later.
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
       OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
-      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test94PermissionsThenVideoThenAd,NeuralKeyUITests/ScreenCaptureTests/test95TrackingQuestionBeforeAds,NeuralKeyUITests/ScreenCaptureTests/test96TrackingAllowed,NeuralKeyUITests/ScreenCaptureTests/test97PermissionSheetLanguages,NeuralKeyUITests/ScreenCaptureTests/test94AdInstallReport,NeuralKeyUITests/ScreenCaptureTests/test41HomeKeyboards
+      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test100ToneNamesInKeyboardLanguage
       # As an archive makes them.
       STRIP_FRAMEWORKS: "1"
     steps:

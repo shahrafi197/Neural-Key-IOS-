@@ -3079,6 +3079,8 @@ final class ScreenCaptureTests: XCTestCase {
     @MainActor
     func test100ToneNamesInKeyboardLanguage() {
         continueAfterFailure = true
+        // Without Full Access the keyboard can't read the chosen tones, and shows Improve and Add Tone only.
+        enableFullAccess()
         let app = makeApp()
         app.launchArguments += [
             "-NKInitialRoute", "home", "-NKUseSystemKeyboard", "YES", "-NKDisableAds", "YES",
@@ -3121,12 +3123,19 @@ final class ScreenCaptureTests: XCTestCase {
             let title = element("keyboard.improve.title", in: app)
             XCTAssertTrue(title.waitForExistence(timeout: Timing.transitionTimeout), "\(code): Improve did not open")
             XCTAssertTrue(title.label.contains(improve), "\(code): the title says \(title.label)")
-            let chip = element("keyboard.improve.tone.fixGrammar", in: app)
-            XCTAssertTrue(chip.label.contains(fixGrammar), "\(code): the Fix Grammar chip says \(chip.label)")
-            let add = element("keyboard.improve.addTone", in: app)
-            XCTAssertTrue(add.label.contains(addTone), "\(code): Add Tone says \(add.label)")
             settle()
             capture("231-tones-\(code)")
+            // The label of a missing element would end the test: look for each first.
+            for (name, id, expected) in [
+                ("Fix Grammar", "keyboard.improve.tone.fixGrammar", fixGrammar), ("Add Tone", "keyboard.improve.addTone", addTone)
+            ] {
+                let chip = element(id, in: app)
+                if chip.waitForExistence(timeout: 5) {
+                    XCTAssertTrue(chip.label.contains(expected), "\(code): \(name) says \(chip.label)")
+                } else {
+                    XCTFail("\(code): no \(name) chip")
+                }
+            }
             element("keyboard.improve.back", in: app).tap()
         }
     }
