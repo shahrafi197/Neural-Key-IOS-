@@ -38,7 +38,7 @@ jobs:
     timeout-minutes: 90
     env:
       OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
-      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test22KeyboardLanguages,NeuralKeyUITests/ScreenCaptureTests/test41HomeKeyboards,NeuralKeyUITests/ScreenCaptureTests/test65AfterSetupVideoAfterPrompt,NeuralKeyUITests/ScreenCaptureTests/test94AdInstallReport,NeuralKeyUITests/ScreenCaptureTests/test99InAppEmoji
+      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test22KeyboardLanguages,NeuralKeyUITests/ScreenCaptureTests/test100ToneNamesInKeyboardLanguage,NeuralKeyUITests/ScreenCaptureTests/test41HomeKeyboards,NeuralKeyUITests/ScreenCaptureTests/test65AfterSetupVideoAfterPrompt,NeuralKeyUITests/ScreenCaptureTests/test94AdInstallReport,NeuralKeyUITests/ScreenCaptureTests/test99InAppEmoji
       # As an archive makes them.
       STRIP_FRAMEWORKS: "1"
     steps:

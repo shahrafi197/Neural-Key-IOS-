@@ -134,7 +134,8 @@ workflows:
           du -sk "$APP" "$APP"/Frameworks/*
           # The build step "Smaller Frameworks" (scripts/strip_frameworks.sh) must have done its work.
           KIT="$APP/Frameworks/NeuralKeyKeyboardKit.framework/NeuralKeyKeyboardKit"
-          [ "$(nm "$KIT" 2>/dev/null | grep -c ' [a-z] ')" -lt 500 ] || { echo "The frameworks still have their private names."; exit 1; }
+          [ "$(nm -a "$KIT" 2>/dev/null | wc -l)" -gt 0 ] && du -k "$KIT"
+          [ "$(du -k "$KIT" | cut -f1)" -lt 1900 ] || { echo "The frameworks still have their private names (2.2 MB instead of 1.6)."; exit 1; }
           if ls "$APP/Frameworks" | grep -E "^(FB|MetaAdapter)"; then echo "Meta's SDKs are still in the app."; exit 1; fi
           # Building turns the file into a binary property list, so compare what is in it.
           python3 - "$APP/GoogleService-Info.plist" NeuralKey/GoogleService-Info.plist <<'EOF'

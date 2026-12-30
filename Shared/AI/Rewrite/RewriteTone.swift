@@ -17,12 +17,10 @@ enum RewriteTone: Hashable, Identifiable, Sendable {
         }
     }
 
-    var title: LocalizedStringKey {
-        switch self {
-        case .improve: "Improve"
-        case .rephrase: "Rephrase"
-        case .tone(let tone): tone.title
-        }
+    /// The chip's name in the language the keyboard types in. The AI never gets this name: it
+    /// gets `instruction`, and the training data `trainingName`, both always in English.
+    func title(in language: KeyboardLanguage) -> String {
+        KeyboardStrings.string(trainingName, in: language)
     }
 
     /// The chips to show, in order: Improve and Rephrase, then the user's tones, highest frequency
@@ -43,7 +41,7 @@ enum RewriteTone: Hashable, Identifiable, Sendable {
     }
 
     /// The tone's English name in the training data ("Improve", "Fix Grammar"), whatever the
-    /// app's language.
+    /// app's language. Also the key of its translations (`KeyboardStrings`).
     var trainingName: String {
         switch self {
         case .improve: "Improve"

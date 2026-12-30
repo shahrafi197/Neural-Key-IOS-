@@ -37,6 +37,8 @@ enum KeyboardLanguage: String, CaseIterable, Identifiable {
         }
     }
 
+    var locale: Locale { Locale(identifier: rawValue) }
+
     /// The small code on the space bar: EN, UR, AR …
     var shortCode: String { rawValue.uppercased() }
 

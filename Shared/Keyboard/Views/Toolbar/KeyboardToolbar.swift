@@ -77,13 +77,16 @@ struct ImproveMorphButton: View {
 
     var body: some View {
         let item = KeyboardToolbarItem.improve
+        let language = controller.configuration.language
+        let title = Text(verbatim: RewriteTone.improve.title(in: language))
         Button {
             controller.perform(item)
         } label: {
             HStack(spacing: isExpanded ? PanelLayout.improveIconToText : 0) {
                 KeyboardIconView(image: item.icon.image, size: item.iconSize)
                 if isExpanded {
-                    Text(item.title)
+                    title
+                        .tallScriptRoom(for: KeyboardTextStyle.toolbarImprove, locale: language.locale)
                         .textStyle(KeyboardTextStyle.toolbarImprove)
                         .singleLineLabel()
                         .transition(.opacity)
@@ -101,7 +104,7 @@ struct ImproveMorphButton: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(item.title))
+        .accessibilityLabel(title)
         .accessibilityIdentifier(isExpanded ? item.accessibilityIdentifier : "keyboard.suggestions.improve")
     }
 }
