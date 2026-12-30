@@ -26,7 +26,7 @@ struct AppRootView: View {
                         onMenu: { InterstitialAdManager.shared.show(at: .menu, then: router.presentSettings) },
                         isCovered: router.isSettingsPresented || router.isPremiumPresented
                             || router.isKeyboardsPresented
-                            || router.presentedVideo != nil
+                            || router.presentedVideo != nil || router.permissionSheet != nil
                             || InterstitialAdManager.shared.isShowing
                             || RewardedAdManager.shared.isShowing,
                         rewardRequests: router.rewardRequests,
@@ -47,6 +47,7 @@ struct AppRootView: View {
                 }
                 .animation(AppAnimation.drawer, value: router.isSettingsPresented)
                 .keyboardLanguagesSheet(isPresented: $router.isKeyboardsPresented)
+                .permissionSheet(router.permissionSheet, onContinue: router.continueFromPermissionSheet)
                 .transition(.opacity)
                 .fullScreenCover(isPresented: $router.isPremiumPresented) {
                         PremiumView(onClose: router.dismissPremium)
@@ -103,6 +104,7 @@ struct AppRootView: View {
         })
         .onOpenURL { url in
             AdDebugLog.note("URL", url.absoluteString)
+            MetaEvents.opened(url)
             if let link = AppDeepLink(url: url) {
                 router.openFromKeyboard(link)
             }

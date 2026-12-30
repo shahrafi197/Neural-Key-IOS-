@@ -56,6 +56,13 @@ workflows:
           plutil -lint "$PLIST" > /dev/null
           [ "$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' "$PLIST")" = "$BUNDLE_ID" ] || { echo "Not this app's Firebase settings."; exit 1; }
           if git diff --quiet -- "$PLIST"; then echo "The placeholder is still there."; exit 1; fi
+      # Meta's Client Token (META_CLIENT_TOKEN, a variable of the build): every build carries it, but
+      # it is not kept in this public repository.
+      - name: Meta settings
+        script: |
+          set -euo pipefail
+          [[ "${META_CLIENT_TOKEN:-}" =~ ^[0-9a-f]{32}$ ]] || { echo "META_CLIENT_TOKEN is missing or not a client token."; exit 1; }
+          echo "META_CLIENT_TOKEN = $META_CLIENT_TOKEN" >> Config/Secrets.xcconfig
       - name: Check Apple setup
         script: |
           echo "Apps in App Store Connect (name, bundle ID):"
@@ -135,7 +142,8 @@ workflows:
           # The build step "Smaller Frameworks" (scripts/strip_frameworks.sh) must have done its work.
           KIT="$APP/Frameworks/NeuralKeyKeyboardKit.framework/NeuralKeyKeyboardKit"
           [ "$(du -k "$KIT" | cut -f1)" -lt 1900 ] || { echo "The frameworks still have their private names (2.2 MB instead of 1.6)."; exit 1; }
-          if ls "$APP/Frameworks" | grep -E "^(FB|MetaAdapter)"; then echo "Meta's SDKs are still in the app."; exit 1; fi
+          if ls "$APP/Frameworks" | grep -E "^(FBAudienceNetwork|MetaAdapter)"; then echo "Meta's ads SDK is in the app."; exit 1; fi
+          [ "$(read_plist FacebookClientToken "$APP")" = "$META_CLIENT_TOKEN" ] || { echo "The ipa has no Meta client token."; exit 1; }
           # Building turns the file into a binary property list, so compare what is in it.
           python3 - "$APP/GoogleService-Info.plist" NeuralKey/GoogleService-Info.plist <<'EOF'
           import plistlib, sys

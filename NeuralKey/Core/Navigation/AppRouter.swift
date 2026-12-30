@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 /// A page that opens over Settings, sliding in from the right.
@@ -32,6 +33,14 @@ final class AppRouter {
     @ObservationIgnored private var afterCalculatorVideo: (@MainActor (Bool) -> Void)?
     /// It could not play: ads only, until the next launch.
     @ObservationIgnored private var didCalculatorVideoFail = false
+    /// The sheet on Home that says what iOS asks next, and why.
+    private(set) var permissionSheet: PermissionSheetContent?
+    /// iOS's question, that the sheet's button opens over the sheet.
+    @ObservationIgnored private var permissionQuestion: (@MainActor () -> Void)?
+    /// When the button opened it.
+    @ObservationIgnored private var permissionQuestionTime = Date.distantPast
+    /// What comes after the answer.
+    @ObservationIgnored private var afterPermissionAnswer: (@MainActor () -> Void)?
     var isSettingsPresented = false
     /// Home's sheet with the keyboard's languages is up.
     var isKeyboardsPresented = false
@@ -128,6 +137,10 @@ final class AppRouter {
         settingsPage = nil
         isKeyboardsPresented = false
         isPremiumPresented = false
+        // Home shows it again after the splash.
+        permissionSheet = nil
+        permissionQuestion = nil
+        afterPermissionAnswer = nil
         pendingLink = link
         isLeavingSplash = false
         AppAnalytics.log("refill_opened")
@@ -178,12 +191,88 @@ final class AppRouter {
         }
     }
 
-    /// The first time Home opens, iOS asks about notifications; after the answer, an ad (the
-    /// splash already showed one when Home came from it).
+    /// Our sheet about the topic. Its button opens iOS's question (`ask`) over it, and the sheet stays
+    /// until the answer; then `next`.
+    private func explain(
+        _ content: PermissionSheetContent,
+        ask: @escaping @MainActor (@escaping @MainActor () -> Void) -> Void,
+        then next: @escaping @MainActor () -> Void
+    ) {
+        guard route == .home else {
+            ask(next)
+            return
+        }
+        permissionQuestion = { [weak self] in
+            ask { [weak self] in self?.permissionAnswered(content.topic) }
+        }
+        afterPermissionAnswer = next
+        permissionSheet = content
+        AppAnalytics.permissionExplained(content.topic)
+    }
+
+    /// The sheet's button: iOS asks, over the sheet.
+    func continueFromPermissionSheet() {
+        guard let topic = permissionSheet?.topic else { return }
+        if let question = permissionQuestion {
+            permissionQuestion = nil
+            permissionQuestionTime = .now
+            question()
+            return
+        }
+        // iOS's question covers the button, so a tap now means that it did not come (iOS sometimes
+        // shows it late or never): nobody gets stuck here, on without the answer.
+        guard Date.now.timeIntervalSince(permissionQuestionTime) > 2 else { return }
+        permissionAnswered(topic)
+    }
+
+    /// Once per sheet: a late answer, after the user went on without it, changes nothing here.
+    private func permissionAnswered(_ topic: PermissionTopic) {
+        guard permissionSheet?.topic == topic, let next = afterPermissionAnswer else { return }
+        afterPermissionAnswer = nil
+        next()
+    }
+
+    /// iOS's two questions, each over our sheet about it: notifications, then tracking (the ads wait
+    /// for that answer). The first sheet turns into the second; after the last answer it slides away, then
+    /// `next`. A question already answered is skipped, with its sheet.
+    private func askPermissions(then next: @escaping @MainActor () -> Void) async {
+        let asksNotifications = await NotificationPermission.isDue()
+        let isOneOfTwo = asksNotifications && TrackingPermission.isDue
+        let finish: @MainActor () -> Void = { [weak self] in
+            guard let self, self.permissionSheet != nil else {
+                next()
+                return
+            }
+            self.permissionSheet = nil
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                next()
+            }
+        }
+        let askTracking: @MainActor () -> Void = { [weak self] in
+            guard let self, TrackingPermission.isDue else {
+                finish()
+                return
+            }
+            self.explain(PermissionSheetContent(topic: .ads, isOneOfTwo: isOneOfTwo), ask: TrackingPermission.ask, then: finish)
+        }
+        guard asksNotifications else {
+            NotificationPermission.ask(then: askTracking)
+            return
+        }
+        explain(
+            PermissionSheetContent(topic: .notifications, isOneOfTwo: isOneOfTwo),
+            ask: NotificationPermission.ask,
+            then: askTracking
+        )
+    }
+
+    /// The first time Home opens, iOS asks about notifications and tracking (`askPermissions`); after the
+    /// answers, an ad (the splash already showed one when Home came from it).
     ///
-    /// After setup: the notifications prompt (unless answered before), then, once it is gone and
-    /// the app is active again, the after-setup video (whatever the answer), then the ad. Never
-    /// two at once: each waits for the one before.
+    /// After setup: the questions (unless answered before), then, once they are gone and the app is
+    /// active again, the after-setup video (whatever the answers), then the ad. Never two at once:
+    /// each waits for the one before.
     private func arrivedHome(fromSetup: Bool, after delay: Duration = .milliseconds(400)) {
         if fromSetup {
             AppAnalytics.onboardingComplete(KeyboardSetupStatus.current)
@@ -193,7 +282,7 @@ final class AppRouter {
         Task { @MainActor [weak self] in
             // Home first, then the prompt over it.
             try? await Task.sleep(for: delay)
-            NotificationPermission.ask {
+            await self?.askPermissions {
                 // The welcome notification comes once all of this is over (after the ad closes).
                 guard fromSetup, let self else {
                     NotificationPermission.sendWelcomeIfDue()

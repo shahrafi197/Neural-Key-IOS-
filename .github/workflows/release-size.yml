@@ -1,4 +1,5 @@
 # Compiles the app as a release (an unsigned archive for iPhone) and measures it, without any test.
+# Last asked for: with Facebook's SDK (app events) and without Meta's ads SDK.
 # Starts when this file changes.
 name: Release Build and Size
 
@@ -38,4 +39,5 @@ jobs:
           grep -E "^Frameworks: " archive.log || echo "The size step did not run."
           APP=$(ls -d "$RUNNER_TEMP"/a.xcarchive/Products/Applications/*.app)
           find "$APP" -type f -exec stat -f "%z" {} + | awk '{s+=$1} END {printf "App: %.1f MB\n", s/1e6}'
+          du -sk "$APP"/Frameworks/*
           find "$APP" -type f -size +100k -exec stat -f "%z %N" {} + | sort -rn | sed "s#$APP/##" | head -30

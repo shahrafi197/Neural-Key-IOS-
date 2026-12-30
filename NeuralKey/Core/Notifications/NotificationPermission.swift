@@ -1,7 +1,8 @@
 import UIKit
 import UserNotifications
 
-/// Asks for permission to send notifications once: the first time Home opens.
+/// Asks for permission to send notifications once: the first time Home opens, after our own sheet
+/// that says what they are about (`PermissionSheet`, shown by `AppRouter`).
 @MainActor
 enum NotificationPermission {
     private static let askedKey = "NKNotificationPermissionAsked"
@@ -14,6 +15,12 @@ enum NotificationPermission {
         guard UserDefaults.standard.bool(forKey: "NKAsksNotifications") else { return false }
         #endif
         return !UserDefaults.standard.bool(forKey: askedKey)
+    }
+
+    /// iOS will really show its prompt: it does so only once per install.
+    static func isDue() async -> Bool {
+        guard shouldAsk else { return false }
+        return await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .notDetermined
     }
 
     /// Shows iOS's prompt (when not asked before), then runs `action` once it is answered.

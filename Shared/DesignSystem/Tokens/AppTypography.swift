@@ -150,6 +150,7 @@ extension AppTextStyle {
     static let languagesSheetTitle = AppTextStyle(weight: .bold, size: 22, tracking: -0.3, reference: .large)
     static let languagesSheetRow = AppTextStyle(weight: .medium, size: 17, reference: .large)
     static let languagesSheetNote = AppTextStyle(weight: .regular, size: 14.5, reference: .large)
+    static let permissionPromise = AppTextStyle(weight: .medium, size: 15, reference: .large)
     static let offerPrice = AppTextStyle(weight: .semibold, size: 20, reference: .large)
     static let offerTerms = AppTextStyle(weight: .regular, size: 14.25, tracking: -0.15, reference: .large)
     static let offerButton = AppTextStyle(weight: .semibold, size: 18.9, tracking: -0.6, reference: .large)
