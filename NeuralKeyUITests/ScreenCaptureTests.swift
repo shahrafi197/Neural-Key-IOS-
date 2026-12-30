@@ -3087,6 +3087,12 @@ final class ScreenCaptureTests: XCTestCase {
         let field = app.textFields[Identifier.testField]
         XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
         field.tap()
+        // On a simulator that has just started, the first tap can bring up no keyboard at all.
+        let globe = app.descendants(matching: .any)["keyboard.toolbar.language"]
+        let nextKeyboard = app.buttons.matching(NSPredicate(format: "label ==[c] 'Next keyboard'")).firstMatch
+        for _ in 0..<3 where !globe.waitForExistence(timeout: 5) && !nextKeyboard.exists && !app.keyboards.firstMatch.exists {
+            field.tap()
+        }
 
         // code, Improve, Fix Grammar, Add Tone
         let names = [
@@ -3102,6 +3108,7 @@ final class ScreenCaptureTests: XCTestCase {
         ]
         for (code, improve, fixGrammar, addTone) in names {
             guard showNeuralKeyLanguage(code, in: app) else {
+                capture("232-no-keyboard-\(code)")
                 XCTFail("Neural Key did not switch to \(code)")
                 continue
             }
