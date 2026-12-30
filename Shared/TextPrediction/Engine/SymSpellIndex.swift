@@ -28,6 +28,8 @@ struct SymSpellIndex: Sendable {
     let prefixLength: Int
     private let words: [[UInt32]]
     private let entries: [UInt64]
+    /// One bit per letter each word has, which lets `scan` skip nearly every word at once.
+    private let letterSets: [UInt64]
 
     /// - Parameter words: lowercase keys (see `WordNormalizer.key(for:)`); a `Match`'s
     ///   `wordIndex` is a position in this array.
@@ -39,6 +41,7 @@ struct SymSpellIndex: Sendable {
         self.maxEditDistance = maxEditDistance
         self.prefixLength = prefixLength
         self.words = words.map(WordNormalizer.scalars(of:))
+        letterSets = self.words.map(Self.letterSet(of:))
 
         var entries: [UInt64] = []
         entries.reserveCapacity(words.count * 24)
@@ -94,6 +97,36 @@ struct SymSpellIndex: Sendable {
             }
         }
         return matches.sorted { $0.distance < $1.distance }
+    }
+
+    /// Dictionary words within `maxDistance` edits of `term`, of any number, plus the words that
+    /// differ from it only in repeated letters, closest first.
+    ///
+    /// It looks at every word, so it needs no index entries for the extra edits. An edit changes
+    /// at most one letter on each side, so a word whose set of letters differs by more than
+    /// `maxDistance` can't match, and the edit distance is computed for few words only.
+    func scan(_ term: String, maxDistance: Int) -> [Match] {
+        let input = WordNormalizer.scalars(of: term)
+        guard !input.isEmpty else { return [] }
+        let inputSet = Self.letterSet(of: input)
+        var matches: [Match] = []
+        for index in words.indices {
+            let set = letterSets[index]
+            guard (inputSet & ~set).nonzeroBitCount <= maxDistance,
+                  (set & ~inputSet).nonzeroBitCount <= maxDistance else { continue }
+            let word = words[index]
+            if let distance = EditDistance.damerauLevenshtein(input, word, maxDistance: maxDistance) {
+                matches.append(Match(wordIndex: index, distance: distance))
+            } else if set == inputSet, EditDistance.differOnlyInRepeats(input, word) {
+                matches.append(Match(wordIndex: index, distance: max(maxDistance + 1, abs(input.count - word.count))))
+            }
+        }
+        return matches.sorted { $0.distance < $1.distance }
+    }
+
+    /// Letters that share a bit only make `scan` check a word it could have skipped.
+    private static func letterSet(of word: [UInt32]) -> UInt64 {
+        word.reduce(0) { $0 | 1 << UInt64($1 & 63) }
     }
 
     /// Indices of every word that has a delete with this hash.

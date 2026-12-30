@@ -4,7 +4,9 @@ import Foundation
 ///
 /// While a word is being typed, candidates come from:
 /// - completions: downloaded and learned words that start with the typed letters
-/// - corrections: SymSpell matches within 1–2 edits, only when the typed word isn't a real word
+/// - corrections: SymSpell matches within 1–2 edits, 3–4 in long words, only when the typed word
+///   isn't a real word
+/// - words inside what was typed ("confidentlyasdfgh"), when it starts no real word
 ///
 /// After a space, candidates are next words: trigram continuations of the two previous words
 /// first, then bigram continuations of the previous word, downloaded and learned.
@@ -104,7 +106,8 @@ final class TextPredictionEngine {
             best[key] = Candidate(key: key, kind: kind, score: score)
         }
 
-        for word in lexicon?.words(withPrefix: typedKey, limit: Ranking.maxCompletionsScanned) ?? [] {
+        let completions = lexicon?.words(withPrefix: typedKey, limit: Ranking.maxCompletionsScanned) ?? []
+        for word in completions {
             offer(word.key, kind: .completion)
         }
         for (key, _) in userDictionary.confirmedWords where key.hasLetterPrefix(typedKey) {
@@ -121,19 +124,36 @@ final class TextPredictionEngine {
 
         // Lengths count letters as the edit distance does (Unicode scalars), so a Hindi word
         // whose vowel signs join its letters into fewer characters is still corrected.
-        if typedKey.unicodeScalars.count >= Correction.minimumWordLength, !isKnownWord(typedKey) {
+        if typedKey.unicodeScalars.count >= Correction.minimumWordLength, needsCorrection(typedKey) {
             let typedLetters = WordNormalizer.scalars(of: typedKey)
-            for (key, distance) in corrections(for: typedKey) {
+            for (key, distance) in corrections(for: typedLetters, key: typedKey, isFinished: completions.isEmpty) {
                 let letters = WordNormalizer.scalars(of: key)
-                let typo = distance == 1 ? TypoModel.kind(typed: typedLetters, correction: letters) : .other
-                var penalty = distance * Ranking.penaltyPerEdit - TypoModel.bonus(for: typo)
-                if letters.count < typedLetters.count, typo != .doubledLetter {
-                    penalty += Ranking.shorterCorrectionPenalty
+                var penalty: Int
+                if distance > 1, EditDistance.differOnlyInRepeats(typedLetters, letters) {
+                    penalty = distance * Ranking.penaltyPerRepeatedLetter
+                } else {
+                    let typo = distance == 1 ? TypoModel.kind(typed: typedLetters, correction: letters) : .other
+                    penalty = distance * Ranking.penaltyPerEdit - TypoModel.bonus(for: typo)
+                    if letters.count < typedLetters.count, typo != .doubledLetter {
+                        penalty += Ranking.shorterCorrectionPenalty
+                    }
+                    if distance > Correction.maxEditDistance {
+                        penalty += Ranking.farCorrectionPenalty
+                    }
                 }
                 if isMidWord {
                     penalty += Ranking.midWordCorrectionPenalty
                 }
                 offer(key, kind: .correction, scoreAdjustment: -penalty)
+            }
+            if completions.isEmpty {
+                // Next to real corrections only a word that is most of what was typed counts:
+                // "confiddentllyy" is not about "dent".
+                let minimumLength = max(Correction.containedWordMinLength, best.isEmpty ? 0 : (typedLetters.count + 1) / 2)
+                for word in lexicon?.words(inside: typedKey, minimumLength: minimumLength, limit: limit) ?? [] {
+                    let letterBonus = word.key.unicodeScalars.count * Ranking.containedWordLetterBonus
+                    offer(word.key, kind: .correction, scoreAdjustment: letterBonus - Ranking.containedWordPenalty)
+                }
             }
         }
 
@@ -143,13 +163,24 @@ final class TextPredictionEngine {
             .map { Prediction(text: WordNormalizer.applyCasing(of: typed, to: display(forKey: $0.key)), kind: $0.kind) }
     }
 
-    /// Downloaded and learned words within the allowed number of edits of `typedKey`.
-    private func corrections(for typedKey: String) -> [(key: String, distance: Int)] {
-        let maxDistance = typedKey.unicodeScalars.count <= Correction.singleEditMaxLength ? 1 : Correction.maxEditDistance
-        var result = (lexicon?.corrections(for: typedKey, maxDistance: maxDistance) ?? [])
+    /// Whether to look for other spellings of `key`: it isn't in the downloaded list, and the
+    /// user hasn't picked it from the bar to keep it. A word only typed, even often, may be the
+    /// same mistake made again, so it is still corrected.
+    private func needsCorrection(_ key: String) -> Bool {
+        lexicon?.contains(key) != true && userDictionary.learnedWord(forKey: key)?.isKept != true
+    }
+
+    /// Downloaded and learned words within the allowed number of edits of the typed word.
+    /// - Parameter isFinished: no word starts with the typed letters, so this is not a word being
+    ///   typed: then long words may have more mistakes, and letters may be repeated.
+    private func corrections(for typedLetters: [UInt32], key typedKey: String, isFinished: Bool) -> [(key: String, distance: Int)] {
+        let hasRepeats = zip(typedLetters, typedLetters.dropFirst()).contains { $0 == $1 }
+        let allowed = Correction.maxDistance(forLength: typedLetters.count)
+        let scansAll = isFinished && (allowed > Correction.maxEditDistance || hasRepeats)
+        let maxDistance = scansAll ? allowed : min(allowed, Correction.maxEditDistance)
+        var result = (lexicon?.corrections(for: typedKey, maxDistance: maxDistance, scansAll: scansAll) ?? [])
             .map { (key: $0.word.key, distance: $0.distance) }
 
-        let typedLetters = WordNormalizer.scalars(of: typedKey)
         for (key, _) in userDictionary.confirmedWords where lexicon?.contains(key) != true {
             let letters = WordNormalizer.scalars(of: key)
             if let distance = EditDistance.damerauLevenshtein(typedLetters, letters, maxDistance: maxDistance) {

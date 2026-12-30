@@ -21,7 +21,9 @@ enum TextPredictionConfiguration {
 
     /// SymSpell spelling correction (see `SymSpellIndex`).
     enum Correction {
-        /// The largest number of edits (insert, delete, replace, swap) a correction may need.
+        /// The most edits (insert, delete, replace, swap) the SymSpell index answers. Each edit
+        /// more would double its memory, so long words with more mistakes are found by a scan
+        /// instead (see `maxDistance(forLength:)`).
         static let maxEditDistance = 2
         /// Only the first letters of each word are indexed; longer words are still matched in full.
         /// 7 is SymSpell's recommended balance between memory and speed.
@@ -30,6 +32,21 @@ enum TextPredictionConfiguration {
         static let minimumWordLength = 3
         /// Words up to this length allow 1 edit; longer words allow `maxEditDistance`.
         static let singleEditMaxLength = 4
+        /// Words this long allow 3 edits ("confidentllyyy" → "confidently"). Shorter words with
+        /// 3 wrong letters look like too many other words.
+        static let threeEditMinLength = 8
+        /// Words this long allow 4 edits.
+        static let fourEditMinLength = 12
+        /// A word found inside what was typed ("confidentlyasdfgh" → "confidently") has at least
+        /// this many letters.
+        static let containedWordMinLength = 4
+
+        /// How many edits a correction of a word with `length` letters may need.
+        static func maxDistance(forLength length: Int) -> Int {
+            if length <= singleEditMaxLength { return 1 }
+            if length >= fourEditMinLength { return 4 }
+            return length >= threeEditMinLength ? 3 : maxEditDistance
+        }
     }
 
     /// How candidates are scored. Higher scores are shown first.
@@ -44,6 +61,16 @@ enum TextPredictionConfiguration {
         static let midWordCorrectionPenalty = 25
         /// Bonus for the most common typos: a skipped, swapped or doubled letter (see `TypoModel`).
         static let likelyTypoBonus = 20
+        /// Extra penalty for a correction with more than `Correction.maxEditDistance` edits, so a
+        /// common word far from what was typed doesn't push out a rarer one close to it.
+        static let farCorrectionPenalty = 50
+        /// Subtracted per letter, instead of `penaltyPerEdit`, when the only mistake is letters
+        /// typed too often or too few times ("goooood" → "good").
+        static let penaltyPerRepeatedLetter = 5
+        /// Subtracted from a word found inside what was typed, so real corrections come first.
+        static let containedWordPenalty = 400
+        /// Added back per letter of that word, so the longest one comes first.
+        static let containedWordLetterBonus = 20
         /// Bonus for a letter replaced by a key next to it ("helo" → "help").
         static let neighbouringKeyBonus = 10
         /// Added for a word that completes a known three-word phrase, so "how are" offers "you"

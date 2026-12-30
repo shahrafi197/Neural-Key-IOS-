@@ -144,8 +144,34 @@ final class Lexicon: Sendable {
     }
 
     /// Dictionary words within `maxDistance` edits of `key`, closest first.
-    func corrections(for key: String, maxDistance: Int) -> [(word: Word, distance: Int)] {
-        spelling.lookup(key, maxDistance: maxDistance).map { (words[$0.wordIndex], $0.distance) }
+    /// - Parameter scansAll: look at every word instead of the SymSpell index, which finds more
+    ///   edits than the index holds, and words with letters repeated any number of times.
+    func corrections(for key: String, maxDistance: Int, scansAll: Bool = false) -> [(word: Word, distance: Int)] {
+        let matches = scansAll
+            ? spelling.scan(key, maxDistance: maxDistance)
+            : spelling.lookup(key, maxDistance: maxDistance)
+        return matches.map { (words[$0.wordIndex], $0.distance) }
+    }
+
+    /// The longest words found inside `key` ("xconfidentlyab" → "confidently"), longest first,
+    /// leaving out words that are part of a longer one found ("confident", "dent").
+    func words(inside key: String, minimumLength: Int, limit: Int) -> [Word] {
+        let letters = Array(key.unicodeScalars)
+        var found: [(range: Range<Int>, word: Word)] = []
+        var length = letters.count - 1
+        while length >= minimumLength, found.count < limit {
+            for start in 0...(letters.count - length) where found.count < limit {
+                let range = start..<(start + length)
+                guard !found.contains(where: { $0.range.lowerBound <= range.lowerBound && $0.range.upperBound >= range.upperBound }) else { continue }
+                var part = String.UnicodeScalarView()
+                part.append(contentsOf: letters[range])
+                if let word = word(forKey: String(part)) {
+                    found.append((range, word))
+                }
+            }
+            length -= 1
+        }
+        return found.map(\.word)
     }
 
     func continuations(after previousKey: String) -> [Continuation] {

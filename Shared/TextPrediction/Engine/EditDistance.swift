@@ -39,4 +39,18 @@ enum EditDistance {
         let distance = lastRow[b.count]
         return distance <= maxDistance ? distance : nil
     }
+
+    /// Whether two words differ only in how often letters are repeated: "goooood" and "good",
+    /// "connfidenttly" and "confidently".
+    static func differOnlyInRepeats(_ a: [UInt32], _ b: [UInt32]) -> Bool {
+        var i = 0
+        var j = 0
+        while i < a.count, j < b.count {
+            let letter = a[i]
+            guard letter == b[j] else { return false }
+            while i < a.count, a[i] == letter { i += 1 }
+            while j < b.count, b[j] == letter { j += 1 }
+        }
+        return i == a.count && j == b.count
+    }
 }

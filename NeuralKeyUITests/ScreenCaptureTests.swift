@@ -5736,6 +5736,16 @@ final class ScreenCaptureTests: XCTestCase {
         )
         settle()
         capture("48-prediction-learned-word")
+
+        // A long word with three letters too many.
+        keyElement("key.space", in: app).tap()
+        type("confidentllyyy", in: app)
+        XCTAssertTrue(
+            suggestion("confidently", in: app).waitForExistence(timeout: Timing.transitionTimeout),
+            "\"confidentllyyy\" should offer \"confidently\"; suggestions: \(suggestionLabels(in: app))"
+        )
+        settle()
+        capture("48b-prediction-long-misspelling")
     }
 
     /// Captures the NeuralKey keyboard in the design's state (lowercase, default suggestions)

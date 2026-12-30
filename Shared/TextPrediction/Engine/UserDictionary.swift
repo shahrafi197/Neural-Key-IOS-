@@ -20,6 +20,9 @@ struct UserDictionary: Codable, Equatable, Sendable {
         /// True once the word may be suggested and used as a correction.
         var isConfirmed: Bool
         var lastUsed: Date
+        /// True once the user picked the word from the bar: it is meant as it is written, so it
+        /// is not corrected. Nil in dictionaries saved before 2.4.
+        var isKept: Bool?
     }
 
     static let currentVersion = 1
@@ -92,6 +95,9 @@ struct UserDictionary: Codable, Equatable, Sendable {
             || isKnownWord
             || source != .typed
             || entry.uses >= TextPredictionConfiguration.Learning.usesToConfirmNewWord
+        if source != .typed {
+            entry.isKept = true
+        }
         words[key] = entry
 
         if let previousWord {
