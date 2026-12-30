@@ -11,10 +11,15 @@ struct ImprovePanel: View {
         controller.improve
     }
 
+    private var keyboardLanguage: KeyboardLanguage {
+        controller.configuration.language
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             PanelHeader(
-                title: Text(session.tone.title),
+                title: Text(verbatim: session.tone.title(in: keyboardLanguage))
+                    .tallScriptRoom(for: KeyboardTextStyle.panelTitle, locale: keyboardLanguage.locale),
                 titleIdentifier: "keyboard.improve.title",
                 backIdentifier: "keyboard.improve.back",
                 languageName: session.language.shortName,
@@ -26,6 +31,7 @@ struct ImprovePanel: View {
             ToneChipsRow(
                 tones: session.tones,
                 selected: session.tone,
+                language: keyboardLanguage,
                 onSelect: controller.selectTone,
                 onAdd: controller.openAddTone
             )
@@ -59,7 +65,7 @@ struct ImprovePanel: View {
         case .loaded(let options):
             VStack(spacing: PanelLayout.cardSpacing) {
                 ForEach(Array(options.enumerated()), id: \.offset) { index, option in
-                    RewriteOptionCard(number: index + 1, text: option) {
+                    RewriteOptionCard(number: index + 1, language: keyboardLanguage, text: option) {
                         controller.applyRewrite(option)
                     } onCopy: {
                         controller.copyRewrite(option)
@@ -82,6 +88,8 @@ struct ImprovePanel: View {
 private struct ToneChipsRow: View {
     let tones: [RewriteTone]
     let selected: RewriteTone
+    /// The language the keyboard types in, which the chips' names are in.
+    let language: KeyboardLanguage
     let onSelect: @MainActor (RewriteTone) -> Void
     let onAdd: @MainActor () -> Void
 
@@ -96,7 +104,7 @@ private struct ToneChipsRow: View {
                     ForEach(tones) { tone in
                         KeyboardToneChip(
                             icon: KeyboardIcon.image(for: tone),
-                            title: Text(tone.title),
+                            title: chipTitle(tone.title(in: language)),
                             isSelected: tone == selected,
                             identifier: "keyboard.improve.tone.\(tone.id)"
                         ) {
@@ -106,7 +114,7 @@ private struct ToneChipsRow: View {
                     }
                     KeyboardToneChip(
                         icon: KeyboardIcon.plus.image,
-                        title: Text("Add Tone"),
+                        title: chipTitle(KeyboardStrings.string("Add Tone", in: language)),
                         isSelected: false,
                         identifier: "keyboard.improve.addTone",
                         action: onAdd
@@ -129,6 +137,10 @@ private struct ToneChipsRow: View {
                 withAnimation { proxy.scrollTo(tone.id, anchor: .center) }
             }
         }
+    }
+
+    private func chipTitle(_ name: String) -> Text {
+        Text(verbatim: name).tallScriptRoom(for: KeyboardTextStyle.chip, locale: language.locale)
     }
 }
 
@@ -196,6 +208,7 @@ private struct KeyboardToneChip: View {
 /// One rewritten option on a glass card: tap it to put it in the text field, or copy it.
 private struct RewriteOptionCard: View {
     let number: Int
+    let language: KeyboardLanguage
     let text: String
     let onApply: @MainActor () -> Void
     let onCopy: @MainActor () -> Void
@@ -204,7 +217,8 @@ private struct RewriteOptionCard: View {
         HStack(alignment: .center, spacing: PanelLayout.cardPadding) {
             Button(action: onApply) {
                 VStack(alignment: .leading, spacing: PanelLayout.cardLabelToText) {
-                    Text("Option \(number)")
+                    Text(verbatim: KeyboardStrings.option(number, in: language))
+                        .tallScriptRoom(for: KeyboardTextStyle.cardLabel, locale: language.locale)
                         .textStyle(KeyboardTextStyle.cardLabel)
                         .foregroundStyle(AppColor.keyboardGlassSecondaryText)
                     Text(verbatim: text)

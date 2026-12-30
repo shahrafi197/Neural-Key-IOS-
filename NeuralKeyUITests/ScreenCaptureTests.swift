@@ -3064,6 +3064,58 @@ final class ScreenCaptureTests: XCTestCase {
         ("urdu", "ur"), ("russian", "ru"), ("arabic", "ar"), ("hindi", "hi")
     ]
 
+    /// The AI tones' names follow the language the keyboard types in, also outside the app: the
+    /// Neural Key keyboard (its own process, as in WhatsApp) is moved to each language and opens
+    /// Improve, whose title, chips and Add Tone are then in that language. English comes last,
+    /// after the others, so the names must change back too.
+    @MainActor
+    func test100ToneNamesInKeyboardLanguage() {
+        continueAfterFailure = true
+        let app = makeApp()
+        app.launchArguments += [
+            "-NKInitialRoute", "home", "-NKUseSystemKeyboard", "YES", "-NKDisableAds", "YES",
+            "-NKNoUpdatePrompt", "YES", "-NKResetPreferences", "YES", "-NKSelectedLanguage", Self.defaultLanguage,
+            "-NKSystemKeyboardAutocapitalization", "none"
+        ] + Self.allKeyboardLanguages
+        app.launch()
+        let field = app.textFields[Identifier.testField]
+        XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+        field.tap()
+
+        // code, Improve, Fix Grammar, Add Tone
+        let names = [
+            ("ur", "بہتر بنائیں", "گرامر درست کریں", "لہجہ شامل کریں"),
+            ("hi", "सुधारें", "व्याकरण सुधारें", "टोन जोड़ें"),
+            ("ar", "تحسين", "تصحيح القواعد", "إضافة نبرة"),
+            ("ru", "Улучшить", "Исправить грамматику", "Добавить тон"),
+            ("de", "Verbessern", "Grammatik korrigieren", "Ton hinzufügen"),
+            ("fr", "Améliorer", "Corriger la grammaire", "Ajouter un ton"),
+            ("es", "Mejorar", "Corregir gramática", "Añadir tono"),
+            ("pt", "Melhorar", "Corrigir gramática", "Adicionar tom"),
+            ("en", "Improve", "Fix Grammar", "Add Tone")
+        ]
+        for (code, improve, fixGrammar, addTone) in names {
+            guard showNeuralKeyLanguage(code, in: app) else {
+                XCTFail("Neural Key did not switch to \(code)")
+                continue
+            }
+            let button = element("keyboard.toolbar.improve", in: app)
+            XCTAssertTrue(button.label.contains(improve), "\(code): the Improve button says \(button.label)")
+            capture("230-toolbar-\(code)")
+            button.tap()
+            let title = element("keyboard.improve.title", in: app)
+            XCTAssertTrue(title.waitForExistence(timeout: Timing.transitionTimeout), "\(code): Improve did not open")
+            XCTAssertTrue(title.label.contains(improve), "\(code): the title says \(title.label)")
+            let chip = element("keyboard.improve.tone.fixGrammar", in: app)
+            XCTAssertTrue(chip.label.contains(fixGrammar), "\(code): the Fix Grammar chip says \(chip.label)")
+            let add = element("keyboard.improve.addTone", in: app)
+            XCTAssertTrue(add.label.contains(addTone), "\(code): Add Tone says \(add.label)")
+            settle()
+            capture("231-tones-\(code)")
+            element("keyboard.improve.back", in: app).tap()
+        }
+    }
+
     /// Each language's own name, as the keyboard's globe button reports it.
     private static let keyboardLanguageNames: [String: String] = [
         "en": "English", "de": "Deutsch", "fr": "Français", "es": "Español", "pt": "Português",
