@@ -82,7 +82,7 @@ final class EmojiCatalog: @unchecked Sendable {
     /// searched: emoji (without FE0F) to words.
     private var keywordsByLanguage: [String: [String: String]] = [:]
 
-    init(bundle: Bundle = AppResources.bundle) {
+    init(bundle: Bundle = AppResources.emojiLists) {
         let newest = Self.newestSupportedVersion
         var grouped: [EmojiCategory: [Emoji]] = [:]
         var byValue: [String: Emoji] = [:]

@@ -35,11 +35,6 @@ struct SettingsDrawer: View {
                         .offset(x: dragOffset)
                         .transition(.move(edge: .trailing))
                         .zIndex(1)
-                case .keyboards:
-                    KeyboardsSelectionView(onDone: closePage)
-                        .offset(x: dragOffset)
-                        .transition(.move(edge: .trailing))
-                        .zIndex(1)
                 case nil:
                     EmptyView()
                 }

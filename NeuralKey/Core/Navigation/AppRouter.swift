@@ -5,7 +5,6 @@ import Observation
 enum SettingsPage: Equatable {
     case tones
     case language
-    case keyboards
 }
 
 enum AppRoute: Equatable {
@@ -43,6 +42,8 @@ final class AppRouter {
     /// What comes after the answer.
     @ObservationIgnored private var afterPermissionAnswer: (@MainActor () -> Void)?
     var isSettingsPresented = false
+    /// Home's sheet with the keyboard's languages is up.
+    var isKeyboardsPresented = false
     /// Goes up each time something asks Home to show the rewarded ad (the keyboard's Get More).
     private(set) var rewardRequests = 0
     /// The page open over Settings, if any.
@@ -134,6 +135,7 @@ final class AppRouter {
         guard presentedVideo != .calculator else { return }
         isSettingsPresented = false
         settingsPage = nil
+        isKeyboardsPresented = false
         isPremiumPresented = false
         // Home shows it again after the splash.
         permissionSheet = nil
@@ -145,11 +147,12 @@ final class AppRouter {
         route = .splash
     }
 
-    /// Home › Keyboards: the keyboard's languages, over Settings like AI Tones.
+    /// Home › Keyboards: the keyboard's languages, in a sheet over Home.
     func openKeyboards() {
         isPremiumPresented = false
-        isSettingsPresented = true
-        settingsPage = .keyboards
+        isSettingsPresented = false
+        settingsPage = nil
+        isKeyboardsPresented = true
     }
 
     func completeLanguageSelection() {
@@ -388,6 +391,7 @@ final class AppRouter {
             return
         }
         isPremiumPresented = false
+        isKeyboardsPresented = false
         switch link {
         case .tones:
             isSettingsPresented = true
@@ -400,8 +404,7 @@ final class AppRouter {
             settingsPage = nil
             rewardRequests += 1
         case .keyboards:
-            isSettingsPresented = true
-            settingsPage = .keyboards
+            openKeyboards()
         }
     }
 }

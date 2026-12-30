@@ -139,7 +139,9 @@ workflows:
           [ "$(read_plist CFBundleIdentifier "$APP")" = "$BUNDLE_ID" ]
           [ "$(read_plist CFBundleShortVersionString "$APP")" = "$APP_VERSION" ]
           [ "$(read_plist FacebookClientToken "$APP")" = "$META_CLIENT_TOKEN" ] || { echo "The ipa has no Meta client token."; exit 1; }
-          ls "$APP/Frameworks"
+          du -sk "$APP" "$APP"/Frameworks/*
+          # The build step "Smaller Frameworks" (scripts/strip_frameworks.sh) must have done its work.
+          [ "$(du -sk "$APP/Frameworks/FBAudienceNetwork.framework" | cut -f1)" -lt 7000 ] || { echo "Meta's framework still has its debug names."; exit 1; }
           # Building turns the file into a binary property list, so compare what is in it.
           python3 - "$APP/GoogleService-Info.plist" NeuralKey/GoogleService-Info.plist <<'EOF'
           import plistlib, sys

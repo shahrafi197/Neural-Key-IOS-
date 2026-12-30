@@ -25,6 +25,7 @@ struct AppRootView: View {
                         // The interstitial ad first (when one is due), then the menu.
                         onMenu: { InterstitialAdManager.shared.show(at: .menu, then: router.presentSettings) },
                         isCovered: router.isSettingsPresented || router.isPremiumPresented
+                            || router.isKeyboardsPresented
                             || router.presentedVideo != nil || router.permissionSheet != nil
                             || InterstitialAdManager.shared.isShowing
                             || RewardedAdManager.shared.isShowing,
@@ -45,6 +46,7 @@ struct AppRootView: View {
                     }
                 }
                 .animation(AppAnimation.drawer, value: router.isSettingsPresented)
+                .keyboardLanguagesSheet(isPresented: $router.isKeyboardsPresented)
                 .permissionSheet(router.permissionSheet, onContinue: router.continueFromPermissionSheet)
                 .transition(.opacity)
                 .fullScreenCover(isPresented: $router.isPremiumPresented) {

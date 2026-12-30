@@ -9230,64 +9230,6 @@
         }
       }
     },
-    "Turn on the languages you type in. Tap 🌐 on the keyboard to switch between them.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فعّل اللغات التي تكتب بها. اضغط 🌐 في لوحة المفاتيح للتبديل بينها."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schalte die Sprachen ein, in denen du schreibst. Tippe auf der Tastatur auf 🌐, um zwischen ihnen zu wechseln."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activa los idiomas en los que escribes. Toca 🌐 en el teclado para cambiar entre ellos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activez les langues dans lesquelles vous écrivez. Touchez 🌐 sur le clavier pour passer de l’une à l’autre."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "जिन भाषाओं में आप लिखते हैं उन्हें चालू करें। उनके बीच बदलने के लिए कीबोर्ड पर 🌐 दबाएँ।"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ative os idiomas em que você escreve. Toque em 🌐 no teclado para alternar entre eles."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Включите языки, на которых вы пишете. Нажмите 🌐 на клавиатуре, чтобы переключаться между ними."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جن زبانوں میں آپ لکھتے ہیں انہیں آن کریں۔ ان کے درمیان بدلنے کے لیے کی بورڈ پر 🌐 دبائیں۔"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开你使用的语言。在键盘上轻点 🌐 即可在它们之间切换。"
-          }
-        }
-      }
-    },
     "Always on": {
       "localizations": {
         "ar": {

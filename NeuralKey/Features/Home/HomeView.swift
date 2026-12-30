@@ -91,7 +91,11 @@ struct HomeView: View {
                 }
                 updateNativeAd()
             }
-            .onChange(of: isCovered) { _, _ in updateNativeAd() }
+            .onChange(of: isCovered) { _, isCovered in
+                updateNativeAd()
+                // The keyboard's languages may have changed in their sheet.
+                if !isCovered { viewModel.refreshSetupStatus() }
+            }
             .onChange(of: rewardRequests) { _, _ in handleRewardRequest() }
             .onReceive(NotificationCenter.default.publisher(for: RewriteBalance.didChange)) { _ in
                 viewModel.refreshRewrites()

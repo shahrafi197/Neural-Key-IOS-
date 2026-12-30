@@ -695,7 +695,7 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(of: list), "Picking a language should close the list")
         XCTAssertEqual(globe.value as? String, "اردو")
 
-        // Add Languages: the app's Keyboard Languages screen.
+        // Add Languages: the app's Keyboard Languages sheet, with Home's keyboard out of the way.
         globe.press(forDuration: 0.9)
         XCTAssertTrue(list.waitForExistence(timeout: Timing.transitionTimeout))
         app.descendants(matching: .any)["keyboard.languages.add"].tap()
@@ -703,6 +703,7 @@ final class ScreenCaptureTests: XCTestCase {
             element("keyboards.title", in: app).waitForExistence(timeout: Timing.transitionTimeout),
             "Add Languages should open Keyboard Languages in the app"
         )
+        XCTAssertTrue(waitForDisappearance(of: globe), "The keyboard should not cover the sheet")
         settle()
         capture("214-keyboard-languages-screen")
     }
@@ -2394,7 +2395,7 @@ final class ScreenCaptureTests: XCTestCase {
         settle()
         capture("181-home-keyboards")
 
-        // iOS's own switches: German on, then off again. English has none.
+        // The app's blue switches: German on, then off again. English has none.
         XCTAssertFalse(app.switches["keyboards.option.en"].exists, "English can't be turned off")
         let german = app.switches["keyboards.option.de"]
         let wasOn = switchIsOn(german) == true
@@ -2404,8 +2405,15 @@ final class ScreenCaptureTests: XCTestCase {
             XCTAssertEqual(switchIsOn(german), isOn, "The switch should turn \(isOn ? "on" : "off")")
             if isOn != wasOn { capture("181-home-keyboards-german") }
         }
+        // A tap above the sheet closes it too; what was chosen stays.
+        let title = element("keyboards.title", in: app)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(waitForDisappearance(of: title), "A tap outside should close the sheet")
+        XCTAssertTrue(element(Identifier.homeTitle, in: app).exists, "Home should be under the sheet")
+        row.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: Timing.transitionTimeout), "The sheet did not open again")
         element("keyboards.done", in: app).tap()
-        XCTAssertTrue(waitForDisappearance(of: element("keyboards.title", in: app)), "Back should close the page")
+        XCTAssertTrue(waitForDisappearance(of: element("keyboards.title", in: app)), "The X should close the sheet")
         app.terminate()
 
         for language in ["urdu", "arabic", "german", "portuguese"] {
@@ -2758,6 +2766,28 @@ final class ScreenCaptureTests: XCTestCase {
             XCTAssertTrue(ourQ.waitForExistence(timeout: 5), "Emoji \(mode): Back did not return to the keys")
             app.terminate()
         }
+    }
+
+    /// Home's own keyboard (before Neural Key is added in Settings) has every emoji too: the app reads
+    /// the lists from the keyboard's framework.
+    @MainActor
+    func test99InAppEmoji() {
+        let app = makeApp()
+        app.launchArguments += [
+            "-NKInitialRoute", "home", "-NKDisableAds", "YES", "-NKNoUpdatePrompt", "YES",
+            "-NKSelectedLanguage", Self.defaultLanguage
+        ]
+        app.launch()
+        let field = app.textFields[Identifier.testField]
+        XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+        field.tap()
+        let emojiKey = keyElement("key.emoji", in: app)
+        XCTAssertTrue(emojiKey.waitForExistence(timeout: Timing.transitionTimeout), "Home's keyboard has no emoji key")
+        emojiKey.tap()
+        let items = app.descendants(matching: .any).matching(identifier: "keyboard.emoji.item")
+        XCTAssertTrue(items.firstMatch.waitForExistence(timeout: 5), "The emoji panel is empty")
+        settle()
+        capture("207-emoji-in-app")
     }
 
     /// The emoji panel with the phone on its side, in Safari (our app is portrait only).

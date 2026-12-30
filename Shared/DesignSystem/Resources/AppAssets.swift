@@ -53,6 +53,15 @@ enum AppImage: String {
 enum AppResources {
     private final class Marker {}
     static let bundle = Bundle(for: Marker.self)
+
+    /// Where the emoji lists are (`Emoji.txt`, `EmojiKeywords-<language>.txt`): only in the keyboard's
+    /// framework, which the app carries too, so that they are in the app once.
+    static let emojiLists: Bundle = {
+        guard bundle.url(forResource: "Emoji", withExtension: "txt") == nil,
+              let framework = Bundle.main.privateFrameworksURL?.appendingPathComponent("NeuralKeyKeyboardKit.framework")
+        else { return bundle }
+        return Bundle(url: framework) ?? bundle
+    }()
 }
 
 extension Image {

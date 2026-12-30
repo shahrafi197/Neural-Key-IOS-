@@ -4,6 +4,7 @@
 # $OUTPUT_DIR.
 #   CAPTURE_TESTS  comma-separated -only-testing identifiers; empty runs every UI test.
 #   EXTRA_DEVICES  comma-separated simulators that rerun the same tests (screenshots/<device>/).
+#   STRIP_FRAMEWORKS=1  tests the app with the smaller frameworks of an archive.
 #   SIM_RUNTIME    iOS version to test on (e.g. 17); PREFERRED_DEVICES picks the model.
 set -euo pipefail
 
@@ -181,6 +182,12 @@ if [[ "$SIGNED_BY_XCODE" == 0 && -d "$APP_PRODUCT/PlugIns" ]]; then
   done
   codesign --force --sign - --timestamp=none "$APP_PRODUCT"
   codesign --verify --deep "$APP_PRODUCT" && echo "Ad hoc signed $APP_PRODUCT"
+fi
+
+if [[ "${STRIP_FRAMEWORKS:-}" == 1 ]]; then
+  bash "$(dirname "$0")/../strip_frameworks.sh" "$APP_PRODUCT/Frameworks" -
+  codesign --force --sign - --timestamp=none --preserve-metadata=identifier,entitlements,flags "$APP_PRODUCT"
+  codesign --verify --deep "$APP_PRODUCT"
 fi
 
 xcrun simctl spawn "$UDID" log stream --level default --style compact \
