@@ -4826,7 +4826,8 @@ final class ScreenCaptureTests: XCTestCase {
                 let close = app.descendants(matching: .any)["guide.close"]
                 XCTAssertTrue(close.waitForExistence(timeout: 50), "\(item.name): no X at the end of the video")
                 close.tap()
-                XCTAssertTrue(waitForDisappearance(of: video), "\(item.name): the X did not close the video")
+                // The ad comes up right after, which can hold up a slow Mac's only look: look once more.
+                XCTAssertTrue(waitForDisappearance(of: video) || !video.exists, "\(item.name): the X did not close the video")
             }
             if item.ad {
                 // The ad covers the app, hiding its log element: either means that it is up.

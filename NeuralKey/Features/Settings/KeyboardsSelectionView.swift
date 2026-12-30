@@ -31,6 +31,7 @@ struct KeyboardsSelectionView: View {
                 VStack(alignment: .leading, spacing: Layout.listToNote) {
                     list
                     Text("Turn on the languages you type in. Tap 🌐 on the keyboard to switch between them.")
+                        .tallScriptRoom(for: .caption, locale: locale)
                         .font(.system(size: Layout.noteSize))
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
