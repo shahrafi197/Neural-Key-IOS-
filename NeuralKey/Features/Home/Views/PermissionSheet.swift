@@ -64,8 +64,8 @@ struct PermissionSheetContent: Equatable {
 /// that opens the question; no way to close the sheet without it (so no close button, no drag, no tap
 /// outside); no reward for allowing. Breaking them for the tracking question gets the app rejected.
 ///
-/// The button says "Allow" on both sheets. For tracking, Apple lists exactly that among the designs App
-/// Review rejects: decide about it before a version goes to review ("Continue" is translated too).
+/// The button says "Allow" on both sheets, a decision made knowing that Apple advises against that word
+/// before the tracking question. If App Review rejects it, use "Continue", which is translated too.
 private struct PermissionSheet: View {
     let content: PermissionSheetContent
     /// The home indicator's space, under the note.
