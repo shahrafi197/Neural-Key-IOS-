@@ -496,10 +496,11 @@ def builds(app):
         pre = (b.get("relationships", {}).get("preReleaseVersion", {}).get("data") or {}).get("id")
         print(f"  build {versions.get(pre, '?')} ({a.get('version')}): {a.get('processingState')}, uploaded {a.get('uploadedDate')}, expired {a.get('expired')}")
     # Uploads that Apple is still processing or has refused never show up above; here they do, with the reason.
-    status, body = call("GET", f"/v1/apps/{app['id']}/buildUploads", params={"sort": "-uploadedDate", "limit": 3}, quiet=True)
+    status, body = call("GET", f"/v1/apps/{app['id']}/buildUploads", params={"sort": "-uploadedDate", "limit": 50}, quiet=True)
     if status != 200:
         print(f"  uploads: not readable ({status}) {json.dumps(body)[:300]}")
-    for u in body.get("data", []) if status == 200 else []:
+    # Abandoned uploads have no date, and Apple puts them first.
+    for u in [u for u in body.get("data", []) if u["attributes"].get("uploadedDate")][:3] if status == 200 else []:
         print("  upload:", json.dumps(u["attributes"]))
 
 
