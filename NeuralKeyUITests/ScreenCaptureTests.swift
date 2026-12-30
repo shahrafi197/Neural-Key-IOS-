@@ -3080,6 +3080,7 @@ final class ScreenCaptureTests: XCTestCase {
     func test100ToneNamesInKeyboardLanguage() {
         continueAfterFailure = true
         // Without Full Access the keyboard can't read the chosen tones, and shows Improve and Add Tone only.
+        enableNeuralKeyKeyboard()
         enableFullAccess()
         let app = makeApp()
         app.launchArguments += [
