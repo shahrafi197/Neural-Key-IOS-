@@ -194,6 +194,8 @@ final class ScreenCaptureTests: XCTestCase {
         assertExclusiveSelection(Self.defaultPremiumPlan, among: Self.premiumPlans, prefix: Identifier.premiumPlanPrefix, in: app)
         settle()
         capture("07-premium")
+        // The light on the button is somewhere else in each.
+        for shot in 1...4 { capture("07-premium-light-\(shot)") }
 
         for plan in ["weekly", "yearly", "monthly"] {
             element(Identifier.premiumPlan(plan), in: app).tap()
@@ -2391,7 +2393,34 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertEqual(Array(order.prefix(2)), ["en", "ur"], "App in English in Pakistan: English, then اردو")
         settle()
         capture("181-home-keyboards")
+
+        // iOS's own switches: German on, then off again. English has none.
+        XCTAssertFalse(app.switches["keyboards.option.en"].exists, "English can't be turned off")
+        let german = app.switches["keyboards.option.de"]
+        let wasOn = switchIsOn(german) == true
+        for isOn in [!wasOn, wasOn] {
+            german.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            settle()
+            XCTAssertEqual(switchIsOn(german), isOn, "The switch should turn \(isOn ? "on" : "off")")
+            if isOn != wasOn { capture("181-home-keyboards-german") }
+        }
         element("keyboards.done", in: app).tap()
+        XCTAssertTrue(waitForDisappearance(of: element("keyboards.title", in: app)), "Back should close the page")
+        app.terminate()
+
+        for language in ["urdu", "arabic", "german", "portuguese"] {
+            let app = makeApp()
+            app.launchArguments += ["-NKInitialRoute", "home", "-NKSelectedLanguage", language, "-NKRegion", "PK"]
+            app.launch()
+            let row = element("home.keyboards", in: app)
+            XCTAssertTrue(row.waitForExistence(timeout: Timing.launchTimeout), "\(language): Home has no Keyboards row")
+            if !row.isHittable { app.swipeUp() }
+            row.tap()
+            XCTAssertTrue(element("keyboards.title", in: app).waitForExistence(timeout: Timing.transitionTimeout), "\(language): Keyboards did not open")
+            settle()
+            capture("182-home-keyboards-\(language)")
+            app.terminate()
+        }
     }
 
     /// Every layout of every language, the iPhone's keyboard next to Neural Key's, in light and
@@ -4663,9 +4692,8 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertTrue(waitForLabel(title, prefix: "Help keep"), "The sheet about ads did not come up")
         Thread.sleep(forTimeInterval: 1)
         capture("232-ads-sheet")
-        // Apple rejects an "Allow" of our own before the tracking question.
-        XCTAssertEqual(app.buttons["permission.continue"].label, "Continue")
-        // Only Continue takes it away.
+        XCTAssertEqual(app.buttons["permission.continue"].label, "Allow")
+        // Only the button takes it away.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
         title.swipeDown()
         XCTAssertTrue(app.buttons["permission.continue"].isHittable, "The sheet closed without Continue")
@@ -4768,7 +4796,7 @@ final class ScreenCaptureTests: XCTestCase {
                 Thread.sleep(forTimeInterval: 1)
             }
             XCTAssertTrue(title.label.hasPrefix("Help keep"), "\(item.name): the ads sheet is missing")
-            XCTAssertEqual(next.label, "Continue")
+            XCTAssertEqual(next.label, "Allow")
             XCTAssertFalse(video.exists, "\(item.name): the video should wait for both answers")
             XCTAssertFalse(debugLog(app).contains("Interstitial: "), "\(item.name): the ad should wait for both answers")
             capture("239-second-sheet-\(item.name)")

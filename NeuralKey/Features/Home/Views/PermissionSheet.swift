@@ -43,15 +43,6 @@ enum PermissionTopic: String, CaseIterable {
         }
     }
 
-    /// "Allow" only for notifications. Never for tracking: Apple lists it among the
-    /// designs App Review rejects.
-    fileprivate var buttonTitle: LocalizedStringKey {
-        switch self {
-        case .notifications: "permission.button.allow"
-        case .ads: "Continue"
-        }
-    }
-
     fileprivate var promiseIcon: AppIcon {
         switch self {
         case .notifications: .sliders
@@ -70,9 +61,11 @@ struct PermissionSheetContent: Equatable {
 /// Home's bottom sheet before one of iOS's questions.
 ///
 /// Apple's rules for a screen before such a question (Human Interface Guidelines, Privacy): one button,
-/// that opens the question and isn't called "Allow" (see `buttonTitle`); no way to close the sheet
-/// without it (so no close button, no drag, no tap outside); no reward for allowing. Breaking them for
-/// the tracking question gets the app rejected.
+/// that opens the question; no way to close the sheet without it (so no close button, no drag, no tap
+/// outside); no reward for allowing. Breaking them for the tracking question gets the app rejected.
+///
+/// The button says "Allow" on both sheets. For tracking, Apple lists exactly that among the designs App
+/// Review rejects: decide about it before a version goes to review ("Continue" is translated too).
 private struct PermissionSheet: View {
     let content: PermissionSheetContent
     /// The home indicator's space, under the note.
@@ -107,7 +100,7 @@ private struct PermissionSheet: View {
                 .padding(.top, Layout.titleToText)
             promise
                 .padding(.top, Layout.spacing)
-            PrimaryButton(title: content.topic.buttonTitle, style: .offer, shines: true, action: onContinue)
+            PrimaryButton(title: "permission.button.allow", style: .offer, shines: true, action: onContinue)
                 .background { buttonGlow }
                 .accessibilityIdentifier(AccessibilityID.permissionContinue)
                 .padding(.top, Layout.spacing)

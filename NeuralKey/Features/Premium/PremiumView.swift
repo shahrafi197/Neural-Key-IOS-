@@ -89,9 +89,12 @@ struct PremiumView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier(AccessibilityID.premiumDisclaimer)
 
-            PrimaryButton(title: store.isPremium ? "Manage Subscription" : content.subscribeTitle, style: .premium) {
-                subscribe()
-            }
+            PrimaryButton(
+                title: store.isPremium ? "Manage Subscription" : content.subscribeTitle,
+                style: .premium,
+                shines: !store.isPremium,
+                action: subscribe
+            )
             .overlay {
                 if store.isPurchasing || store.isRestoring {
                     ProgressView()

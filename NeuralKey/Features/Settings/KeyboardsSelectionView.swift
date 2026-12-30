@@ -4,7 +4,8 @@ import UIKit
 /// Home › Keyboard Languages: every language the Neural Key keyboard types in (English,
 /// Deutsch, Français, Español…), each with a switch. The ones turned on are the keyboard's: its
 /// globe button moves between them, and their word suggestions download. English is always on;
-/// the phone's region's language comes first.
+/// the phone's region's language comes first. Laid out like iOS's own Keyboards page (Settings ›
+/// Neural Key › Keyboards): names and switches only, no flags.
 struct KeyboardsSelectionView: View {
     let onDone: @MainActor () -> Void
 
@@ -24,63 +25,95 @@ struct KeyboardsSelectionView: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            VStack(spacing: 0) {
-                header
-                    .padding(
-                        .top,
-                        AppScale.safeAreaAlignedTop(Layout.headerDesignTop, safeAreaTop: proxy.safeAreaInsets.top, reference: .compact)
-                    )
-                ScrollView {
-                    VStack(spacing: Layout.optionSpacing) {
-                        ForEach(keyboards) { keyboard in
-                            KeyboardOptionRow(
-                                keyboard: keyboard,
-                                isOn: enabled.contains(keyboard),
-                                onToggle: { toggle(keyboard, on: $0) }
-                            )
-                        }
-                    }
-                    .padding(.horizontal, Layout.horizontalMargin)
-                    .padding(.top, Layout.subtitleToList)
-                    .padding(.bottom, Layout.listBottom)
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                VStack(alignment: .leading, spacing: Layout.listToNote) {
+                    list
+                    Text("Turn on the languages you type in. Tap 🌐 on the keyboard to switch between them.")
+                        .font(.system(size: Layout.noteSize))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, Layout.rowPadding)
                 }
-                .scrollIndicators(.hidden)
+                .padding(.horizontal, Layout.horizontalMargin)
+                .padding(.top, Layout.headerToList)
+                .padding(.bottom, Layout.listBottom)
             }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .background { RadialGlowBackground(glow: .languageSelection) }
+        .background { AppColor.offerSurface.ignoresSafeArea() }
     }
 
+    /// As in Settings: the page's name in the middle, back at its side.
     private var header: some View {
-        VStack(alignment: .leading, spacing: Layout.titleToSubtitle) {
-            HStack(alignment: .top, spacing: Layout.titleToDone) {
-                Text("Keyboard Languages")
-                    .textStyle(.languageTitle)
-                    .foregroundStyle(AppColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.top, Layout.titleTop)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier(AccessibilityID.keyboardsTitle)
-                Spacer(minLength: 0)
+        Text("Keyboard Languages")
+            .font(.system(size: Layout.titleSize, weight: .semibold))
+            .foregroundStyle(AppColor.textPrimary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(AccessibilityID.keyboardsTitle)
+            .padding(.horizontal, Layout.backSize + Layout.backToTitle)
+            .frame(maxWidth: .infinity, minHeight: Layout.backSize)
+            .overlay(alignment: .leading) {
                 Button(action: onDone) {
-                    Text("Done")
-                        .textStyle(.languageDone)
-                        .singleLineLabel(minimumScale: 0.7)
-                        .padding(.horizontal, Layout.doneTextInset)
+                    // Points the other way by itself in Arabic and Urdu.
+                    Image(systemName: "chevron.backward")
+                        .font(.system(size: Layout.titleSize, weight: .semibold))
                         .foregroundStyle(AppColor.textPrimary)
-                        .frame(width: Layout.doneSize.width, height: Layout.doneSize.height)
-                        .background(RoundedRectangle(cornerRadius: Layout.doneCornerRadius).fill(AppGradient.brand))
+                        .frame(width: Layout.backSize, height: Layout.backSize)
+                        .background(Circle().fill(AppColor.setupCard))
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.pressable)
+                .accessibilityLabel(Text("Back"))
                 .accessibilityIdentifier(AccessibilityID.keyboardsDone)
             }
-            Text("Turn on the languages you type in. Tap 🌐 on the keyboard to switch between them.")
-                .textStyle(.languageSubtitle)
-                .foregroundStyle(AppColor.optionSubtitle)
+            .padding(.horizontal, Layout.horizontalMargin)
+            .padding(.top, Layout.headerTop)
+    }
+
+    private var list: some View {
+        VStack(spacing: 0) {
+            ForEach(keyboards) { keyboard in
+                if keyboard != keyboards.first {
+                    Rectangle()
+                        .fill(AppColor.offerSeparator)
+                        .frame(height: 1)
+                        .padding(.leading, Layout.rowPadding)
+                }
+                row(keyboard)
+            }
         }
-        .padding(.leading, Layout.horizontalMargin)
-        .padding(.trailing, Layout.doneTrailing)
+        .background(RoundedRectangle(cornerRadius: Layout.cardRadius).fill(AppColor.setupCard))
+    }
+
+    /// The language's own name and iOS's switch. English has none: it can't be turned off.
+    @ViewBuilder
+    private func row(_ keyboard: KeyboardLanguage) -> some View {
+        let name = Text(verbatim: keyboard.nativeName)
+            .font(.system(size: Layout.titleSize))
+            .foregroundStyle(AppColor.textPrimary)
+        Group {
+            if keyboard == .english {
+                HStack(spacing: AppSpacing.s12) {
+                    name
+                    Spacer(minLength: 0)
+                    Text("Always on")
+                        .font(.system(size: Layout.titleSize))
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+                .accessibilityElement(children: .combine)
+            } else {
+                Toggle(isOn: Binding(get: { enabled.contains(keyboard) }, set: { toggle(keyboard, on: $0) })) { name }
+                    .toggleStyle(.switch)
+            }
+        }
+        .padding(.horizontal, Layout.rowPadding)
+        .frame(height: Layout.rowHeight)
+        .accessibilityIdentifier(AccessibilityID.keyboardOption(keyboard))
     }
 
     /// Turns a language on (its word suggestions download in the background) or off.
@@ -94,71 +127,17 @@ struct KeyboardsSelectionView: View {
     }
 
     private enum Layout {
-        static let doneTextInset: CGFloat = 4.compactScaled
-        static let headerDesignTop: CGFloat = 49
-        static let horizontalMargin: CGFloat = 20.compactScaled
-        static let titleTop: CGFloat = 1.compactScaled
-        static let titleToDone: CGFloat = 12.compactScaled
-        static let titleToSubtitle: CGFloat = 11.9.compactScaled
-        static let doneTrailing: CGFloat = 26.compactScaled
-        static let doneSize = CGSize(width: 62.compactScaled, height: 27.compactScaled)
-        static let doneCornerRadius: CGFloat = 10.compactScaled
-        static let subtitleToList: CGFloat = 19.7.compactScaled
-        static let optionSpacing: CGFloat = 8.compactScaled
-        static let listBottom: CGFloat = 16.compactScaled
-    }
-}
-
-/// One language: its flag, its own name, whether the keyboard types in it, and a switch
-/// (English's stays on).
-private struct KeyboardOptionRow: View {
-    let keyboard: KeyboardLanguage
-    let isOn: Bool
-    let onToggle: @MainActor (Bool) -> Void
-
-    private var flag: AppImage {
-        AppLanguage.allCases.first { KeyboardLanguage(languageCode: $0.localizationCode) == keyboard }?.flag ?? .flagEnglish
-    }
-
-    var body: some View {
-        let cardShape = RoundedRectangle(cornerRadius: Layout.cornerRadius)
-        Toggle(isOn: Binding(get: { isOn }, set: { onToggle($0) })) {
-            HStack(spacing: Layout.tileToText) {
-                Image(flag)
-                    .resizable()
-                    .frame(width: Layout.flagSize.width, height: Layout.flagSize.height)
-                    .frame(width: Layout.tileSize, height: Layout.tileSize)
-                    .background(RoundedRectangle(cornerRadius: Layout.tileCornerRadius).fill(AppColor.optionTile))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Layout.titleToSubtitle) {
-                    Text(verbatim: keyboard.nativeName)
-                        .textStyle(.languageOptionTitle)
-                        .foregroundStyle(AppColor.textPrimary)
-                    Text(keyboard == .english ? "Always on" : isOn ? "On ✓" : "Off")
-                        .textStyle(.languageOptionSubtitle)
-                        .foregroundStyle(AppColor.optionSubtitle)
-                }
-            }
-        }
-        .toggleStyle(.appSwitch(.compact))
-        .padding(.leading, Layout.leadingPadding)
-        .padding(.trailing, Layout.trailingPadding)
-        .frame(height: Layout.height)
-        .background(cardShape.fill(AppColor.optionSurface))
-        .overlay(cardShape.strokeBorder(AppColor.optionBorder, lineWidth: Layout.borderWidth))
-        .accessibilityIdentifier(AccessibilityID.keyboardOption(keyboard))
-    }
-
-    private enum Layout {
-        static let height: CGFloat = 66.compactScaled
-        static let cornerRadius: CGFloat = 12.compactScaled
-        static let borderWidth: CGFloat = 1
-        static let leadingPadding: CGFloat = 12.compactScaled
-        static let trailingPadding: CGFloat = 16.compactScaled
-        static let tileSize: CGFloat = 40.compactScaled
-        static let tileCornerRadius: CGFloat = 10.compactScaled
-        static let flagSize = CGSize(width: 28.compactScaled, height: 24.compactScaled)
-        static let tileToText: CGFloat = 12.compactScaled
-        static let titleToSubtitle: CGFloat = 5.compactScaled
+        static let horizontalMargin: CGFloat = 20.scaled
+        static let headerTop: CGFloat = 6.scaled
+        static let titleSize: CGFloat = 17.scaled
+        static let backSize: CGFloat = 44.scaled
+        static let backToTitle: CGFloat = 8.scaled
+        static let headerToList: CGFloat = 24.scaled
+        static let cardRadius: CGFloat = 22.scaled
+        static let rowHeight: CGFloat = 54.scaled
+        static let rowPadding: CGFloat = 16.scaled
+        static let listToNote: CGFloat = 10.scaled
+        static let noteSize: CGFloat = 13.scaled
+        static let listBottom: CGFloat = 16.scaled
     }
 }
