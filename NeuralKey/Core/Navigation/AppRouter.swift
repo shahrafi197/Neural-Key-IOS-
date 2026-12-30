@@ -52,16 +52,24 @@ final class AppRouter {
     /// The splash finished and its interstitial is up: a second finish is ignored.
     @ObservationIgnored private var isLeavingSplash = false
 
+    #if DEBUG
+    /// UI tests' `-NKResetPreferences YES` was done.
+    private static var didResetForLaunch = false
+    #endif
+
     init(initialRoute: AppRoute = .splash) {
         #if DEBUG
-        if LaunchOverrides.skipsKeyboardSetup || LaunchOverrides.shouldResetPreferences {
-            OnboardingProgress.resetFirstLaunch()
-            SetupFunnel.resetForTests()
-        }
-        #endif
-        #if DEBUG
-        if LaunchOverrides.shouldResetPreferences {
-            GuideVideo.resetForTests()
+        // Once per launch, as in `SettingsStore`: SwiftUI may create another router later (when the app
+        // goes to Settings), which must not wipe the setup step saved in the meantime.
+        if !Self.didResetForLaunch {
+            Self.didResetForLaunch = true
+            if LaunchOverrides.skipsKeyboardSetup || LaunchOverrides.shouldResetPreferences {
+                OnboardingProgress.resetFirstLaunch()
+                SetupFunnel.resetForTests()
+            }
+            if LaunchOverrides.shouldResetPreferences {
+                GuideVideo.resetForTests()
+            }
         }
         #endif
         if initialRoute == .splash, !FullAccessTrip.didRestartFromSettings {
