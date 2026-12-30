@@ -195,7 +195,7 @@ final class ScreenCaptureTests: XCTestCase {
         settle()
         capture("07-premium")
         // The light on the button is somewhere else in each.
-        for shot in 1...4 { capture("07-premium-light-\(shot)") }
+        for shot in 1...12 { capture("07-premium-light-\(shot)") }
 
         for plan in ["weekly", "yearly", "monthly"] {
             element(Identifier.premiumPlan(plan), in: app).tap()
