@@ -3072,22 +3072,29 @@ final class ScreenCaptureTests: XCTestCase {
         ("urdu", "ur"), ("russian", "ru"), ("arabic", "ar"), ("hindi", "hi")
     ]
 
-    /// The AI tones' names follow the language the keyboard types in, also outside the app: the
-    /// Neural Key keyboard (its own process, as in WhatsApp) is moved to each language and opens
-    /// Improve, whose title, chips and Add Tone are then in that language. English comes last,
-    /// after the others, so the names must change back too.
+    /// The AI tones' names follow the language the keyboard types in: moved to each language, the
+    /// keyboard shows Improve, its title, the tones and Add Tone in that language. English comes
+    /// last, after the others, so the names must change back too.
+    ///
+    /// First the Neural Key keyboard itself (its own process, as in WhatsApp). Without Full Access,
+    /// which these simulators don't have, it shows only Improve and Add Tone. Then Home's keyboard, the
+    /// same code with every tone.
     @MainActor
     func test100ToneNamesInKeyboardLanguage() {
         continueAfterFailure = true
-        // Without Full Access the keyboard can't read the chosen tones, and shows Improve and Add Tone only.
-        enableNeuralKeyKeyboard()
-        enableFullAccess()
+        checkToneNames(inExtension: true)
+        checkToneNames(inExtension: false)
+    }
+
+    @MainActor
+    private func checkToneNames(inExtension: Bool) {
+        let place = inExtension ? "extension" : "app"
         let app = makeApp()
         app.launchArguments += [
-            "-NKInitialRoute", "home", "-NKUseSystemKeyboard", "YES", "-NKDisableAds", "YES",
+            "-NKInitialRoute", "home", "-NKDisableAds", "YES", "-NKPreviewRewrites", "YES",
             "-NKNoUpdatePrompt", "YES", "-NKResetPreferences", "YES", "-NKSelectedLanguage", Self.defaultLanguage,
             "-NKSystemKeyboardAutocapitalization", "none"
-        ] + Self.allKeyboardLanguages
+        ] + Self.allKeyboardLanguages + (inExtension ? ["-NKUseSystemKeyboard", "YES"] : [])
         app.launch()
         let field = app.textFields[Identifier.testField]
         XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
@@ -3112,33 +3119,32 @@ final class ScreenCaptureTests: XCTestCase {
             ("en", "Improve", "Fix Grammar", "Add Tone")
         ]
         for (code, improve, fixGrammar, addTone) in names {
-            guard showNeuralKeyLanguage(code, in: app) else {
-                capture("232-no-keyboard-\(code)")
-                XCTFail("Neural Key did not switch to \(code)")
-                continue
-            }
-            let button = element("keyboard.toolbar.improve", in: app)
-            XCTAssertTrue(button.label.contains(improve), "\(code): the Improve button says \(button.label)")
-            capture("230-toolbar-\(code)")
-            button.tap()
-            let title = element("keyboard.improve.title", in: app)
-            XCTAssertTrue(title.waitForExistence(timeout: Timing.transitionTimeout), "\(code): Improve did not open")
-            XCTAssertTrue(title.label.contains(improve), "\(code): the title says \(title.label)")
-            settle()
-            capture("231-tones-\(code)")
             // The label of a missing element would end the test: look for each first.
-            for (name, id, expected) in [
-                ("Fix Grammar", "keyboard.improve.tone.fixGrammar", fixGrammar), ("Add Tone", "keyboard.improve.addTone", addTone)
-            ] {
-                let chip = element(id, in: app)
-                if chip.waitForExistence(timeout: 5) {
-                    XCTAssertTrue(chip.label.contains(expected), "\(code): \(name) says \(chip.label)")
+            func check(_ id: String, _ name: String, says expected: String) {
+                let item = element(id, in: app)
+                if item.waitForExistence(timeout: Timing.transitionTimeout) {
+                    XCTAssertTrue(item.label.contains(expected), "\(place), \(code): \(name) says \(item.label)")
                 } else {
-                    XCTFail("\(code): no \(name) chip")
+                    XCTFail("\(place), \(code): no \(name)")
                 }
             }
-            element("keyboard.improve.back", in: app).tap()
+            guard showNeuralKeyLanguage(code, in: app) else {
+                capture("232-no-keyboard-\(place)-\(code)")
+                XCTFail("\(place): Neural Key did not switch to \(code)")
+                continue
+            }
+            check("keyboard.toolbar.improve", "the Improve button", says: improve)
+            if inExtension { capture("230-toolbar-\(code)") }
+            element("keyboard.toolbar.improve", in: app).tap()
+            check("keyboard.improve.title", "the title", says: improve)
+            settle()
+            capture("231-tones-\(place)-\(code)")
+            if !inExtension { check("keyboard.improve.tone.fixGrammar", "Fix Grammar", says: fixGrammar) }
+            check("keyboard.improve.addTone", "Add Tone", says: addTone)
+            let back = element("keyboard.improve.back", in: app)
+            if back.exists { back.tap() }
         }
+        app.terminate()
     }
 
     /// Each language's own name, as the keyboard's globe button reports it.
