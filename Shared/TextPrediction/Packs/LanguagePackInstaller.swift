@@ -134,14 +134,13 @@ actor LanguagePackInstaller {
         let text = String(decoding: data, as: UTF8.self)
         switch file {
         case .unigram:
-            return FrequencyListParser.words(in: text).count
+            return FrequencyListParser.wordCount(in: text)
         case .bigram, .trigram:
-            return FrequencyListParser.phrases(in: text).count
+            return FrequencyListParser.phraseCount(in: text)
         case .pinyin:
             return text.split(whereSeparator: \.isNewline).filter { $0.contains("\t") }.count
         case .supplement:
-            let supplement = FrequencyListParser.supplement(in: text)
-            return supplement.words.count + supplement.bigrams.count + supplement.trigrams.count
+            return FrequencyListParser.supplementCount(in: text)
         }
     }
 }

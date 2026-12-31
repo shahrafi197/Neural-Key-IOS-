@@ -1,5 +1,5 @@
 # Compiles the app as a release (an unsigned archive for iPhone) and measures it, without any test.
-# Last asked for: with Facebook's SDK (app events) and without Meta's ads SDK.
+# Last asked for: the Facebook SDK, and the word lists in less memory.
 # Starts when this file changes.
 name: Release Build and Size
 
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26-intel, macos-26, xcode-27, macos-15, macos-15-intel]
+        mac: [macos-26-intel, macos-26, xcode-27] # The Facebook SDK needs Xcode 26.6 or later.
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     steps:

@@ -13,6 +13,8 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // First of all: was the keyboard closed while it was on screen last time?
+        _ = KeyboardStopMonitor.shared
         // The panels use the app's brand font (Space Grotesk), which ships in this bundle too.
         FontRegistrar.registerBundledFonts()
 
@@ -125,10 +127,14 @@ final class KeyboardViewController: UIInputViewController {
         updateAppearance()
         prepareDictionaries()
         keyboardController?.textDidChange()
+        if let keyboardController {
+            KeyboardStopMonitor.shared.keyboardAppeared(keyboardController, hasNetwork: hasFullAccess)
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        KeyboardStopMonitor.shared.keyboardDisappeared(keyboardController)
         PredictionService.shared.saveNow()
         // The user left with Improve's options on screen: save them as not picked.
         keyboardController?.improve.saveTrainingData()

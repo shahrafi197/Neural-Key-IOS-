@@ -88,6 +88,11 @@ final class PredictionService {
         loadNextPack()
     }
 
+    /// Whether word lists are being loaded, or about to be: when the keyboard needs most memory.
+    var isLoadingDictionaries: Bool {
+        isLoading || pendingLoad != nil
+    }
+
     /// For UI tests: the language, the pack loaded, loading and waiting, and the last load.
     var debugStatus: String {
         "\(language) loaded=\(loadedSignature ?? "-") loading=\(loadingSignature ?? "-") pending=\(pendingLoad?.signature ?? "-") last=\(lastLoadNote)"

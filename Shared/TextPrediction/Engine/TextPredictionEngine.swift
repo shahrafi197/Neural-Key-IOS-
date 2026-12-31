@@ -4,8 +4,8 @@ import Foundation
 ///
 /// While a word is being typed, candidates come from:
 /// - completions: downloaded and learned words that start with the typed letters
-/// - corrections: SymSpell matches within 1–2 edits, 3–4 in long words, only when the typed word
-///   isn't a real word
+/// - corrections: words within 1–2 edits, 3–4 in long words, only when the typed word isn't a
+///   real word
 /// - words inside what was typed ("confidentlyasdfgh"), when it starts no real word
 ///
 /// After a space, candidates are next words: trigram continuations of the two previous words
@@ -69,8 +69,8 @@ final class TextPredictionEngine {
     /// suggested.
     func frequency(ofKey key: String) -> Int? {
         let base: Int
-        if let word = lexicon?.word(forKey: key) {
-            base = word.frequency
+        if let listed = lexicon?.word(forKey: key)?.frequency {
+            base = listed
         } else if userDictionary.learnedWord(forKey: key)?.isConfirmed == true {
             base = Learning.newWordFrequency
         } else {
@@ -92,14 +92,16 @@ final class TextPredictionEngine {
         let typedKey = WordNormalizer.key(for: typed)
         let previousKey = context.previousWord.map { WordNormalizer.key(for: $0) }
         let firstKey = context.wordBeforePrevious.map { WordNormalizer.key(for: $0) }
+        let following = Following(previousKey, firstKey: firstKey, in: lexicon)
         var best: [String: Candidate] = [:]
 
-        func offer(_ key: String, kind: Prediction.Kind, scoreAdjustment: Int = 0, newWordUses: Int? = nil) {
+        func offer(_ key: String, kind: Prediction.Kind, scoreAdjustment: Int = 0, listedFrequency: Int? = nil, newWordUses: Int? = nil) {
             guard key != typedKey,
-                  let frequency = frequency(ofKey: key)
+                  let frequency = listedFrequency.map({ Self.boost($0, uses: userDictionary.uses(ofKey: key), weight: Learning.usageWeight) })
+                    ?? frequency(ofKey: key)
                     ?? newWordUses.map({ Self.boost(Learning.newWordFrequency, uses: $0, weight: Learning.usageWeight) })
             else { return }
-            let score = frequency + contextBonus(after: previousKey, firstKey: firstKey, key: key) + scoreAdjustment
+            let score = frequency + contextBonus(following, key: key) + scoreAdjustment
             if let existing = best[key], existing.score >= score {
                 return
             }
@@ -108,7 +110,7 @@ final class TextPredictionEngine {
 
         let completions = lexicon?.words(withPrefix: typedKey, limit: Ranking.maxCompletionsScanned) ?? []
         for word in completions {
-            offer(word.key, kind: .completion)
+            offer(word.key, kind: .completion, listedFrequency: word.frequency)
         }
         for (key, _) in userDictionary.confirmedWords where key.hasLetterPrefix(typedKey) {
             offer(key, kind: .completion)
@@ -176,9 +178,9 @@ final class TextPredictionEngine {
     private func corrections(for typedLetters: [UInt32], key typedKey: String, isFinished: Bool) -> [(key: String, distance: Int)] {
         let hasRepeats = zip(typedLetters, typedLetters.dropFirst()).contains { $0 == $1 }
         let allowed = Correction.maxDistance(forLength: typedLetters.count)
-        let scansAll = isFinished && (allowed > Correction.maxEditDistance || hasRepeats)
-        let maxDistance = scansAll ? allowed : min(allowed, Correction.maxEditDistance)
-        var result = (lexicon?.corrections(for: typedKey, maxDistance: maxDistance, scansAll: scansAll) ?? [])
+        let maxDistance = isFinished ? allowed : min(allowed, Correction.maxEditDistance)
+        let includesRepeats = isFinished && (allowed > Correction.maxEditDistance || hasRepeats)
+        var result = (lexicon?.corrections(for: typedKey, maxDistance: maxDistance, includesRepeats: includesRepeats) ?? [])
             .map { (key: $0.word.key, distance: $0.distance) }
 
         for (key, _) in userDictionary.confirmedWords where lexicon?.contains(key) != true {
@@ -199,18 +201,19 @@ final class TextPredictionEngine {
         if let previous = context.previousWord {
             let previousKey = WordNormalizer.key(for: previous)
             let firstKey = context.wordBeforePrevious.map { WordNormalizer.key(for: $0) }
+            let following = Following(previousKey, firstKey: firstKey, in: lexicon)
             if let firstKey {
                 for continuation in lexicon?.continuations(after: firstKey, previousKey) ?? [] {
-                    scores[continuation.key] = contextBonus(after: previousKey, firstKey: firstKey, key: continuation.key)
+                    scores[continuation.key] = contextBonus(following, key: continuation.key)
                     displays[continuation.key] = continuation.display
                 }
             }
             for continuation in lexicon?.continuations(after: previousKey) ?? [] where scores[continuation.key] == nil {
-                scores[continuation.key] = contextBonus(after: previousKey, firstKey: firstKey, key: continuation.key)
+                scores[continuation.key] = contextBonus(following, key: continuation.key)
                 displays[continuation.key] = continuation.display
             }
             for (key, _) in userDictionary.continuations(after: previousKey) where scores[key] == nil && isKnownWord(key) {
-                scores[key] = contextBonus(after: previousKey, firstKey: firstKey, key: key)
+                scores[key] = contextBonus(following, key: key)
                 displays[key] = display(forKey: key)
             }
         }
@@ -238,17 +241,37 @@ final class TextPredictionEngine {
 
     // MARK: - Scoring helpers
 
-    /// Extra score for a word that often follows `previousKey`: the downloaded pair frequency
+    /// The downloaded words that follow the one or two words before the cursor, with their
+    /// frequencies: looked up once, then asked for every candidate.
+    private struct Following {
+        let previousKey: String?
+        private(set) var afterWord: [String: Int] = [:]
+        private(set) var afterPair: [String: Int] = [:]
+
+        init(_ previousKey: String?, firstKey: String?, in lexicon: Lexicon?) {
+            self.previousKey = previousKey
+            guard let previousKey, let lexicon else { return }
+            for continuation in lexicon.continuations(after: previousKey) {
+                afterWord[continuation.key] = continuation.frequency
+            }
+            guard let firstKey else { return }
+            for continuation in lexicon.continuations(after: firstKey, previousKey) {
+                afterPair[continuation.key] = continuation.frequency
+            }
+        }
+    }
+
+    /// Extra score for a word that often follows the previous one: the downloaded pair frequency
     /// (or `newBigramFrequency` for a pair only the user has typed), raised by the user's uses;
     /// plus, when the three words are a known phrase ("how are" → "you"), its frequency and
     /// `trigramBonus`, so the longer context wins.
-    private func contextBonus(after previousKey: String?, firstKey: String? = nil, key: String) -> Int {
-        guard let previousKey else { return 0 }
+    private func contextBonus(_ following: Following, key: String) -> Int {
+        guard let previousKey = following.previousKey else { return 0 }
         var bonus = 0
-        if let firstKey, let trigram = lexicon?.continuation(after: firstKey, previousKey, key: key) {
-            bonus += trigram.frequency + Ranking.trigramBonus
+        if let trigram = following.afterPair[key] {
+            bonus += trigram + Ranking.trigramBonus
         }
-        let downloaded = lexicon?.continuation(after: previousKey, key: key)?.frequency
+        let downloaded = following.afterWord[key]
         let uses = userDictionary.bigramUses(after: previousKey, key: key)
         guard downloaded != nil || uses > 0 else { return bonus }
         return bonus + Self.boost(downloaded ?? Learning.newBigramFrequency, uses: uses, weight: Learning.bigramUsageWeight)

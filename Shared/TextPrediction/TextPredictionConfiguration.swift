@@ -19,15 +19,12 @@ enum TextPredictionConfiguration {
         static let minimumValidLines = 1_000
     }
 
-    /// SymSpell spelling correction (see `SymSpellIndex`).
+    /// Spelling correction (see `SpellingIndex`).
     enum Correction {
-        /// The most edits (insert, delete, replace, swap) the SymSpell index answers. Each edit
-        /// more would double its memory, so long words with more mistakes are found by a scan
-        /// instead (see `maxDistance(forLength:)`).
+        /// The most edits (insert, delete, replace, swap) a correction needs while the typed
+        /// letters still start real words; a finished long word may need more (see
+        /// `maxDistance(forLength:)`).
         static let maxEditDistance = 2
-        /// Only the first letters of each word are indexed; longer words are still matched in full.
-        /// 7 is SymSpell's recommended balance between memory and speed.
-        static let prefixLength = 7
         /// Words shorter than this are never corrected.
         static let minimumWordLength = 3
         /// Words up to this length allow 1 edit; longer words allow `maxEditDistance`.

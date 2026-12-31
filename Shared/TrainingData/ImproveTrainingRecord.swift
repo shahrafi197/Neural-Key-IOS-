@@ -62,6 +62,7 @@ struct ImproveTrainingRecord: Codable, Equatable, Sendable {
 extension ImproveTrainingRecord {
     /// The record as Firestore REST `fields`.
     var firestoreFields: [String: Any] {
+        typealias Firestore = FirestoreDocuments.Value
         var usage: [String: Any] = [:]
         if let promptTokenCount { usage["promptTokenCount"] = Firestore.integer(promptTokenCount) }
         if let candidatesTokenCount { usage["candidatesTokenCount"] = Firestore.integer(candidatesTokenCount) }
@@ -84,20 +85,5 @@ extension ImproveTrainingRecord {
             fields["selectedResponse"] = Firestore.string(selectedResponse)
         }
         return fields
-    }
-
-    /// Firestore REST value wrappers.
-    private enum Firestore {
-        static func string(_ value: String) -> [String: Any] { ["stringValue": value] }
-        static func integer(_ value: Int) -> [String: Any] { ["integerValue": String(value)] }
-        static func boolean(_ value: Bool) -> [String: Any] { ["booleanValue": value] }
-        static func array(_ values: [[String: Any]]) -> [String: Any] { ["arrayValue": ["values": values]] }
-        static func map(_ fields: [String: Any]) -> [String: Any] { ["mapValue": ["fields": fields]] }
-
-        static func timestamp(_ date: Date) -> [String: Any] {
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            return ["timestampValue": formatter.string(from: date)]
-        }
     }
 }
