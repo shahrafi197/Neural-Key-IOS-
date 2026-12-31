@@ -3072,21 +3072,6 @@ final class ScreenCaptureTests: XCTestCase {
         ("urdu", "ur"), ("russian", "ru"), ("arabic", "ar"), ("hindi", "hi")
     ]
 
-<<<<<<< HEAD
-    /// The AI tones' names follow the language the keyboard types in, also outside the app: the
-    /// Neural Key keyboard (its own process, as in WhatsApp) is moved to each language and opens
-    /// Improve, whose title, chips and Add Tone are then in that language. English comes last,
-    /// after the others, so the names must change back too.
-    @MainActor
-    func test100ToneNamesInKeyboardLanguage() {
-        continueAfterFailure = true
-        let app = makeApp()
-        app.launchArguments += [
-            "-NKInitialRoute", "home", "-NKUseSystemKeyboard", "YES", "-NKDisableAds", "YES",
-            "-NKNoUpdatePrompt", "YES", "-NKResetPreferences", "YES", "-NKSelectedLanguage", Self.defaultLanguage,
-            "-NKSystemKeyboardAutocapitalization", "none"
-        ] + Self.allKeyboardLanguages
-=======
     /// The AI tones' names follow the language the keyboard types in: moved to each language, the
     /// keyboard shows Improve, its title, the tones and Add Tone in that language. English comes
     /// last, after the others, so the names must change back too.
@@ -3110,20 +3095,16 @@ final class ScreenCaptureTests: XCTestCase {
             "-NKNoUpdatePrompt", "YES", "-NKResetPreferences", "YES", "-NKSelectedLanguage", Self.defaultLanguage,
             "-NKSystemKeyboardAutocapitalization", "none"
         ] + Self.allKeyboardLanguages + (inExtension ? ["-NKUseSystemKeyboard", "YES"] : [])
->>>>>>> origin/claude/project-thread-l1vw8p
         app.launch()
         let field = app.textFields[Identifier.testField]
         XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
         field.tap()
-<<<<<<< HEAD
-=======
         // On a simulator that has just started, the first tap can bring up no keyboard at all.
         let globe = app.descendants(matching: .any)["keyboard.toolbar.language"]
         let nextKeyboard = app.buttons.matching(NSPredicate(format: "label ==[c] 'Next keyboard'")).firstMatch
         for _ in 0..<3 where !globe.waitForExistence(timeout: 5) && !nextKeyboard.exists && !app.keyboards.firstMatch.exists {
             field.tap()
         }
->>>>>>> origin/claude/project-thread-l1vw8p
 
         // code, Improve, Fix Grammar, Add Tone
         let names = [
@@ -3138,27 +3119,6 @@ final class ScreenCaptureTests: XCTestCase {
             ("en", "Improve", "Fix Grammar", "Add Tone")
         ]
         for (code, improve, fixGrammar, addTone) in names {
-<<<<<<< HEAD
-            guard showNeuralKeyLanguage(code, in: app) else {
-                XCTFail("Neural Key did not switch to \(code)")
-                continue
-            }
-            let button = element("keyboard.toolbar.improve", in: app)
-            XCTAssertTrue(button.label.contains(improve), "\(code): the Improve button says \(button.label)")
-            capture("230-toolbar-\(code)")
-            button.tap()
-            let title = element("keyboard.improve.title", in: app)
-            XCTAssertTrue(title.waitForExistence(timeout: Timing.transitionTimeout), "\(code): Improve did not open")
-            XCTAssertTrue(title.label.contains(improve), "\(code): the title says \(title.label)")
-            let chip = element("keyboard.improve.tone.fixGrammar", in: app)
-            XCTAssertTrue(chip.label.contains(fixGrammar), "\(code): the Fix Grammar chip says \(chip.label)")
-            let add = element("keyboard.improve.addTone", in: app)
-            XCTAssertTrue(add.label.contains(addTone), "\(code): Add Tone says \(add.label)")
-            settle()
-            capture("231-tones-\(code)")
-            element("keyboard.improve.back", in: app).tap()
-        }
-=======
             // The label of a missing element would end the test: look for each first.
             func check(_ id: String, _ name: String, says expected: String) {
                 let item = element(id, in: app)
@@ -3185,7 +3145,6 @@ final class ScreenCaptureTests: XCTestCase {
             if back.exists { back.tap() }
         }
         app.terminate()
->>>>>>> origin/claude/project-thread-l1vw8p
     }
 
     /// Each language's own name, as the keyboard's globe button reports it.
