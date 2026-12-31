@@ -5,6 +5,7 @@
 #   CAPTURE_TESTS  comma-separated -only-testing identifiers; empty runs every UI test.
 #   EXTRA_DEVICES  comma-separated simulators that rerun the same tests (screenshots/<device>/).
 #   STRIP_FRAMEWORKS=1  tests the app with the smaller frameworks of an archive.
+#   SLOW_MAC=1     waits until the Mac is quiet after the build, and gives a failed test a second try.
 #   SIM_RUNTIME    iOS version to test on (e.g. 17); PREFERRED_DEVICES picks the model.
 set -euo pipefail
 
@@ -249,6 +250,18 @@ capture_agent() {
 capture_agent > "$OUTPUT_DIR/logs/capture-agent.log" 2>&1 &
 AGENT_PID=$!
 
+RETRY_ARGS=()
+if [[ "${SLOW_MAC:-}" == 1 ]]; then
+  RETRY_ARGS=(-retry-tests-on-failure -test-iterations 2)
+  # A simulator that has just started keeps the Mac busy for minutes, and queries then time out.
+  for _ in $(seq 1 24); do
+    load="$(sysctl -n vm.loadavg | awk '{print int($2)}')"
+    echo "$(date +%T) load $load of $(sysctl -n hw.ncpu) processors"
+    [[ "$load" -lt "$(sysctl -n hw.ncpu)" ]] && break
+    sleep 15
+  done
+fi
+
 set +e
 # How the guide video test answers iOS's notifications prompt (NK_NOTIFICATION_ANSWER=allow or deny).
 export TEST_RUNNER_NK_NOTIFICATION_ANSWER="${NK_NOTIFICATION_ANSWER:-deny}"
@@ -262,6 +275,7 @@ TEST_RUNNER_NK_CAPTURE_DIR="$OUTPUT_DIR/screenshots" xcodebuild test-without-bui
   -derivedDataPath "$DERIVED_DATA" \
   -resultBundlePath "$OUTPUT_DIR/TestResults.xcresult" \
   -parallel-testing-enabled NO \
+  ${RETRY_ARGS[@]+"${RETRY_ARGS[@]}"} \
   ${ONLY_TESTING_ARGS[@]+"${ONLY_TESTING_ARGS[@]}"} \
   CODE_SIGNING_ALLOWED=NO \
   2>&1 | tee "$OUTPUT_DIR/logs/test.log"

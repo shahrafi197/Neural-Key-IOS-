@@ -70,7 +70,12 @@ final class KeyboardStopMonitor {
         update(always: true)
         guard timer == nil else { return }
         let timer = Timer(timeInterval: Self.interval, repeats: true) { _ in
-            MainActor.assumeIsolated { KeyboardStopMonitor.shared.update(always: false) }
+            MainActor.assumeIsolated {
+                #if DEBUG
+                KeyboardStopMonitor.shared.closeForTest()
+                #endif
+                KeyboardStopMonitor.shared.update(always: false)
+            }
         }
         timer.tolerance = 0.5
         RunLoop.main.add(timer, forMode: .common)
@@ -107,6 +112,21 @@ final class KeyboardStopMonitor {
         note = new
         KeyboardStopLog.save(new)
     }
+
+    #if DEBUG
+    /// For UI tests: with "zzclose" typed the keyboard closes the way iOS closes it, with "zzcrash" it
+    /// crashes. Once each, as the text is still there when it starts again.
+    private func closeForTest() {
+        guard let text = controller?.textInput?.textBeforeCursor else { return }
+        let last = KeyboardStopLog.lastStop
+        if text.hasSuffix("zzclose"), last == nil {
+            NSLog("Keyboard log: closing for a test")
+            kill(getpid(), SIGKILL)
+        } else if text.hasSuffix("zzcrash"), last != "crash" {
+            fatalError("Crash for a test")
+        }
+    }
+    #endif
 
     /// "iPhone17,1".
     private static let model: String = {

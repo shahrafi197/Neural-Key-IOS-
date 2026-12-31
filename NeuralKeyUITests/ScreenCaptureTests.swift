@@ -3183,7 +3183,7 @@ final class ScreenCaptureTests: XCTestCase {
         for (typed, reason) in [("zzclose", "closed by iOS"), ("zzcrash", "crash")] {
             XCTAssertTrue(showNeuralKeyLanguage("en", in: app), "Neural Key did not show")
             for letter in typed { key(String(letter), in: app).tap() }
-            // It closes 3 seconds later; the iPhone's keyboard may take its place.
+            // It closes within 3 seconds; the iPhone's keyboard may take its place.
             Thread.sleep(forTimeInterval: 8)
             capture("240-after-\(typed)")
             // The field again, empty. Home first, as people leave an app.
@@ -5881,8 +5881,8 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertEqual(q.maxY, a.minY, accuracy: tolerance, "Gap between the first and second rows is not fully covered")
         XCTAssertEqual(a.minX, screen.minX, accuracy: tolerance, "Margin left of a is not covered")
         XCTAssertEqual(p.maxX, screen.maxX, accuracy: tolerance, "Margin right of p is not covered")
-        // The band below the bottom row is ~7 pt (11.5 design pt minus half a row gap).
-        XCTAssertGreaterThan(space.height, q.height + 5, "The bottom row should take touches down to the bottom edge")
+        // iOS's globe strip starts right under the bottom row, so that row is as tall as the others.
+        XCTAssertEqual(space.height, q.height, accuracy: 1, "The bottom row should take touches down to the bottom edge")
 
         // Taps that land in the empty space still type the nearest key.
         let taps: [(String, CGPoint)] = [

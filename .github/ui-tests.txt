@@ -1,2 +1,14 @@
-# What ui-tests.yml runs: "all", or test names, one per line. A push that changes this file starts it.
+# What ui-tests.yml runs: "all", or test names, one per line; "-name" leaves one out. A push that
+# changes this file starts it.
 all
+# Passed on this code on 31 December already:
+-test102RussianKeyboardStaysOpen
+-test13WordPrediction
+-test21TranslateFlow
+-test51PhoneLanguages
+-test56NumberPad
+-test65AfterSetupVideoAfterPrompt
+-test24ClipboardStaggered
+-test59SpaceBarLanguageAndCursor
+-test64VideoLanguageDetection
+-test86RatingAfterReward

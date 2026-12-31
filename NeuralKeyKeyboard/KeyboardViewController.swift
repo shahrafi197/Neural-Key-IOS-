@@ -188,24 +188,7 @@ final class KeyboardViewController: UIInputViewController {
         updateAppearance()
         updateReturnKey()
         keyboardController?.textDidChange()
-        #if DEBUG
-        closeForTest()
-        #endif
     }
-
-    #if DEBUG
-    /// For UI tests: typing "zzclose" closes the keyboard the way iOS does, "zzcrash" crashes it.
-    private func closeForTest() {
-        guard let text = textDocumentProxy.documentContextBeforeInput else { return }
-        let last = KeyboardStopLog.lastStop
-        // The note is saved a moment after it is written. Once each: the text is still there after.
-        if text.hasSuffix("zzclose"), last == nil {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { kill(getpid(), SIGKILL) }
-        } else if text.hasSuffix("zzcrash"), last != "crash" {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { fatalError("Crash for a test") }
-        }
-    }
-    #endif
 
     /// Like the native keyboard: a web address, web search or e-mail field gets "." next to
     /// space and a blue Go key.
