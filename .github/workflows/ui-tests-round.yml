@@ -25,9 +25,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ROUND: ${{ inputs.round }}
         run: |
-          # A job that found no Mac ends as cancelled; one that ran ends as success or failure.
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100&filter=all" \
-            --jq '.jobs[] | select(.conclusion == "success" or .conclusion == "failure") | .name' > ran.txt
+          # A job that found no Mac ends as cancelled. One that ran ends as success or failure, but
+          # GitHub also says failure when it lost the Mac: then the tests' step has no end.
+          for page in 1 2 3; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100&page=$page" \
+              --jq '.jobs[] | select(any(.steps[]?; .name == "Build and test" and (.conclusion == "success" or .conclusion == "failure"))) | .name'
+          done > ran.txt
           python3 scripts/ci/plan_ui_tests.py "$ROUND" ran.txt | tee -a "$GITHUB_OUTPUT"
 
   test:
@@ -36,7 +39,7 @@ jobs:
     name: UI tests part ${{ matrix.part.number }} (${{ matrix.part.mac }})
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 4
       matrix:
         part: ${{ fromJSON(needs.plan.outputs.parts) }}
     runs-on: ${{ matrix.part.mac }}

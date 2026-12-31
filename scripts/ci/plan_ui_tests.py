@@ -5,7 +5,10 @@ import re
 import sys
 
 MACS = ["macos-26-intel", "xcode-27", "macos-26"]  # The Facebook SDK needs Xcode 26.6 or later.
-PER_PART = 10
+PER_PART = 6
+# These run first, in parts of their own.
+FIRST = [["test100ToneNamesInKeyboardLanguage"],
+         ["test101KeyboardStopsAreLogged", "test102RussianKeyboardStaysOpen", "test45LanguagePacks", "test13WordPrediction"]]
 # Live services (this copy has no AI key or live ads), and tools that aren't tests.
 LEFT_OUT = {"test98PromptLab", "test18ImproveLive", "test19ExtensionImprove", "test48LiveAds", "test35NativeComparison"}
 # iOS asks about notifications once per install, so each of these gets a part without the others.
@@ -25,15 +28,19 @@ missing = [t for t in wanted if t not in tests]
 if missing:
     sys.exit(f"No such tests: {missing}")
 
-count = max(1, -(-len(wanted) // PER_PART))
-asks = [t for t in ASKS if t in wanted]
-count = max(count, min(len(asks), 8) if len(wanted) > 8 else count)
-parts = [[] for _ in range(count)]
-for index, test in enumerate(asks + [t for t in wanted if t not in asks]):
-    parts[index % count].append(tests[test])
+parts = [[t for t in part if t in wanted] for part in FIRST]
+parts = [part for part in parts if part]
+rest = [t for t in wanted if not any(t in part for part in parts)]
+asks = [t for t in ASKS if t in rest]
+if rest:
+    count = max(-(-len(rest) // PER_PART), len(asks))
+    others = [[] for _ in range(count)]
+    for index, test in enumerate(asks + [t for t in rest if t not in asks]):
+        others[index % count].append(test)
+    parts += others
 
 turn = int(sys.argv[1])
 ran = {int(n) for n in re.findall(r"UI tests part (\d+) \(", open(sys.argv[2]).read())}
-left = [{"number": i, "mac": MACS[(i + turn) % len(MACS)] if count > 1 else MACS[(turn - 1) % len(MACS)], "tests": ",".join(p)}
+left = [{"number": i, "mac": MACS[(i + turn - 2) % len(MACS)], "tests": ",".join(tests[t] for t in p)}
         for i, p in enumerate(parts, 1) if i not in ran]
 print("parts=" + json.dumps(left))

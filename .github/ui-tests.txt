@@ -1,5 +1,2 @@
 # What ui-tests.yml runs: "all", or test names, one per line. A push that changes this file starts it.
-test101KeyboardStopsAreLogged
-test102RussianKeyboardStaysOpen
-test45LanguagePacks
-test13WordPrediction
+all
