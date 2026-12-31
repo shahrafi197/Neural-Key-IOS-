@@ -17,7 +17,6 @@
 		18993BB430B0CC7100374253 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BB330B0CC7100374253 /* FirebaseMessaging */; };
 		18993BB630B0CC7100374253 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BB530B0CC7100374253 /* FirebaseCrashlytics */; };
 		18993BB230B0CC7100374253 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BB130B0CC7100374253 /* GoogleMobileAds */; };
-		18993BBB30B0CC7100374253 /* MetaAdapterTarget in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BBA30B0CC7100374253 /* MetaAdapterTarget */; };
 		18993BB830B0CC7100374253 /* FacebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 18993BB730B0CC7100374253 /* FacebookCore */; };
 		4E4B00000000000000000030 /* NeuralKeyKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4E4B00000000000000000021 /* NeuralKeyKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -176,7 +175,6 @@
 				18993BB430B0CC7100374253 /* FirebaseMessaging in Frameworks */,
 				18993BB630B0CC7100374253 /* FirebaseCrashlytics in Frameworks */,
 				18993BB230B0CC7100374253 /* GoogleMobileAds in Frameworks */,
-				18993BBB30B0CC7100374253 /* MetaAdapterTarget in Frameworks */,
 				18993BB830B0CC7100374253 /* FacebookCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -288,7 +286,6 @@
 				18993BB330B0CC7100374253 /* FirebaseMessaging */,
 				18993BB530B0CC7100374253 /* FirebaseCrashlytics */,
 				18993BB130B0CC7100374253 /* GoogleMobileAds */,
-				18993BBA30B0CC7100374253 /* MetaAdapterTarget */,
 				18993BB730B0CC7100374253 /* FacebookCore */,
 			);
 			productName = NeuralKey;
@@ -387,7 +384,6 @@
 			packageReferences = (
 				18993BA530B0CC7100374253 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				18993BB030B0CC7100374253 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
-				18993BBC30B0CC7100374253 /* XCRemoteSwiftPackageReference "googleads-mobile-ios-mediation-meta" */,
 				18993BB930B0CC7100374253 /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -718,10 +714,6 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 2.4;
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.neuralkey.app.ai.keyboard;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -754,10 +746,6 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 2.4;
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.neuralkey.app.ai.keyboard;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -928,14 +916,6 @@
 				minimumVersion = 13.13.0;
 			};
 		};
-		18993BBC30B0CC7100374253 /* XCRemoteSwiftPackageReference "googleads-mobile-ios-mediation-meta" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/googleads/googleads-mobile-ios-mediation-meta";
-			requirement = {
-				kind = exactVersion;
-				version = 6.22.101;
-			};
-		};
 		18993BB930B0CC7100374253 /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/meta/facebook-ios-sdk";
@@ -986,11 +966,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 18993BA530B0CC7100374253 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCrashlytics;
-		};
-		18993BBA30B0CC7100374253 /* MetaAdapterTarget */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 18993BBC30B0CC7100374253 /* XCRemoteSwiftPackageReference "googleads-mobile-ios-mediation-meta" */;
-			productName = MetaAdapterTarget;
 		};
 		18993BB730B0CC7100374253 /* FacebookCore */ = {
 			isa = XCSwiftPackageProductDependency;

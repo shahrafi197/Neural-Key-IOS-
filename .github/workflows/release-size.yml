@@ -1,0 +1,43 @@
+# Compiles the app as a release (an unsigned archive for iPhone) and measures it, without any test.
+# Last asked for: with Facebook's SDK (app events) and without Meta's ads SDK.
+# Starts when this file changes.
+name: Release Build and Size
+
+on:
+  push:
+    branches: [claude/project-thread-l1vw8p]
+    paths: [.github/workflows/release-size.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    name: Archive (${{ matrix.mac }})
+    # Several kinds of Mac, because GitHub often has none free.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26-intel, macos-26, xcode-27, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Newest Xcode
+        run: |
+          APP=$(ls -d /Applications/Xcode_*.app | grep -viE "beta|_rc" | sort -V | tail -1)
+          sudo xcode-select --switch "$APP/Contents/Developer"
+          xcodebuild -version
+      - name: Archive
+        run: |
+          xcodebuild archive -project NeuralKey.xcodeproj -scheme NeuralKey -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/a.xcarchive" -derivedDataPath .build/Archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO > archive.log 2>&1 \
+            || { grep -E "error:" archive.log | sort -u | head -30; tail -20 archive.log; exit 1; }
+      - name: Size
+        run: |
+          grep -E "^Frameworks: " archive.log || echo "The size step did not run."
+          APP=$(ls -d "$RUNNER_TEMP"/a.xcarchive/Products/Applications/*.app)
+          find "$APP" -type f -exec stat -f "%z" {} + | awk '{s+=$1} END {printf "App: %.1f MB\n", s/1e6}'
+          du -sk "$APP"/Frameworks/*
+          find "$APP" -type f -size +100k -exec stat -f "%z %N" {} + | sort -rn | sed "s#$APP/##" | head -30

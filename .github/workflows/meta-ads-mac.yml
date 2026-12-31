@@ -33,12 +33,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26-intel, macos-26, xcode-27, macos-15, macos-15-intel]
+        mac: [macos-26-intel, macos-26, xcode-27] # The Facebook SDK needs Xcode 26.6 or later.
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
       OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
-      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test41HomeKeyboards,NeuralKeyUITests/ScreenCaptureTests/test22KeyboardLanguages,NeuralKeyUITests/ScreenCaptureTests/test99InAppEmoji,NeuralKeyUITests/ScreenCaptureTests/test44EmojiEveryKeyboard,NeuralKeyUITests/ScreenCaptureTests/test94PermissionsThenVideoThenAd
+      CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test100ToneNamesInKeyboardLanguage
       # As an archive makes them.
       STRIP_FRAMEWORKS: "1"
     steps:
@@ -50,25 +50,6 @@ jobs:
           sudo xcode-select --switch "$APP/Contents/Developer"
           xcodebuild -version
           xcrun simctl list runtimes | grep iOS
-      # These Macs stop at Xcode 26.3, which can't compile the app's Facebook SDK (19.1.0): the one before it
-      # stands in, only here. The sheets, the questions and the ads don't depend on it.
-      - name: Older Facebook SDK for Xcode 26.3
-        if: startsWith(matrix.mac, 'macos-15')
-        run: |
-          python3 - <<'PY'
-          import json, subprocess
-          p = "NeuralKey.xcodeproj/project.pbxproj"
-          s = open(p).read()
-          old = "kind = upToNextMajorVersion;\n\t\t\t\tminimumVersion = 19.1.0;"
-          assert s.count(old) == 1
-          open(p, "w").write(s.replace(old, "kind = exactVersion;\n\t\t\t\tversion = 18.1.1;"))
-          p = subprocess.check_output(["git", "ls-files", "*Package.resolved"], text=True).split()[0]
-          d = json.load(open(p))
-          for pin in d["pins"]:
-              if pin["identity"] == "facebook-ios-sdk":
-                  pin["state"] = {"revision": "80d0ee82f6370d1bace1431a80cb80575f98ee90", "version": "18.1.1"}
-          json.dump(d, open(p, "w"), indent=2)
-          PY
       - name: Build and test
         run: bash scripts/ci/run_simulator_capture.sh
       - name: Failures and the ad log
@@ -76,19 +57,6 @@ jobs:
         run: |
           grep -hE "error:|\*\* (BUILD|TEST)[A-Z -]* FAILED|Test Case .* (failed|passed)" "$OUTPUT_DIR"/logs/*.log | sort -u | head -30 || true
           grep -hE "SDK: |tracking_permission|: load|Undefined symbol|duplicate" "$OUTPUT_DIR"/logs/*.log | sort -u | head -40 || true
-      # An unsigned archive for iPhone: does it compile as a release, and how big is the app?
-      - name: Archive and its size
-        if: always()
-        run: |
-          set -o pipefail
-          xcodebuild archive -project NeuralKey.xcodeproj -scheme NeuralKey -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/a.xcarchive" -derivedDataPath .build/Archive \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO > "$OUTPUT_DIR/logs/archive.log" 2>&1 \
-            || { grep -E "error:" "$OUTPUT_DIR/logs/archive.log" | sort -u | head -20; tail -20 "$OUTPUT_DIR/logs/archive.log"; exit 1; }
-          grep -E "^Frameworks: |strip_frameworks" "$OUTPUT_DIR/logs/archive.log" || echo "The size step did not run."
-          APP=$(ls -d "$RUNNER_TEMP"/a.xcarchive/Products/Applications/*.app)
-          du -sk "$APP"
-          find "$APP" -type f -size +100k -exec stat -f "%z %N" {} + | sort -rn | sed "s#$APP/##" | head -30
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v7

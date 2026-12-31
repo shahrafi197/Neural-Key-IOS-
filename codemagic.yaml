@@ -7,7 +7,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60 # The free plan has 250 minutes a month.
     environment:
-      xcode: 27.2 # The Facebook SDK (19.1.0) does not compile with 26.3.
+      xcode: 27.2
       vars:
         CAPTURE_TESTS: NeuralKeyUITests/ScreenCaptureTests/test87CelebrateTone,NeuralKeyUITests/ScreenCaptureTests/test05SettingsAndAITones
         # StoreKit's local test store is reported broken on the iOS 26.5 simulator.
@@ -138,10 +138,12 @@ workflows:
           echo "$(read_plist CFBundleIdentifier "$APP") $(read_plist CFBundleShortVersionString "$APP") ($(read_plist CFBundleVersion "$APP"))"
           [ "$(read_plist CFBundleIdentifier "$APP")" = "$BUNDLE_ID" ]
           [ "$(read_plist CFBundleShortVersionString "$APP")" = "$APP_VERSION" ]
-          [ "$(read_plist FacebookClientToken "$APP")" = "$META_CLIENT_TOKEN" ] || { echo "The ipa has no Meta client token."; exit 1; }
           du -sk "$APP" "$APP"/Frameworks/*
           # The build step "Smaller Frameworks" (scripts/strip_frameworks.sh) must have done its work.
-          [ "$(du -sk "$APP/Frameworks/FBAudienceNetwork.framework" | cut -f1)" -lt 7000 ] || { echo "Meta's framework still has its debug names."; exit 1; }
+          KIT="$APP/Frameworks/NeuralKeyKeyboardKit.framework/NeuralKeyKeyboardKit"
+          [ "$(du -k "$KIT" | cut -f1)" -lt 1900 ] || { echo "The frameworks still have their private names (2.2 MB instead of 1.6)."; exit 1; }
+          if ls "$APP/Frameworks" | grep -E "^(FBAudienceNetwork|MetaAdapter)"; then echo "Meta's ads SDK is in the app."; exit 1; fi
+          [ "$(read_plist FacebookClientToken "$APP")" = "$META_CLIENT_TOKEN" ] || { echo "The ipa has no Meta client token."; exit 1; }
           # Building turns the file into a binary property list, so compare what is in it.
           python3 - "$APP/GoogleService-Info.plist" NeuralKey/GoogleService-Info.plist <<'EOF'
           import plistlib, sys

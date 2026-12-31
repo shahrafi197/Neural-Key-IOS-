@@ -1,7 +1,7 @@
 #!/bin/bash
 # strip_frameworks.sh <Frameworks folder> <signing identity, empty for none>
-# Takes the names of private functions out of the app's frameworks. Meta's SDKs come with about 5 MB of
-# them, which only a debugger reads: the app runs the same. Our own framework's stay in its dSYM.
+# Takes the names of private functions out of the app's frameworks (Facebook's SDK, and 0.6 MB of the
+# keyboard's framework, whose dSYM keeps them). Only a debugger reads them: the app runs the same.
 # A build phase of the app calls it when archiving; scripts/ci/run_simulator_capture.sh can, for tests.
 set -euo pipefail
 FRAMEWORKS="$1"

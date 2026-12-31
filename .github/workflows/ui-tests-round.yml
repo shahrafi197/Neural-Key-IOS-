@@ -1,0 +1,70 @@
+# One round of ui-tests.yml: the parts that no Mac has run yet, on another kind of Mac each round.
+name: UI Tests (one round)
+
+on:
+  workflow_call:
+    inputs:
+      round:
+        type: number
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    name: What is left?
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROUND: ${{ inputs.round }}
+        run: |
+          # A job that found no Mac ends as cancelled; one that ran ends as success or failure.
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100&filter=all" \
+            --jq '.jobs[] | select(.conclusion == "success" or .conclusion == "failure") | .name' > ran.txt
+          python3 scripts/ci/plan_ui_tests.py "$ROUND" ran.txt | tee -a "$GITHUB_OUTPUT"
+
+  test:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.parts != '[]' }}
+    name: UI tests part ${{ matrix.part.number }} (${{ matrix.part.mac }})
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    runs-on: ${{ matrix.part.mac }}
+    timeout-minutes: 300
+    env:
+      OUTPUT_DIR: ${{ github.workspace }}/simulator-captures
+      CAPTURE_TESTS: ${{ matrix.part.tests }}
+      STRIP_FRAMEWORKS: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Newest Xcode
+        run: |
+          APP=$(ls -d /Applications/Xcode_*.app | grep -viE "beta|_rc" | sort -V | tail -1)
+          sudo xcode-select --switch "$APP/Contents/Developer"
+          xcodebuild -version
+      - name: Build and test
+        run: bash scripts/ci/run_simulator_capture.sh
+      - name: Results
+        if: always()
+        run: |
+          grep -hE "Test Case .* (failed|passed|skipped)" "$OUTPUT_DIR"/logs/test.log | sort -u || true
+          grep -hE "error:|\*\* (BUILD|TEST)[A-Z -]* FAILED" "$OUTPUT_DIR"/logs/*.log | sort -u | head -60 || true
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-tests-${{ matrix.part.number }}-round${{ inputs.round }}-${{ github.run_attempt }}
+          path: |
+            simulator-captures/logs
+            simulator-captures/screenshots/*.png
+          if-no-files-found: warn

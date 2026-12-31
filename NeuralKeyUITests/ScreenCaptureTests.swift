@@ -672,7 +672,15 @@ final class ScreenCaptureTests: XCTestCase {
         XCTAssertTrue(globe.waitForExistence(timeout: 10), "The globe button is missing")
         XCTAssertEqual(globe.value as? String, "English")
 
-        XCTAssertTrue(tip.waitForExistence(timeout: 3), "The first time, a tip should point at the globe")
+        // The tip goes by itself after 8 seconds, and a slow Mac needs longer than that to switch to
+        // Neural Key above. Open the app again: the keyboard is Neural Key from the start.
+        if !tip.exists {
+            app.terminate()
+            app.launch()
+            XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+            field.tap()
+        }
+        XCTAssertTrue(tip.waitForExistence(timeout: 8), "The first time, a tip should point at the globe")
         capture("210-language-tip")
 
         // Tap: English → اردو → Español → English, each with its letters.
@@ -3064,6 +3072,7 @@ final class ScreenCaptureTests: XCTestCase {
         ("urdu", "ur"), ("russian", "ru"), ("arabic", "ar"), ("hindi", "hi")
     ]
 
+<<<<<<< HEAD
     /// The AI tones' names follow the language the keyboard types in, also outside the app: the
     /// Neural Key keyboard (its own process, as in WhatsApp) is moved to each language and opens
     /// Improve, whose title, chips and Add Tone are then in that language. English comes last,
@@ -3077,10 +3086,44 @@ final class ScreenCaptureTests: XCTestCase {
             "-NKNoUpdatePrompt", "YES", "-NKResetPreferences", "YES", "-NKSelectedLanguage", Self.defaultLanguage,
             "-NKSystemKeyboardAutocapitalization", "none"
         ] + Self.allKeyboardLanguages
+=======
+    /// The AI tones' names follow the language the keyboard types in: moved to each language, the
+    /// keyboard shows Improve, its title, the tones and Add Tone in that language. English comes
+    /// last, after the others, so the names must change back too.
+    ///
+    /// First the Neural Key keyboard itself (its own process, as in WhatsApp). Without Full Access,
+    /// which these simulators don't have, it shows only Improve and Add Tone. Then Home's keyboard, the
+    /// same code with every tone.
+    @MainActor
+    func test100ToneNamesInKeyboardLanguage() {
+        continueAfterFailure = true
+        checkToneNames(inExtension: true)
+        checkToneNames(inExtension: false)
+    }
+
+    @MainActor
+    private func checkToneNames(inExtension: Bool) {
+        let place = inExtension ? "extension" : "app"
+        let app = makeApp()
+        app.launchArguments += [
+            "-NKInitialRoute", "home", "-NKDisableAds", "YES", "-NKPreviewRewrites", "YES",
+            "-NKNoUpdatePrompt", "YES", "-NKResetPreferences", "YES", "-NKSelectedLanguage", Self.defaultLanguage,
+            "-NKSystemKeyboardAutocapitalization", "none"
+        ] + Self.allKeyboardLanguages + (inExtension ? ["-NKUseSystemKeyboard", "YES"] : [])
+>>>>>>> origin/claude/project-thread-l1vw8p
         app.launch()
         let field = app.textFields[Identifier.testField]
         XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
         field.tap()
+<<<<<<< HEAD
+=======
+        // On a simulator that has just started, the first tap can bring up no keyboard at all.
+        let globe = app.descendants(matching: .any)["keyboard.toolbar.language"]
+        let nextKeyboard = app.buttons.matching(NSPredicate(format: "label ==[c] 'Next keyboard'")).firstMatch
+        for _ in 0..<3 where !globe.waitForExistence(timeout: 5) && !nextKeyboard.exists && !app.keyboards.firstMatch.exists {
+            field.tap()
+        }
+>>>>>>> origin/claude/project-thread-l1vw8p
 
         // code, Improve, Fix Grammar, Add Tone
         let names = [
@@ -3095,6 +3138,7 @@ final class ScreenCaptureTests: XCTestCase {
             ("en", "Improve", "Fix Grammar", "Add Tone")
         ]
         for (code, improve, fixGrammar, addTone) in names {
+<<<<<<< HEAD
             guard showNeuralKeyLanguage(code, in: app) else {
                 XCTFail("Neural Key did not switch to \(code)")
                 continue
@@ -3114,6 +3158,34 @@ final class ScreenCaptureTests: XCTestCase {
             capture("231-tones-\(code)")
             element("keyboard.improve.back", in: app).tap()
         }
+=======
+            // The label of a missing element would end the test: look for each first.
+            func check(_ id: String, _ name: String, says expected: String) {
+                let item = element(id, in: app)
+                if item.waitForExistence(timeout: Timing.transitionTimeout) {
+                    XCTAssertTrue(item.label.contains(expected), "\(place), \(code): \(name) says \(item.label)")
+                } else {
+                    XCTFail("\(place), \(code): no \(name)")
+                }
+            }
+            guard showNeuralKeyLanguage(code, in: app) else {
+                capture("232-no-keyboard-\(place)-\(code)")
+                XCTFail("\(place): Neural Key did not switch to \(code)")
+                continue
+            }
+            check("keyboard.toolbar.improve", "the Improve button", says: improve)
+            if inExtension { capture("230-toolbar-\(code)") }
+            element("keyboard.toolbar.improve", in: app).tap()
+            check("keyboard.improve.title", "the title", says: improve)
+            settle()
+            capture("231-tones-\(place)-\(code)")
+            if !inExtension { check("keyboard.improve.tone.fixGrammar", "Fix Grammar", says: fixGrammar) }
+            check("keyboard.improve.addTone", "Add Tone", says: addTone)
+            let back = element("keyboard.improve.back", in: app)
+            if back.exists { back.tap() }
+        }
+        app.terminate()
+>>>>>>> origin/claude/project-thread-l1vw8p
     }
 
     /// Each language's own name, as the keyboard's globe button reports it.
@@ -4736,8 +4808,8 @@ final class ScreenCaptureTests: XCTestCase {
         print("Log:\n\(debugLog(app))")
     }
 
-    /// Ads from Google and Meta (AdMob mediation): a new user isn't asked anything before Home. There iOS asks
-    /// about notifications, then about tracking, each after our own sheet, and the ad networks start only after the answer.
+    /// A new user isn't asked anything before Home. There iOS asks about notifications, then about tracking,
+    /// each after our own sheet, and Google's ads and Meta's app events start only after the answer.
     /// "Ask App Not to Track" gets ads too. The next launch asks nothing.
     @MainActor
     func test95TrackingQuestionBeforeAds() {
@@ -4788,7 +4860,6 @@ final class ScreenCaptureTests: XCTestCase {
         // On iOS 27 the button is there twice (one inside the other).
         question.buttons["Ask App Not to Track"].firstMatch.tap()
         XCTAssertTrue(waitForLog("Analytics: tracking_permission granted=0", in: app), "The answer was not recorded")
-        XCTAssertTrue(waitForLog("SDK: Meta adapter linked", in: app), "Google's Meta adapter is not in the build")
         XCTAssertTrue(waitForLog("SDK: ready", in: app, timeout: 60), "The ad networks did not start")
         XCTAssertTrue(waitForLog("Native: loaded", in: app, timeout: 60), "No test ad on Home")
         XCTAssertFalse(app.buttons["permission.continue"].exists, "The sheet should be gone")

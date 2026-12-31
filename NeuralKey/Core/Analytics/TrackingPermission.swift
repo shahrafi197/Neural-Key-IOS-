@@ -5,9 +5,8 @@ import UIKit
 /// asked once, on Home, after our own sheet that says why (`PermissionSheet`, shown by `AppRouter`).
 /// The app works the same whatever the answer.
 ///
-/// It is there for the ads in the app (Meta Audience Network needs it: `AdsSDK` starts after the answer)
-/// and for our own ads on Facebook and Instagram (`MetaEvents` starts only after "Allow"). Premium
-/// users, who see no ads, aren't asked.
+/// It is there for our own ads on Facebook and Instagram (`MetaEvents` starts only after "Allow") and for
+/// the ads in the app (`AdsSDK` starts after the answer). Premium users, who see no ads, aren't asked.
 @MainActor
 enum TrackingPermission {
     /// Asked since the app started. iOS can leave the question unanswered (when it could not show it):

@@ -1,0 +1,74 @@
+# The app's UI tests on GitHub's Macs, split over several of them. What it runs is in .github/ui-tests.txt.
+name: UI Tests
+
+on:
+  push:
+    branches: [claude/project-thread-bw27at]
+    paths: ['.github/ui-tests.txt']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+# GitHub cancels a job that found no free Mac for 15 minutes: the next round then tries the parts
+# that are left on another kind of Mac.
+jobs:
+  round1:
+    uses: ./.github/workflows/ui-tests-round.yml
+    with:
+      round: 1
+  round2:
+    needs: [round1]
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/ui-tests-round.yml
+    with:
+      round: 2
+  round3:
+    needs: [round1, round2]
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/ui-tests-round.yml
+    with:
+      round: 3
+  round4:
+    needs: [round1, round2, round3]
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/ui-tests-round.yml
+    with:
+      round: 4
+  round5:
+    needs: [round1, round2, round3, round4]
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/ui-tests-round.yml
+    with:
+      round: 5
+  round6:
+    needs: [round1, round2, round3, round4, round5]
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/ui-tests-round.yml
+    with:
+      round: 6
+  round7:
+    needs: [round1, round2, round3, round4, round5, round6]
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/ui-tests-round.yml
+    with:
+      round: 7
+  round8:
+    needs: [round1, round2, round3, round4, round5, round6, round7]
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/ui-tests-round.yml
+    with:
+      round: 8
+  round9:
+    needs: [round1, round2, round3, round4, round5, round6, round7, round8]
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/ui-tests-round.yml
+    with:
+      round: 9
+  round10:
+    needs: [round1, round2, round3, round4, round5, round6, round7, round8, round9]
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/ui-tests-round.yml
+    with:
+      round: 10

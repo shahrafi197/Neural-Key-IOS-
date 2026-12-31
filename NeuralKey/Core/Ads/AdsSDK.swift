@@ -1,16 +1,13 @@
 import GoogleMobileAds
 
-/// Starts Google Mobile Ads and, with it, the ad networks AdMob's mediation can choose from: Google and
-/// Meta Audience Network (through Google's Meta adapter). Which of them fills an ad is decided in AdMob
-/// (Mediation), so the ad managers ask for ads as before.
+/// Starts Google Mobile Ads, the app's only ad network: Meta's ads SDK (Audience Network) is not in the
+/// app, only its SDK for our own ads on Facebook and Instagram (`MetaEvents`).
 ///
 /// Nothing starts, and no ad is requested, before the user has answered iOS's tracking question
-/// (`TrackingPermission`), because Meta's SDK uses the answer. From iOS 17 it reads the answer
-/// from iOS by itself: Meta's old "Advertiser Tracking Enabled" setting has nothing left to set.
+/// (`TrackingPermission`): the first ad can then already use the answer.
 @MainActor
 enum AdsSDK {
-    /// Started, with every network ready (or given up on): ads can be requested. A request sent
-    /// earlier would reach Google only.
+    /// Started and ready: ads can be requested.
     private(set) static var isReady = false
     private static var isStarted = false
     /// Remote Config has answered (or failed, leaving the last values).
@@ -25,7 +22,6 @@ enum AdsSDK {
         isStarted = true
         let appID = Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") as? String ?? "missing"
         AdDebugLog.note("SDK", "started, app id \(appID)")
-        AdDebugLog.note("SDK", "Meta adapter \(NSClassFromString("GADMediationAdapterFacebook") == nil ? "missing" : "linked")")
         MobileAds.shared.start { status in
             let networks = status.adapterStatusesByClassName
                 .map { "\($0.key)=\($0.value.state == .ready ? "ready" : "not ready")" }
