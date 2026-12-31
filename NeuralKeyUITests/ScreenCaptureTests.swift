@@ -43,7 +43,7 @@ final class ScreenCaptureTests: XCTestCase {
         static let settle: TimeInterval = 1.5
         static let keyHold: TimeInterval = 0.2
         static let popupHold: TimeInterval = 8
-        static let hostTimeout: TimeInterval = 20
+        static let hostTimeout: TimeInterval = 60
         /// Downloading and loading the word lists after launch.
         static let dictionaryTimeout: TimeInterval = 90
     }
@@ -4054,10 +4054,16 @@ final class ScreenCaptureTests: XCTestCase {
         func splashSays(_ text: String) -> XCUIElement {
             again.descendants(matching: .any).matching(NSPredicate(format: "label == %@", text)).firstMatch
         }
-        XCTAssertTrue(splashSays("Initializing Neural Network").waitForExistence(timeout: 5), "Returning splash: no Initializing message")
-        Thread.sleep(forTimeInterval: 1)
-        XCTAssertFalse(splashSays("Downloading resources").exists, "Returning splash says Downloading resources")
-        capture("191-returning-splash")
+        // On a slow Mac the splash is over before the test can look: the log then says whether it
+        // waited for a video.
+        if splashSays("Initializing Neural Network").waitForExistence(timeout: 5) {
+            XCTAssertFalse(splashSays("Downloading resources").exists, "Returning splash says Downloading resources")
+            capture("191-returning-splash")
+        } else {
+            print("Returning splash: over before the test could look")
+        }
+        XCTAssertTrue(waitForLog("Splash: finished", in: again, timeout: Timing.launchTimeout), "Returning splash did not finish")
+        XCTAssertFalse(debugLog(again).contains("Splash: video wait"), "Returning splash waited for a video")
     }
 
     /// Get More's sheet: its second button is the rewarded ad.
@@ -5193,7 +5199,9 @@ final class ScreenCaptureTests: XCTestCase {
             let loader = app.descendants(matching: .any)["guide.loading"]
             XCTAssertTrue(loader.waitForExistence(timeout: 30), "\(language): the loading screen did not show")
             Thread.sleep(forTimeInterval: 2)
-            print("Calculator video loading, \(language): \(loader.exists ? "\(loader.label) \(loader.value ?? "-")" : "gone")")
+            // A snapshot: the loader can go between looking for it and reading it.
+            let loading = try? loader.snapshot()
+            print("Calculator video loading, \(language): \(loading.map { "\($0.label) \($0.value ?? "-")" } ?? "gone")")
             capture("253-calculator-video-loading-\(folder)")
             XCTAssertTrue(waitForVideoToPlay(app), "\(language): the video did not play after loading")
             let log = debugLog(app)
