@@ -3147,6 +3147,101 @@ final class ScreenCaptureTests: XCTestCase {
         app.terminate()
     }
 
+    /// What the keyboard says about itself: "… start=3 memory=41/55MB stop=-".
+    @MainActor
+    private func keyboardStatus(_ name: String, in app: XCUIApplication) -> String? {
+        let item = element("keyboard.prediction", in: app)
+        guard item.waitForExistence(timeout: Timing.transitionTimeout), let status = item.value as? String,
+              let value = status.components(separatedBy: name + "=").dropFirst().first else { return nil }
+        // A reason has spaces ("closed by iOS"), and is the last.
+        return name == "stop" ? value : value.components(separatedBy: " ")[0]
+    }
+
+    @MainActor
+    private func openSystemKeyboard(languages: String) -> XCUIApplication {
+        let app = makeApp()
+        app.launchArguments += [
+            "-NKInitialRoute", "home", "-NKUseSystemKeyboard", "YES", "-NKDisableAds", "YES", "-NKNoUpdatePrompt", "YES",
+            "-NKSelectedLanguage", Self.defaultLanguage, "-NKSystemKeyboardAutocapitalization", "none",
+            "-NKTestKeyboardLanguages", languages
+        ]
+        app.launch()
+        let field = app.textFields[Identifier.testField]
+        XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+        Thread.sleep(forTimeInterval: 8)  // the packs download
+        field.tap()
+        Thread.sleep(forTimeInterval: 2)
+        return app
+    }
+
+    /// A keyboard that iOS closes while it is on screen, and one that crashes, are found when it
+    /// starts again, for the log in Firestore (`KeyboardStopLog`).
+    @MainActor
+    func test101KeyboardStopsAreLogged() {
+        continueAfterFailure = true
+        let app = openSystemKeyboard(languages: "en")
+        for (typed, reason) in [("zzclose", "closed by iOS"), ("zzcrash", "crash")] {
+            XCTAssertTrue(showNeuralKeyLanguage("en", in: app), "Neural Key did not show")
+            for letter in typed { key(String(letter), in: app).tap() }
+            // It closes 3 seconds later; the iPhone's keyboard may take its place.
+            Thread.sleep(forTimeInterval: 8)
+            capture("240-after-\(typed)")
+            // The field again, empty. Home first, as people leave an app.
+            XCUIDevice.shared.press(.home)
+            Thread.sleep(forTimeInterval: 2)
+            app.terminate()
+            app.launch()
+            let field = app.textFields[Identifier.testField]
+            XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+            field.tap()
+            Thread.sleep(forTimeInterval: 2)
+            XCTAssertTrue(showNeuralKeyLanguage("en", in: app), "Neural Key did not come back after \(typed)")
+            XCTAssertEqual(keyboardStatus("stop", in: app), reason, "After \(typed)")
+        }
+        // Leaving the app being typed in is not a stop: nothing new is found.
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        app.terminate()
+        app.launch()
+        let field = app.textFields[Identifier.testField]
+        XCTAssertTrue(field.waitForExistence(timeout: Timing.launchTimeout), "Test field is missing")
+        field.tap()
+        XCTAssertTrue(showNeuralKeyLanguage("en", in: app), "Neural Key did not show")
+        XCTAssertEqual(keyboardStatus("stop", in: app), "crash", "Closing the app counted as a stop")
+    }
+
+    /// The Russian keyboard, whose word list is the longest: typing on it, and moving through the
+    /// languages and back, the keyboard is never restarted, and its memory stays near English's.
+    @MainActor
+    func test102RussianKeyboardStaysOpen() {
+        continueAfterFailure = true
+        let app = openSystemKeyboard(languages: "en,ru,ar")
+        XCTAssertTrue(showNeuralKeyLanguage("en", in: app), "Neural Key did not show")
+        Thread.sleep(forTimeInterval: 5)
+        let start = keyboardStatus("start", in: app)
+        XCTAssertNotNil(start, "The keyboard doesn't say how often it started")
+        print("Keyboard memory in English: \(keyboardStatus("memory", in: app) ?? "?")")
+        for round in 1...3 {
+            XCTAssertTrue(showNeuralKeyLanguage("ru", in: app), "Neural Key did not switch to Russian")
+            Thread.sleep(forTimeInterval: 4)
+            for word in ["привет", "спасиба", "завтра"] {
+                for letter in word { key(String(letter), in: app).tap() }
+                if word == "спасиба" {
+                    XCTAssertTrue(suggestion("спасибо", in: app).waitForExistence(timeout: Timing.transitionTimeout),
+                                  "\"спасиба\" should offer \"спасибо\"; suggestions: \(suggestionLabels(in: app))")
+                    capture("241-russian-\(round)")
+                }
+                keyElement("key.space", in: app).tap()
+            }
+            print("Keyboard memory in Russian, round \(round): \(keyboardStatus("memory", in: app) ?? "?")")
+            clearNeuralKey(in: app)
+            for code in ["ar", "en"] {
+                XCTAssertTrue(showNeuralKeyLanguage(code, in: app), "Neural Key did not switch to \(code)")
+            }
+        }
+        XCTAssertEqual(keyboardStatus("start", in: app), start, "The keyboard was closed and started again")
+    }
+
     /// Each language's own name, as the keyboard's globe button reports it.
     private static let keyboardLanguageNames: [String: String] = [
         "en": "English", "de": "Deutsch", "fr": "Français", "es": "Español", "pt": "Português",

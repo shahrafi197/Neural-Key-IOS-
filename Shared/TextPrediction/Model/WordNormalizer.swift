@@ -5,11 +5,14 @@ import Foundation
 ///
 /// Keys are lowercase with a straight apostrophe, so "Don’t", "don't" and "DON'T" are one word.
 enum WordNormalizer {
+    /// Always in Unicode's composed form (NFC), as in the lists: "é" is one letter however it was typed.
     static func key(for word: some StringProtocol) -> String {
-        word.lowercased().replacingOccurrences(of: "’", with: "'")
+        let key = word.lowercased()
+        if key.utf8.allSatisfy({ $0 < 0x80 }) { return key }
+        return key.replacingOccurrences(of: "’", with: "'").precomposedStringWithCanonicalMapping
     }
 
-    /// The Unicode scalar values of a key, the form SymSpell and the edit distance work on.
+    /// The Unicode scalar values of a key, the form the edit distance works on.
     static func scalars(of key: some StringProtocol) -> [UInt32] {
         key.unicodeScalars.map(\.value)
     }

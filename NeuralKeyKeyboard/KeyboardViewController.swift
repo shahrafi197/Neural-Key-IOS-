@@ -13,6 +13,8 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // First of all: was the keyboard closed while it was on screen last time?
+        _ = KeyboardStopMonitor.shared
         // The panels use the app's brand font (Space Grotesk), which ships in this bundle too.
         FontRegistrar.registerBundledFonts()
 
@@ -125,10 +127,14 @@ final class KeyboardViewController: UIInputViewController {
         updateAppearance()
         prepareDictionaries()
         keyboardController?.textDidChange()
+        if let keyboardController {
+            KeyboardStopMonitor.shared.keyboardAppeared(keyboardController, hasNetwork: hasFullAccess)
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        KeyboardStopMonitor.shared.keyboardDisappeared(keyboardController)
         PredictionService.shared.saveNow()
         // The user left with Improve's options on screen: save them as not picked.
         keyboardController?.improve.saveTrainingData()
@@ -182,7 +188,24 @@ final class KeyboardViewController: UIInputViewController {
         updateAppearance()
         updateReturnKey()
         keyboardController?.textDidChange()
+        #if DEBUG
+        closeForTest()
+        #endif
     }
+
+    #if DEBUG
+    /// For UI tests: typing "zzclose" closes the keyboard the way iOS does, "zzcrash" crashes it.
+    private func closeForTest() {
+        guard let text = textDocumentProxy.documentContextBeforeInput else { return }
+        let last = KeyboardStopLog.lastStop
+        // The note is saved a moment after it is written. Once each: the text is still there after.
+        if text.hasSuffix("zzclose"), last == nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { kill(getpid(), SIGKILL) }
+        } else if text.hasSuffix("zzcrash"), last != "crash" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { fatalError("Crash for a test") }
+        }
+    }
+    #endif
 
     /// Like the native keyboard: a web address, web search or e-mail field gets "." next to
     /// space and a blue Go key.

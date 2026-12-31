@@ -55,63 +55,14 @@ actor TrainingDataUploader {
         let records = RemoteSettings.current.dbCollection
         // Records added while sending are picked up by the same loop.
         while let record = load().first {
-            let result = await create(id: record.id, in: records, fields: record.firestoreFields, project: project)
+            let result = await FirestoreDocuments.create(id: record.id, in: records, fields: record.firestoreFields, project: project, label: "Training data")
             switch result {
-            case .saved:
-                NSLog("Training data: saved %@ to %@", record.id, records)
-            case .refused:
+            case .saved, .refused:
                 break
             case .retryLater:
                 return
             }
             save(load().filter { $0.id != record.id })
-        }
-    }
-
-    private enum CreateResult {
-        /// Firestore has the document (also when it was already there).
-        case saved
-        /// A bad request that won't work on retry either: the record is dropped.
-        case refused
-        /// Offline, a server error, or the security rules: kept for the next try.
-        case retryLater
-    }
-
-    private func create(id: String, in collectionPath: String, fields: [String: Any], project: FirebaseProject) async -> CreateResult {
-        var components = URLComponents(string: "https://firestore.googleapis.com/v1/projects/\(project.projectID)/databases/(default)/documents/\(collectionPath)")
-        components?.queryItems = [URLQueryItem(name: "documentId", value: id)]
-        guard let url = components?.url,
-              let body = try? JSONSerialization.data(withJSONObject: ["fields": fields]) else { return .refused }
-
-        var request = URLRequest(url: url, timeoutInterval: 20)
-        request.httpMethod = "POST"
-        request.httpBody = body
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(project.apiKey, forHTTPHeaderField: "x-goog-api-key")
-        // The Firebase key only accepts calls from the app's bundle id.
-        request.setValue(project.bundleID, forHTTPHeaderField: "X-Ios-Bundle-Identifier")
-
-        do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            let reason = String(decoding: data.prefix(300), as: UTF8.self)
-            switch status {
-            case 200..<300, 409:
-                return .saved
-            case 401, 403:
-                // The security rules don't allow this path (yet): keep it until they do.
-                NSLog("Training data: Firestore rules refused %@/%@ (%d), will retry: %@", collectionPath, id, status, reason)
-                return .retryLater
-            case 400, 404:
-                NSLog("Training data: Firestore refused %@/%@ (%d): %@", collectionPath, id, status, reason)
-                return .refused
-            default:
-                NSLog("Training data: will retry %@/%@ (HTTP %d)", collectionPath, id, status)
-                return .retryLater
-            }
-        } catch {
-            NSLog("Training data: will retry %@/%@ (%@)", collectionPath, id, error.localizedDescription)
-            return .retryLater
         }
     }
 

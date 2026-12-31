@@ -53,7 +53,7 @@ final class KeyboardController {
     /// this is (counted in its own defaults).
     var predictionStatus: String {
         _ = suggestions
-        return "\(prediction.debugStatus) start=\(Self.processStart)"
+        return "\(prediction.debugStatus) start=\(Self.processStart) memory=\(ProcessMemory.used)/\(ProcessMemory.peak)MB stop=\(KeyboardStopLog.lastStop ?? "-")"
     }
 
     private static let processStart: Int = {
@@ -62,6 +62,13 @@ final class KeyboardController {
         return count
     }()
     #endif
+    /// What the keyboard is doing, for the log of the times iOS closed it (`KeyboardStopLog`).
+    var activity: String {
+        if configuration.language.predictsWords, prediction.isLoadingDictionaries { return "loading words" }
+        if let panel { return String(describing: panel) }
+        return "typing"
+    }
+
     /// The phone is in landscape (system keyboard): shorter keys, like the native keyboard.
     var isLandscape = false
     /// The width the keys have (the system keyboard's view; in landscape iOS gives the keyboard

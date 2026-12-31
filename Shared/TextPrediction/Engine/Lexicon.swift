@@ -1,8 +1,11 @@
 import Foundation
 
-/// The downloaded vocabulary of one language, indexed for the lookups prediction makes:
-/// spelling corrections (SymSpell), completions (by prefix) and next words (trigrams, then
-/// bigrams).
+/// The downloaded vocabulary of one language, for the lookups prediction makes: spelling
+/// corrections, completions (by prefix) and next words (trigrams, then bigrams).
+///
+/// It is built to use little memory: iOS closes a keyboard that uses too much, and the iPhone's
+/// own keyboard then takes its place. So the lists stay in a few packed blocks (`PackedStrings`),
+/// and the files are read in small pieces, never held as text.
 ///
 /// Frequencies are kept on the 10–99 scale the ranking uses. A list counted in raw occurrences
 /// (the Urdu pack: 1 to 1,146) is mapped onto it logarithmically, so lists from different
@@ -28,66 +31,142 @@ final class Lexicon: Sendable {
         let frequency: Int
     }
 
-    /// Every word, sorted by key so that words sharing a prefix sit next to each other.
-    private let words: [Word]
-    private let indexByKey: [String: Int]
-    private let spelling: SymSpellIndex
-    /// Continuations of each previous-word key, most frequent first.
-    private let continuationsByKey: [String: [Continuation]]
-    /// Continuations of each pair of previous words ("how are" → "you"), most frequent first.
-    private let continuationsByPair: [String: [Continuation]]
+    /// Every word's key, sorted, so that words sharing a prefix sit next to each other.
+    private let keys: PackedStrings
+    private let frequencies: [UInt8]
+    /// The words not written like their key ("Aaron"): their positions, sorted, and spellings.
+    private let respelled: [UInt32]
+    private let spellings: PackedStrings
+    private let spelling: SpellingIndex
+    /// What follows each word.
+    private let afterWord: ContinuationTable
+    /// What follows each pair of words ("how are" → "you").
+    private let afterPair: ContinuationTable
 
-    /// - Parameters:
-    ///   - language: the language code ("en", "ur"…), for how words are written (English lists
-    ///     are all lowercase: "i" is shown as "I").
-    ///   - supplement: Neural Key's own words and phrases for the language, already on the 10–99
-    ///     scale. They add what the lists miss; a word in both keeps the higher score, and a
-    ///     name's capital ("Zeeshan") wins over the list's lowercase.
-    init(
-        words entries: [FrequencyListParser.WordEntry],
-        bigrams: [FrequencyListParser.BigramEntry],
-        trigrams: [FrequencyListParser.TrigramEntry] = [],
-        language: String = "en",
-        supplement: FrequencyListParser.Supplement = .init()
-    ) {
-        let wordScale = FrequencyScale(entries.map(\.frequency))
-        var byKey: [String: Word] = [:]
-        for word in Self.mergeCaseVariants(entries) {
-            byKey[word.key] = Word(key: word.key, display: WordNormalizer.displayForm(of: word.display, language: language), frequency: wordScale.scaled(word.frequency))
+    /// The lists of one language, added line by line.
+    struct Builder {
+        private let language: String
+        private var keys = PackedStrings()
+        private var texts = PackedStrings()
+        private var frequencies: [Int32] = []
+        private var listed = 0
+        private var pairs = ContinuationTable.Builder()
+        private var triples = ContinuationTable.Builder()
+
+        init(language: String) {
+            self.language = language
         }
-        for entry in supplement.words {
-            let key = WordNormalizer.key(for: entry.word)
-            guard !key.isEmpty else { continue }
-            if let existing = byKey[key] {
-                let isName = entry.word != entry.word.lowercased()
-                byKey[key] = Word(
-                    key: key,
-                    display: isName && existing.display == existing.display.lowercased() ? entry.word : existing.display,
-                    frequency: max(existing.frequency, entry.frequency)
-                )
-            } else {
-                byKey[key] = Word(key: key, display: WordNormalizer.displayForm(of: entry.word, language: language), frequency: entry.frequency)
+
+        mutating func addWord(_ word: some StringProtocol, frequency: Int) {
+            let key = WordNormalizer.key(for: word)
+            guard !key.isEmpty else { return }
+            keys.append(key)
+            texts.append(word)
+            frequencies.append(Int32(clamping: frequency))
+        }
+
+        mutating func addPair(_ previous: some StringProtocol, next: some StringProtocol, frequency: Int) {
+            pairs.add(context: WordNormalizer.key(for: previous), next: next, frequency: frequency)
+        }
+
+        mutating func addTriple(_ first: some StringProtocol, _ second: some StringProtocol, next: some StringProtocol, frequency: Int) {
+            triples.add(
+                context: Lexicon.pairKey(WordNormalizer.key(for: first), WordNormalizer.key(for: second)),
+                next: next, frequency: frequency
+            )
+        }
+
+        /// The downloaded lists are all in: what comes after is Neural Key's own supplement, already on
+        /// the 10–99 scale. It adds what the lists miss; a word in both keeps the higher score,
+        /// and a name's capital ("Zeeshan") wins over the list's lowercase.
+        mutating func finishLists() {
+            listed = keys.count
+            pairs.scale()
+            triples.scale()
+        }
+
+        fileprivate func words() -> (keys: PackedStrings, frequencies: [UInt8], respelled: [UInt32], spellings: PackedStrings) {
+            let scale = FrequencyScale(maximum: Int(frequencies.prefix(listed).max() ?? 0))
+            let order = (0..<UInt32(keys.count)).sorted {
+                let order = keys.order(Int($0), Int($1))
+                return order != 0 ? order < 0 : $0 < $1
             }
+            var sortedKeys = PackedStrings()
+            var sortedFrequencies: [UInt8] = []
+            var respelled: [UInt32] = []
+            var spellings = PackedStrings()
+            var start = 0
+            while start < order.count {
+                let first = Int(order[start])
+                var end = start + 1
+                while end < order.count, keys.order(first, Int(order[end])) == 0 {
+                    end += 1
+                }
+                let word = merge(order[start..<end], scale: scale)
+                if !keys.equals(first, word.text) {
+                    respelled.append(UInt32(sortedKeys.count))
+                    spellings.append(word.text)
+                }
+                sortedKeys.append(first, of: keys)
+                sortedFrequencies.append(UInt8(clamping: word.frequency))
+                start = end
+            }
+            sortedKeys.trim()
+            spellings.trim()
+            return (sortedKeys, PackedStrings.trimmed(sortedFrequencies), respelled, spellings)
         }
-        let words = byKey.values.sorted { $0.key < $1.key }
-        self.words = words
-        indexByKey = Dictionary(words.enumerated().map { ($1.key, $0) }, uniquingKeysWith: { first, _ in first })
-        spelling = SymSpellIndex(words: words.map(\.key))
-        let bigramScale = FrequencyScale(bigrams.map(\.frequency))
-        continuationsByKey = Self.groupContinuations(bigrams.map {
-            (WordNormalizer.key(for: $0.previous), $0.next, bigramScale.scaled($0.frequency))
-        } + supplement.bigrams.map {
-            (WordNormalizer.key(for: $0.previous), $0.next, $0.frequency)
-        }, language: language)
-        let trigramScale = FrequencyScale(trigrams.map(\.frequency))
-        continuationsByPair = Self.groupContinuations(trigrams.map {
-            (Self.pairKey(WordNormalizer.key(for: $0.first), WordNormalizer.key(for: $0.second)), $0.next, trigramScale.scaled($0.frequency))
-        } + supplement.trigrams.map {
-            (Self.pairKey(WordNormalizer.key(for: $0.first), WordNormalizer.key(for: $0.second)), $0.next, $0.frequency)
-        }, language: language)
+
+        /// One word from the rows with the same key. The word list has some words in several
+        /// casings ("air 58", "Air 71"): they become one word with the highest frequency,
+        /// written in lowercase when a lowercase form exists.
+        private func merge(_ rows: ArraySlice<UInt32>, scale: FrequencyScale) -> (text: String, frequency: Int) {
+            var text = ""
+            var frequency = -1
+            for row in rows.lazy.map(Int.init) where row < listed {
+                let rowText = texts[row]
+                let rowFrequency = Int(frequencies[row])
+                if frequency < 0 {
+                    (text, frequency) = (rowText, rowFrequency)
+                    continue
+                }
+                let isLowercase = text == text.lowercased()
+                let rowIsLowercase = rowText == rowText.lowercased()
+                if rowIsLowercase != isLowercase ? rowIsLowercase : rowFrequency > frequency {
+                    text = rowText
+                }
+                frequency = max(frequency, rowFrequency)
+            }
+            if frequency >= 0 {
+                text = WordNormalizer.displayForm(of: text, language: language)
+                frequency = scale.scaled(frequency)
+            }
+            for row in rows.lazy.map(Int.init) where row >= listed {
+                let rowText = texts[row]
+                if frequency < 0 {
+                    text = WordNormalizer.displayForm(of: rowText, language: language)
+                } else if rowText != rowText.lowercased(), text == text.lowercased() {
+                    text = rowText
+                }
+                frequency = max(frequency, Int(frequencies[row]))
+            }
+            return (text, frequency)
+        }
+
+        fileprivate func continuations() -> (afterWord: ContinuationTable, afterPair: ContinuationTable) {
+            (ContinuationTable(pairs, language: language), ContinuationTable(triples, language: language))
+        }
+    }
+
+    init(_ lists: Builder) {
+        (keys, frequencies, respelled, spellings) = lists.words()
+        (afterWord, afterPair) = lists.continuations()
+        spelling = SpellingIndex(words: keys)
     }
 
     /// Builds the lexicon from the downloaded files (the trigram list is optional).
+    ///
+    /// - Parameter language: the language code ("en", "ur"…), for how words are written (English
+    ///   lists are all lowercase: "i" is shown as "I").
     static func load(
         wordsFile: URL,
         bigramsFile: URL,
@@ -95,17 +174,28 @@ final class Lexicon: Sendable {
         supplementFile: URL? = nil,
         language: String = "en"
     ) throws -> Lexicon {
-        let wordsText = try String(contentsOf: wordsFile, encoding: .utf8)
-        let bigramsText = (try? String(contentsOf: bigramsFile, encoding: .utf8)) ?? ""
-        let trigramsText = trigramsFile.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
-        let supplementText = supplementFile.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
-        return Lexicon(
-            words: FrequencyListParser.words(in: wordsText),
-            bigrams: FrequencyListParser.bigrams(in: bigramsText),
-            trigrams: FrequencyListParser.trigrams(in: trigramsText),
-            language: language,
-            supplement: FrequencyListParser.supplement(in: supplementText)
-        )
+        var lists = Builder(language: language)
+        try FrequencyListParser.forEachWord(in: wordsFile) { lists.addWord($0, frequency: $1) }
+        try? FrequencyListParser.forEachPhrase(in: bigramsFile) { words, frequency in
+            lists.addPair(words[0], next: words[1...].joined(separator: " "), frequency: frequency)
+        }
+        if let trigramsFile {
+            try? FrequencyListParser.forEachPhrase(in: trigramsFile) { words, frequency in
+                guard words.count >= 3 else { return }
+                lists.addTriple(words[0], words[1], next: words[2...].joined(separator: " "), frequency: frequency)
+            }
+        }
+        lists.finishLists()
+        if let supplementFile {
+            try? FrequencyListParser.forEachSupplementRow(in: supplementFile) { words, score in
+                switch words.count {
+                case 1: lists.addWord(words[0], frequency: score)
+                case 2: lists.addPair(words[0], next: words[1], frequency: score)
+                default: lists.addTriple(words[0], words[1], next: words[2], frequency: score)
+                }
+            }
+        }
+        return Lexicon(lists)
     }
 
     static func pairKey(_ first: String, _ second: String) -> String {
@@ -113,44 +203,50 @@ final class Lexicon: Sendable {
     }
 
     var wordCount: Int {
-        words.count
+        keys.count
+    }
+
+    private func word(at index: Int) -> Word {
+        let key = keys[index]
+        return Word(key: key, display: spelling(at: index) ?? key, frequency: Int(frequencies[index]))
+    }
+
+    /// How the word is written, when that isn't its key.
+    private func spelling(at index: Int) -> String? {
+        var low = 0
+        var high = respelled.count
+        while low < high {
+            let middle = (low + high) / 2
+            if respelled[middle] < index { low = middle + 1 } else { high = middle }
+        }
+        return low < respelled.count && respelled[low] == index ? spellings[low] : nil
     }
 
     func word(forKey key: String) -> Word? {
-        indexByKey[key].map { words[$0] }
+        keys.index(of: key).map(word(at:))
     }
 
     func contains(_ key: String) -> Bool {
-        indexByKey[key] != nil
+        keys.index(of: key) != nil
     }
 
     /// Words starting with `prefix` (a key), in alphabetical order, at most `limit` of them.
-    func words(withPrefix prefix: String, limit: Int) -> ArraySlice<Word> {
-        var low = 0
-        var high = words.count
-        while low < high {
-            let middle = (low + high) / 2
-            if words[middle].key < prefix {
-                low = middle + 1
-            } else {
-                high = middle
-            }
+    func words(withPrefix prefix: String, limit: Int) -> [Word] {
+        var words: [Word] = []
+        var index = keys.firstIndex(notBefore: prefix)
+        while index < keys.count, words.count < limit, keys.hasPrefix(index, prefix) {
+            words.append(word(at: index))
+            index += 1
         }
-        var end = low
-        while end < words.count, end - low < limit, words[end].key.hasLetterPrefix(prefix) {
-            end += 1
-        }
-        return words[low..<end]
+        return words
     }
 
     /// Dictionary words within `maxDistance` edits of `key`, closest first.
-    /// - Parameter scansAll: look at every word instead of the SymSpell index, which finds more
-    ///   edits than the index holds, and words with letters repeated any number of times.
-    func corrections(for key: String, maxDistance: Int, scansAll: Bool = false) -> [(word: Word, distance: Int)] {
-        let matches = scansAll
-            ? spelling.scan(key, maxDistance: maxDistance)
-            : spelling.lookup(key, maxDistance: maxDistance)
-        return matches.map { (words[$0.wordIndex], $0.distance) }
+    /// - Parameter includesRepeats: also words that differ from it only in how often letters are
+    ///   repeated.
+    func corrections(for key: String, maxDistance: Int, includesRepeats: Bool = false) -> [(word: Word, distance: Int)] {
+        spelling.matches(for: key, maxDistance: maxDistance, includesRepeats: includesRepeats)
+            .map { (word(at: $0.wordIndex), $0.distance) }
     }
 
     /// The longest words found inside `key` ("xconfidentlyab" → "confidently"), longest first,
@@ -174,61 +270,14 @@ final class Lexicon: Sendable {
         return found.map(\.word)
     }
 
+    /// What follows `previousKey`, most frequent first.
     func continuations(after previousKey: String) -> [Continuation] {
-        continuationsByKey[previousKey] ?? []
-    }
-
-    func continuation(after previousKey: String, key: String) -> Continuation? {
-        continuationsByKey[previousKey]?.first { $0.key == key }
+        afterWord.continuations(after: previousKey)
     }
 
     /// What follows the two words `firstKey secondKey`.
     func continuations(after firstKey: String, _ secondKey: String) -> [Continuation] {
-        continuationsByPair[Self.pairKey(firstKey, secondKey)] ?? []
-    }
-
-    func continuation(after firstKey: String, _ secondKey: String, key: String) -> Continuation? {
-        continuationsByPair[Self.pairKey(firstKey, secondKey)]?.first { $0.key == key }
-    }
-
-    /// The word list has some words in several casings ("air 58", "Air 71"). They become one
-    /// word with the highest frequency, written in lowercase when a lowercase form exists.
-    private static func mergeCaseVariants(_ entries: [FrequencyListParser.WordEntry]) -> [Word] {
-        var merged: [String: Word] = [:]
-        for entry in entries {
-            let key = WordNormalizer.key(for: entry.word)
-            guard let existing = merged[key] else {
-                merged[key] = Word(key: key, display: entry.word, frequency: entry.frequency)
-                continue
-            }
-            let existingIsLowercase = existing.display == existing.display.lowercased()
-            let entryIsLowercase = entry.word == entry.word.lowercased()
-            let prefersEntry = entryIsLowercase != existingIsLowercase
-                ? entryIsLowercase
-                : entry.frequency > existing.frequency
-            merged[key] = Word(
-                key: key,
-                display: prefersEntry ? entry.word : existing.display,
-                frequency: max(existing.frequency, entry.frequency)
-            )
-        }
-        return merged.values.sorted { $0.key < $1.key }
-    }
-
-    /// Groups (context key, next words, frequency) rows by context.
-    private static func groupContinuations(_ entries: [(context: String, next: String, frequency: Int)], language: String) -> [String: [Continuation]] {
-        var grouped: [String: [String: Continuation]] = [:]
-        for entry in entries {
-            let key = WordNormalizer.key(for: entry.next)
-            if let existing = grouped[entry.context]?[key], existing.frequency >= entry.frequency {
-                continue
-            }
-            let display = WordNormalizer.displayForm(of: entry.next, language: language)
-            grouped[entry.context, default: [:]][key] = Continuation(key: key, display: display, frequency: entry.frequency)
-        }
-        return grouped.mapValues { continuations in
-            continuations.values.sorted { $0.frequency != $1.frequency ? $0.frequency > $1.frequency : $0.key < $1.key }
-        }
+        afterPair.continuations(after: Self.pairKey(firstKey, secondKey))
     }
 }
 
@@ -236,11 +285,7 @@ final class Lexicon: Sendable {
 /// kept as they are; raw counts (1…1,146) are mapped logarithmically, so 1 → 10 and the most
 /// common → 99.
 struct FrequencyScale: Sendable {
-    private let maximum: Int
-
-    init(_ frequencies: [Int]) {
-        maximum = frequencies.max() ?? 0
-    }
+    let maximum: Int
 
     func scaled(_ frequency: Int) -> Int {
         guard maximum > 99 else { return frequency }
