@@ -1679,10 +1679,16 @@ final class ScreenCaptureTests: XCTestCase {
         let primaryAction = element(Identifier.primaryAction, in: app)
         for page in 1...3 {
             XCTAssertTrue(primaryAction.waitForExistence(timeout: Timing.launchTimeout), "Onboarding page \(page) did not appear")
-            primaryAction.tap()
             settle()
+            primaryAction.tap()
         }
-        XCTAssertTrue(element(Identifier.homeTitle, in: app).waitForExistence(timeout: Timing.launchTimeout), "Home did not open after setup")
+        let home = element(Identifier.homeTitle, in: app)
+        if !home.waitForExistence(timeout: Timing.launchTimeout) {
+            capture("183-no-home")
+            print("Home did not open after setup:\n\(app.debugDescription)")
+            XCTFail("Home did not open after setup")
+            return
+        }
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.alerts.buttons["Allow"]
         continueFromPermissionSheet(app)
@@ -1691,15 +1697,15 @@ final class ScreenCaptureTests: XCTestCase {
         allow.tap()
 
         // The ad covers the app, hiding its log element: either means it is up.
-        let log = app.descendants(matching: .any)["ads.debugLog"]
         let deadline = Date().addingTimeInterval(25)
         var isShown = false
         while Date() < deadline, !isShown {
-            isShown = !log.exists || (log.value as? String ?? "").contains("Interstitial: shown")
+            let log = debugLog(app)
+            isShown = log.isEmpty || log.contains("Interstitial: shown")
             if !isShown { Thread.sleep(forTimeInterval: 1) }
         }
         if !isShown {
-            print("Ad log: \(log.value as? String ?? "-")")
+            print("Ad log: \(debugLog(app))")
             throw XCTSkip("AdMob had no test interstitial to show this time")
         }
         Thread.sleep(forTimeInterval: 2)
@@ -1828,8 +1834,9 @@ final class ScreenCaptureTests: XCTestCase {
     @MainActor
     private func debugLog(_ app: XCUIApplication) -> String {
         // Not there while an ad covers the app.
+        // A snapshot, since the element can go between looking for it and reading it.
         let log = app.descendants(matching: .any)["ads.debugLog"]
-        return log.exists ? log.value as? String ?? "" : ""
+        return (try? log.snapshot())?.value as? String ?? ""
     }
 
     @MainActor
@@ -6173,12 +6180,19 @@ final class ScreenCaptureTests: XCTestCase {
         if key("q", in: app).waitForExistence(timeout: 2) {
             return true
         }
+        // Neural Key keeps the language an earlier test left it in: back to English.
+        let ownGlobe = app.descendants(matching: .any)["keyboard.toolbar.language"]
+        func isBackInEnglish() -> Bool {
+            ownGlobe.exists && showNeuralKeyLanguage("en", in: app)
+                && key("q", in: app).waitForExistence(timeout: Timing.transitionTimeout)
+        }
+        if isBackInEnglish() { return true }
         // The phone has many keyboards (one per language): pick Neural Key from the globe menu.
         dismissKeyboardIntro(in: app)
         if pickFromGlobeMenu(["Neural Key"], exact: true, in: app) {
             dismissKeyboardIntro(in: app)
             dismissSwitchKeyboardsTip(in: app)
-            if key("q", in: app).waitForExistence(timeout: Timing.transitionTimeout) {
+            if key("q", in: app).waitForExistence(timeout: Timing.transitionTimeout) || isBackInEnglish() {
                 return true
             }
         }
