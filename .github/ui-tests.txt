@@ -1,7 +1,8 @@
 # What ui-tests.yml runs: "all", or test names, one per line; "-name" leaves one out. A push that
 # changes this file starts it.
-test54NotificationPromptThenAd
 test79PushAndWelcomeAfterAd
-test57ExtensionNumberPad
 test93CalculatorVideoAfterRefill
-test25DarkMode
+test81AdWaitLimit
+test06InAppKeyboard
+test83UrduHeldKeys
+test88EmojiPanelLandscape
